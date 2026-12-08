@@ -1,5 +1,6 @@
 .DS_Store
 Thumbs.db
+*.hfproj
 *.holdframe.zip
 *.stopframe.zip
 node_modules/

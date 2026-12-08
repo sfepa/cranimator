@@ -18,7 +18,7 @@ async function importImages(files){
 }
 $('#fImg').addEventListener('change',e=>{const fs=[...e.target.files];e.target.value='';handleFiles(fs)});
 async function handleFiles(fs){
-  const zip=fs.find(f=>/\.zip$/i.test(f.name)),aud=fs.find(f=>f.type.startsWith('audio/')),vid=fs.find(f=>f.type.startsWith('video/'));
+  const zip=fs.find(f=>/\.(zip|hfproj)$/i.test(f.name)),aud=fs.find(f=>f.type.startsWith('audio/')),vid=fs.find(f=>f.type.startsWith('video/'));
   if(zip)return importZip(zip);if(aud)return setAudio(aud);if(vid)return setRefVideo(vid);return importImages(fs);
 }
 async function doPNG(o){
@@ -62,7 +62,7 @@ async function exportProject(){
         else for(let i=0;i<(l.count||0);i++){setBusy(`Packing reference ${i+1} of ${l.count}`,i/l.count);const r=await DB.get('blobs',`rs:${s.id}:${l.id}:${i}`);if(r)await addBlob(z,`${pre}refs/${l.id}/${String(i).padStart(5,'0')}.jpg`,r.prev)}}
       meta.scenes.push(m)}
     await addBlob(z,'project.json',new Blob([JSON.stringify(meta)],{type:'application/json'}));
-    const blob=z.blob(),fname=`${safeName(PR.name)}.holdframe.zip`;
+    const blob=z.blob(),fname=`${safeName(PR.name)}.hfproj`;
     if(PR.dir&&await dirPerm(PR.dir)){setBusy('Writing to the project folder…',.99);const fh=await PR.dir.getFileHandle(fname,{create:true}),w=await fh.createWritable();await w.write(blob);await w.close();toast(`Project saved to “${PR.dir.name}/${fname}”`,5000)}
     else{download(blob,fname);toast('Project saved as '+fname)}
   }catch(e){toast('Could not save the project: '+e.message)}finally{hideBusy()}
@@ -101,7 +101,8 @@ async function importZip(file){
     projects.push(p);await DB.put('projects',p);hideBusy();await openProject(p);toast(`Project “${p.name}” opened: ${items.length} scene${items.length===1?'':'s'}`);
   }catch(e){hideBusy();toast('Could not open: '+e.message,5000)}
 }
+$('#fProj').accept='.hfproj,.zip';$('#fImg').accept='image/*,.zip,.hfproj';
 $('#fProj').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)importZip(f)});
 window.addEventListener('dragover',e=>{if(!dragFrom&&!dragLive&&e.dataTransfer.types.includes('Files'))e.preventDefault()});
-window.addEventListener('drop',e=>{if(dragFrom||dragLive||!e.dataTransfer.files.length)return;if(!$('#splash').hidden){e.preventDefault();const z=[...e.dataTransfer.files].find(f=>/\.zip$/i.test(f.name));if(z)importZip(z);return}e.preventDefault();handleFiles([...e.dataTransfer.files])});
+window.addEventListener('drop',e=>{if(dragFrom||dragLive||!e.dataTransfer.files.length)return;if(!$('#splash').hidden){e.preventDefault();const z=[...e.dataTransfer.files].find(f=>/\.(zip|hfproj)$/i.test(f.name));if(z)importZip(z);return}e.preventDefault();handleFiles([...e.dataTransfer.files])});
 
