@@ -48,8 +48,9 @@ pmenu.addEventListener('click',e=>{const b=e.target.closest('[data-pm]');if(!b)r
 });
 
 /* ---------- projects ---------- */
-const VERSION='0.9.2';
+const VERSION='0.9.3';
 const BUILDS=[
+  ['0.9.3','2026-12-08','Export names Project_sc01_0001.png / Project_sc01_v01.mp4 with an optional new version on every export and a live preview of the name; project size in Project settings and Purge unused data (deleted frames and leftovers); videos now use standard BT.709 TV-range colour for editors; Scene menu next to Project'],
   ['0.9.2','2026-12-08','New logo (red tile with viewfinder corners and a hold sign); Version history only in About; selected frames outlined again on the timeline; source code split into parts on GitHub, built into one file'],
   ['0.9.1','2026-12-07','Play backwards button (Shift+Space); new First / Back / Fwd icons; a frame with a longer exposure shows its picture once with a grey hold area; thinner drawing lines (max size halved); smaller slider knobs; compact About with a separate Version history; star marks on frames with colour and comment (B)'],
   ['0.9.0','2026-12-06','New name Holdframe with a logo and the version under it; Motion path guide (path split into planned frames, easing presets and a custom curve editor with spacing chart); video export uses the real shot size, allows upscaling and warns when the camera gives less than chosen; MP4/MOV files made more compatible with editors (edit list, pixel aspect, bit-rate box, composition offsets)'],
@@ -130,7 +131,31 @@ $('#abHist').addEventListener('click',()=>{$('#dAbout').close();$('#dHist').show
 {const t=$('#abBuilds');for(const [v,d,n] of BUILDS){const tr=t.insertRow();tr.insertCell().textContent=v;tr.insertCell().textContent=d;tr.insertCell().textContent=n}}
 function setFps(v){v=clamp(Math.round(Number(v)||12),1,60);SC.fps=v;$('#fps').value=v;saveScene();drawWave();renderXS();updStat()}
 $('#fps').addEventListener('change',e=>setFps(e.target.value));
-async function projInfo(){
+const recSize=r=>{let n=0;if(r)for(const v of Object.values(r))if(v instanceof Blob)n+=v.size;return n};
+const fmtSize=b=>b>=1073741824?(b/1073741824).toFixed(2)+' GB':b>=1048576?(b/1048576).toFixed(b<1048576*10?1:0)+' MB':Math.round(b/1024)+' KB';
+async function storageScan(){
+  await flushSave();const proj=new Set(projScenes().map(s=>s.id)),all=new Set(scenes.map(s=>s.id)),pf=new Set(),af=new Set();
+  for(const s of scenes)for(const f of s.frames){af.add(f.id);if(proj.has(s.id))pf.add(f.id)}
+  const r={frames:0,extras:0,junk:0,junkN:0,junkKeys:[]};
+  for(const k of await DB.keys('blobs')){if(typeof k!=='string')continue;
+    if(!k.includes(':')){if(pf.has(k))r.frames+=recSize(await DB.get('blobs',k));else if(!af.has(k)){r.junk+=recSize(await DB.get('blobs',k));r.junkN++;r.junkKeys.push(k)}continue}
+    const [pre,sid]=k.split(':');if(!['audio','draw','rs','rv','ref'].includes(pre))continue;
+    if(proj.has(sid))r.extras+=recSize(await DB.get('blobs',k));else if(!all.has(sid)){r.junk+=recSize(await DB.get('blobs',k));r.junkKeys.push(k)}}
+  return r}
+async function showSize(){$('#psSize').textContent='counting…';$('#psJunk').textContent='';
+  const r=await storageScan();
+  $('#psSize').textContent=fmtSize(r.frames+r.extras)+(r.extras?` (frames ${fmtSize(r.frames)}, references, sound and drawings ${fmtSize(r.extras)})`:'');
+  $('#psJunk').textContent=r.junkKeys.length?`${fmtSize(r.junk)} can be freed${r.junkN?` (${r.junkN} deleted frame${r.junkN===1?'':'s'})`:''}`:'Nothing to purge';
+  $('#psPurge').disabled=!r.junkKeys.length}
+$('#psPurge').addEventListener('click',async()=>{
+  const r=await storageScan();if(!r.junkKeys.length)return toast('Nothing to purge');
+  const o=await ask('Purge unused data?',[{type:'note',text:`This permanently deletes ${r.junkN?`${r.junkN} frame${r.junkN===1?'':'s'} you removed from the timeline and `:''}data that no scene uses any more — ${fmtSize(r.junk)} in all, in every project in this browser. Undo history is cleared, so deleted frames can no longer be brought back. Files already written to a project folder on disk are not touched.`}],'Purge');
+  if(!o)return;setBusy('Purging…',0);
+  try{undoS=[];redoS=[];for(let i=0;i<r.junkKeys.length;i++){await DB.del('blobs',r.junkKeys[i]);if(i%20===0)setBusy('Purging…',i/r.junkKeys.length)}
+    for(const k of r.junkKeys){const u=thumbs.get(k);if(u){URL.revokeObjectURL(u);thumbs.delete(k)}}
+    toast(`Purged: ${fmtSize(r.junk)} freed`,5000)}catch(e){toast('Purge error: '+e.message)}finally{hideBusy()}
+  projInfo()});
+async function projInfo(){showSize();
   const list=projScenes(),fr=list.reduce((a,s)=>a+s.frames.length,0);
   $('#psInfo').textContent=`${list.length} scene${list.length===1?'':'s'} · ${fr} frames · current scene “${SC.name}”: ${len()} frames, ${SC.w?SC.w+'×'+SC.h:'size set by the first shot'}`;
   try{const e=await navigator.storage.estimate();$('#storeInfo').textContent=`Browser storage: ${(e.usage/1048576).toFixed(0)} MB used of ${(e.quota/1073741824).toFixed(1)} GB available`}catch(e){$('#storeInfo').textContent=''}

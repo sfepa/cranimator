@@ -45,7 +45,7 @@ function audioTrackParts(a){
 }
 function muxMovie({mov,w,h,fps,avcC,v,a}){
   const vts=fps*1000,vDur=v.length*1000,movV=Math.round(v.length/fps*1000);
-  const avc1=box('avc1',new Uint8Array(6),u16(1),u16(0),u16(0),new Uint8Array(12),u16(w),u16(h),u32(0x480000),u32(0x480000),u32(0),u16(1),new Uint8Array(32),u16(0x18),u16(0xffff),box('avcC',avcC),box('pasp',u32(1),u32(1)),
+  const avc1=box('avc1',new Uint8Array(6),u16(1),u16(0),u16(0),new Uint8Array(12),u16(w),u16(h),u32(0x480000),u32(0x480000),u32(0),u16(1),new Uint8Array(32),u16(0x18),u16(0xffff),box('avcC',avcC),box('pasp',u32(1),u32(1)),box('colr',cc4(mov?'nclc':'nclx'),u16(1),u16(1),u16(1),mov?[]:new Uint8Array([0])),
     box('btrt',u32(0),u32(Math.round(Math.max(...v.map(c=>c.data.length))*8*fps)),u32(Math.round(v.reduce((x,c)=>x+c.data.length,0)*8*fps/Math.max(1,v.length)))));
   const pi=v.map((c,i)=>c.ts==null?i:Math.round(c.ts*fps/1e6)),shift=Math.max(0,...pi.map((p,i)=>i-p));
   const ctts=pi.some((p,i)=>p!==i)?runs(pi.map((p,i)=>(p-i+shift)*1000)):null;
@@ -111,12 +111,14 @@ async function doVideo(o){
     error:e=>err=e});
   try{
     enc.configure(cfg);
-    let lastId=null;const gop=Math.max(1,fps*2);
+    let lastId=null,yuv=null;const gop=Math.max(1,fps*2);
     for(let i=0;i<list.length;i++){
       if(cancelFlag)throw new Error('cancelled');if(err)throw err;
       setBusy(`Encoding frame ${i+1} of ${list.length}`,i/list.length*.95,true);
-      if(list[i]!==lastId){const r=await DB.get('blobs',list[i]);const bmp=await createImageBitmap(r.png);g.fillStyle='#000';g.fillRect(0,0,W,H);contain(g,bmp,{x:0,y:0,w:W,h:H});bmp.close();lastId=list[i]}
-      const vf=new VideoFrame(cv,{timestamp:Math.round(i*1e6/fps),duration:Math.round(1e6/fps)});
+      if(list[i]!==lastId){const r=await DB.get('blobs',list[i]);const bmp=await createImageBitmap(r.png);g.fillStyle='#000';g.fillRect(0,0,W,H);contain(g,bmp,{x:0,y:0,w:W,h:H});bmp.close();lastId=list[i];
+        yuv=rgbaToI420(g.getImageData(0,0,W,H).data,W,H,yuv)}
+      const vf=new VideoFrame(yuv,{format:'I420',codedWidth:W,codedHeight:H,timestamp:Math.round(i*1e6/fps),duration:Math.round(1e6/fps),
+        colorSpace:{primaries:'bt709',transfer:'bt709',matrix:'bt709',fullRange:false}});
       enc.encode(vf,{keyFrame:i%gop===0});vf.close();
       while(enc.encodeQueueSize>6)await sleep(4);
     }
@@ -127,11 +129,22 @@ async function doVideo(o){
       else if(au.kind==='opus')toast('No AAC encoder in this browser, so the MP4 sound is Opus. VLC and browsers play it, but After Effects and Premiere do not — for editing, export MOV (its sound is uncompressed PCM).',10000)}
     setBusy('Writing file…',.99,false);
     const blob=muxMovie({mov,w:W,h:H,fps,avcC,v:chunks,a:au});
-    download(blob,`${safeName(o.prefix)}.${mov?'mov':'mp4'}`);
+    download(blob,`${o.prefix}${o.vtag||''}.${mov?'mov':'mp4'}`);
     toast(`Done: ${list.length} frames, ${(list.length/fps).toFixed(1)} s, ${(blob.size/1048576).toFixed(1)} MB`,5000);
   }catch(e){try{enc.close()}catch(x){}if(e.message!=='cancelled')toast('Video export error: '+e.message,6000);else toast('Export cancelled')}
   finally{hideBusy()}
 }
+/* standard video levels for editors: BT.709, limited range (16–235), 4:2:0 */
+function rgbaToI420(px,W,H,out){
+  const ys=W*H,cs=(W>>1)*(H>>1);out=out&&out.length===ys+2*cs?out:new Uint8Array(ys+2*cs);
+  for(let i=0,j=0;i<ys;i++,j+=4)out[i]=(16+(px[j]*46.559+px[j+1]*156.629+px[j+2]*15.812)/255+.5)|0;
+  const cw=W>>1;let u=ys,v=ys+cs;
+  for(let y=0;y<H;y+=2)for(let x=0;x<W;x+=2,u++,v++){
+    const a=(y*W+x)*4,b=a+4,c=a+W*4,d=c+4;
+    const r=px[a]+px[b]+px[c]+px[d],gg=px[a+1]+px[b+1]+px[c+1]+px[d+1],bb=px[a+2]+px[b+2]+px[c+2]+px[d+2];
+    out[u]=(128+(-25.669*r-86.331*gg+112*bb)/1020+.5)|0;
+    out[v]=(128+(112*r-101.73*gg-10.27*bb)/1020+.5)|0}
+  return out}
 async function framesDims(a=0,b=len()-1){
   const seen=new Set();let w=0,h=0,mixed=false;
   for(let i=a;i<=b;i++){const id=SC.frames[i].id;if(seen.has(id))continue;seen.add(id);
@@ -139,6 +152,14 @@ async function framesDims(a=0,b=len()-1){
   if(!w){w=SC.w||1920;h=SC.h||1080}
   return{w,h,mixed};
 }
+/* export names: Project_sc01_0001.png, Project_sc01_v01.mp4 */
+function expBase(){const n=projScenes().indexOf(SC)+1;return `${safeName(PR?PR.name:'Holdframe').replace(/\s+/g,'_')}_sc${String(Math.max(1,n)).padStart(2,'0')}`}
+const expKey=o=>safeName((o.prefix||'').trim()||expBase())+'|'+(o.type==='png'?'png':'video');
+function nextExpVer(o,peek){SC.expV=SC.expV||{};const k=expKey(o),v=(SC.expV[k]||0)+1;if(!peek){SC.expV[k]=v;saveScene()}return '_v'+String(v).padStart(2,'0')}
+function expPreview(o){const b=safeName((o.prefix||'').trim()||expBase()),vt=o.ver?nextExpVer(o,true):'';
+  if(o.type!=='png')return `${b}${vt}.${o.type}`;
+  const f=`${b}${vt}_${String(Math.max(0,Math.round(o.start)||0)).padStart(clamp(Math.round(o.pad)||4,1,8),'0')}.png`;
+  return o.dest==='zip'?`${b}${vt}.zip → ${f} …`:(vt?`folder ${b}${vt} → ${f} …`:`${f} …`)}
 async function exportMenu(){
   const n=len();if(!n)return toast('No frames in this scene');
   const fd=await framesDims();if(fd.w&&(SC.w!==fd.w||SC.h!==fd.h)){SC.w=fd.w;SC.h=fd.h;saveScene()}
@@ -147,7 +168,8 @@ async function exportMenu(){
   const o=await ask('Export',[
     {name:'type',label:'Export as',type:'select',value:E.type||'png',options:[['png','PNG image sequence'],['mp4','MP4 video (H.264)',!hasV],['mov','MOV video (H.264, QuickTime)',!hasV]]},
     {name:'range',label:'Range',type:'select',value:io?(E.range||'all'):'all',options:[['all',`All frames (${n})`],['io','In to Out',!io]]},
-    {name:'prefix',label:'File name',value:safeName(SC.name)},
+    {name:'prefix',label:'File name',value:expBase()},
+    {name:'ver',label:'Save each export as a new version (_v01, _v02 …) — never replace earlier ones',type:'checkbox',value:E.ver??true},
     {name:'start',label:'Start number',type:'number',value:E.start??1,min:0,when:['png']},
     {name:'pad',label:'Digits in number',type:'number',value:E.pad??4,min:1,max:8,when:['png']},
     {name:'expand',label:'Write held frames (×2, ×3…) as separate files',type:'checkbox',value:E.expand??true,when:['png']},
@@ -158,10 +180,12 @@ async function exportMenu(){
     {name:'q',label:'Quality',type:'select',value:E.q||'0.3',when:V,options:[['0.3','High'],['0.15','Medium'],['0.07','Small file']]},
     {name:'fps',label:'Frame rate',type:'number',value:SC.fps,min:1,max:60,when:V},
     {name:'audio',label:'Include the audio track',type:'checkbox',value:!!A.buf,disabled:!A.buf,when:V},
+    {type:'note',live:v=>'Result: '+expPreview(v)},
     {type:'note',when:V,text:'Holds are kept: a frame held ×2 lasts two frames. Guides, drawing and reference layers are not included.'+(hasV?'':' Video export needs Chrome or Edge 94+.')}
   ],'Export');
   if(!o)return;
-  SET.exp={type:o.type,range:o.range,start:o.start,pad:o.pad,expand:o.expand,dest:o.dest,size:o.size,q:o.q};saveSet();
+  SET.exp={type:o.type,range:o.range,start:o.start,pad:o.pad,expand:o.expand,dest:o.dest,size:o.size,q:o.q,ver:o.ver};saveSet();
+  o.prefix=safeName(o.prefix.trim()||expBase());o.vtag=o.ver?nextExpVer(o):'';
   if(o.type==='png')return doPNG(o);return doVideo(o);
 }
 $('#bExport').addEventListener('click',exportMenu);
