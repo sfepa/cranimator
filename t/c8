@@ -1,0 +1,6 @@
+  if(!PH.connected&&(!track||!track.getCapabilities))return toast('No camera with manual controls');
+  const caps=PH.connected?PH.caps:track.getCapabilities(),o={};
+  for(const m of ['exposureMode','focusMode','whiteBalanceMode'])if(Array.isArray(caps[m])&&caps[m].includes('manual'))o[m]='manual';
+  if(!Object.keys(o).length)return toast('This camera has no manual mode');
+  applyCam(o);if(PH.connected){toast('Exposure, focus and white balance locked on the phone');return}camChain.then(()=>{buildCamCtl();toast('Exposure, focus and white balance locked')});
+});

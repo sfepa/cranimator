@@ -1,0 +1,9 @@
+  $('#camInfo').textContent=ok&&s?`${track.label?track.label+' · ':''}${s.width}×${s.height}${s.frameRate?', '+Math.round(s.frameRate)+' fps':''}`:'not connected';
+  $('#camInfo').title=$('#camInfo').textContent;
+}
+if(navigator.mediaDevices&&navigator.mediaDevices.addEventListener)navigator.mediaDevices.addEventListener('devicechange',()=>{listCams()});
+video.addEventListener('loadedmetadata',updCam);
+$('#camsel').addEventListener('change',e=>{if(e.target.value==='__phone')return;SET.cam=e.target.value;saveSet();startCam()});
+$('#bCamStart').addEventListener('click',startCam);
+$('#bCamRe').addEventListener('click',startCam);
+$('#bCamList').addEventListener('click',async()=>{$('#dPhone').close();if(PH.connected)return showTab('cam');if(!stream)await startCam();else{const n=await listCams();toast(`Cameras found: ${n}. Choose one on the Camera tab.`)}showTab('cam')});

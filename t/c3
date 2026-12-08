@@ -1,0 +1,10 @@
+    sel.value=o.value;o.selected=true}
+  if(!ds.length&&!track){const o=document.createElement('option');o.textContent='No camera found';o.disabled=true;sel.append(o)}
+  return ds.length;
+}
+function updCam(){
+  const ok=!!stream;
+  $('#nocam').classList.toggle('hide',ok);
+  const s=track&&track.getSettings();
+  if(PH.connected){const cs=$('#camsel');let po=cs.querySelector('option[value="__phone"]');if(!po){po=document.createElement('option');po.value='__phone';cs.prepend(po)}po.textContent='Phone: '+(PH.label||'phone');cs.value='__phone';
+    $('#camInfo').textContent=`${PH.label||'Phone'} · live ${video.videoWidth||'?'}×${video.videoHeight||'?'}`+(PH.photo&&SET.phonePhoto!==false?` · photos ${PH.photo.w}×${PH.photo.h}`:'');$('#camInfo').title=$('#camInfo').textContent;return}

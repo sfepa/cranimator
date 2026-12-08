@@ -1,0 +1,10 @@
+      const out=document.createElement('output');out.textContent=fmtNum(r.value);
+      r.addEventListener('input',()=>{out.textContent=fmtNum(r.value);const o={[k]:+r.value};const m=LINK[k];
+        if(m&&Array.isArray(caps[m])&&caps[m].includes('manual')){o[m]='manual';const s=box.querySelector(`select[data-k="${m}"]`);if(s)s.value='manual'}applyCam(o)});
+      row.append(r,out);
+    }else continue;
+    any=true;box.append(row);
+  }
+  if(!any)box.innerHTML='<p class="hint">This camera reports no manual controls.</p>';
+}
+$('#bCamLock').addEventListener('click',()=>{
