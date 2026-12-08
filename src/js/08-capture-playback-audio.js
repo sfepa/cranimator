@@ -1,0 +1,134 @@
+/* ---------- capture ---------- */
+let capturing=false,dirH=null;
+const nextVFrame=()=>video.requestVideoFrameCallback?new Promise(r=>video.requestVideoFrameCallback(()=>r())):sleep(45);
+function shutter(){if(!SET.shutter)return;try{const c=actx(),n=Math.floor(c.sampleRate*.06),b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);
+  for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3)*.5;const s=c.createBufferSource();s.buffer=b;s.connect(c.destination);s.start()}catch(e){}}
+async function capture(){
+  if(capturing)return;
+  if(!camReady()){toast('No camera connected');return}
+  if(P.playing)stopPlay();
+  capturing=true;$('#cap').disabled=true;
+  try{
+    if(SET.delay>0){for(let s=SET.delay;s>0;s--){$('#count').textContent=s;$('#count').classList.add('show');await sleep(1000)}$('#count').classList.remove('show')}
+    if(SET.blackout){$('#black').classList.add('show');await sleep(150);await nextVFrame()}
+    const w=video.videoWidth,h=video.videoHeight;
+    const c=document.createElement('canvas');c.width=w;c.height=h;const cx=c.getContext('2d',{willReadFrequently:SET.avg>1});
+    if(SET.avg>1){const acc=new Float32Array(w*h*4);
+      for(let n=0;n<SET.avg;n++){if(n)await nextVFrame();drawVideoTo(cx,w,h);const dd=cx.getImageData(0,0,w,h).data;for(let i=0;i<dd.length;i++)acc[i]+=dd[i]}
+      const img=cx.createImageData(w,h);for(let i=0;i<acc.length;i++)img.data[i]=acc[i]/SET.avg;cx.putImageData(img,0,0);
+    }else drawVideoTo(cx,w,h);
+    $('#black').classList.remove('show');
+    shutter();$('#stage').classList.add('flash');setTimeout(()=>$('#stage').classList.remove('flash'),110);
+    if(SC.w&&(SC.w!==w||SC.h!==h))toast(`Warning: the camera gives ${w}×${h}, but this scene's frames are ${SC.w}×${SC.h}`);
+    const png=await toBlob(c,'image/png');
+    const id=await storeFrame(png,c,w,h);
+    if(!SC.w){SC.w=w;SC.h=h;ensureDrawSize()}
+    pushUndo();
+    const at=insIdx();SC.frames.splice(at,0,{id,hold:SET.expo,note:''});
+    if(SET.insert)S.insAt=at+1;
+    S.pos=len();S.sel.clear();S.scrubEx=null;SC.capCount=(SC.capCount||0)+1;
+    saveScene();renderTL();renderXS();
+    if(PR&&PR.dir)writeBackup(png,SC.capCount);
+    persistOnce();
+  }catch(e){toast('Capture error: '+e.message);console.error(e)}
+  finally{capturing=false;$('#cap').disabled=false;$('#black').classList.remove('show');$('#count').classList.remove('show')}
+}
+let persisted=false;function persistOnce(){if(persisted)return;persisted=true;try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}}
+async function dirPerm(d){try{if(!d.queryPermission)return true;if((await d.queryPermission({mode:'readwrite'}))==='granted')return true;return(await d.requestPermission({mode:'readwrite'}))==='granted'}catch(e){return false}}
+async function writeBackup(png,n){
+  const d=PR&&PR.dir;if(!d)return;
+  try{if(!await dirPerm(d))throw new Error('no permission to write');
+    const sub=await d.getDirectoryHandle(safeName(SC.name),{create:true});
+    const fh=await sub.getFileHandle(`${safeName(SC.name)}_cap_${String(n).padStart(5,'0')}.png`,{create:true});
+    const w=await fh.createWritable();await w.write(png);await w.close();
+  }catch(e){toast('Project folder: '+e.message)}
+}
+$('#bDir').addEventListener('click',()=>openProjSettings());
+function updDir(){$('#dirName').textContent=PR&&PR.dir?'Project folder: '+PR.dir.name:'This project has no folder on disk (browser storage only).'}
+
+let ivT=null,ivLeft=0;
+function toggleIv(){
+  if(ivT){clearInterval(ivT);ivT=null;updIv();return}
+  if(!camReady())return toast('No camera connected');
+  ivLeft=SET.ivCount;const tick=()=>{if(ivLeft<=0){toggleIv();return}ivLeft--;capture();updIv()};
+  tick();if(ivLeft>0)ivT=setInterval(tick,Math.max(1,SET.ivSec)*1000);updIv();
+}
+function updIv(){$('#bIv').textContent=ivT?'Stop':'Start time-lapse';$('#bIv').classList.toggle('on',!!ivT);$('#ivStat').textContent=ivT?`${ivLeft} left`:''}
+$('#bIv').addEventListener('click',toggleIv);
+
+/* ---------- playback ---------- */
+const P={playing:false,seq:[],total:0,t0:0,cur:null,cycle:-1,a:0,ping:false};
+function togglePlay(short,rev){if(P.playing){stopPlay();return}startPlay(short,rev)}
+async function startPlay(short,rev=false){
+  const fr=SC.frames;if(!fr.length)return toast('No frames yet');
+  const selIdx=[...S.sel].filter(i=>i<fr.length).sort((x,y)=>x-y);let idxs,selPlay=false,tail=false;
+  if(!short&&selIdx.length>1){idxs=rev?selIdx.slice().reverse():selIdx;selPlay=true}
+  else{let a=0,b=fr.length-1;
+    if(short){b=insIdx()-1;a=Math.max(0,b-SET.shortN+1)}
+    else if(rev){if(SC.inP!=null)a=SC.inP;if(SC.outP!=null)b=SC.outP;if(S.pos<fr.length&&SC.outP==null&&!SET.loop&&S.pos>a)b=S.pos}
+    else{if(S.pos<fr.length&&SC.inP==null&&!SET.loop&&S.pos<b)a=S.pos;if(SC.inP!=null)a=SC.inP;if(SC.outP!=null)b=SC.outP}
+    if(b<a)return;idxs=[];for(let i=a;i<=b;i++)idxs.push(i);
+    if(rev)idxs.reverse();
+    tail=!short&&!rev&&SC.outP==null&&b===fr.length-1&&!SET.ping&&refLenEx()>exAt(fr.length)}
+  const fps=SC.fps,seq=idxs.map(i=>({type:'frame',idx:i,dur:fr[i].hold/fps}));
+  if(SET.ping)for(let k=idxs.length-2;k>0;k--)seq.push({type:'frame',idx:idxs[k],dur:fr[idxs[k]].hold/fps,rev:true});
+  if(tail){const e0=exAt(fr.length);seq.push({type:'tail',ex0:e0,ex:e0,dur:(refLenEx()-e0)/fps})}
+  if(SET.black)seq.push({type:'black',dur:1});
+  let t=0;for(const s of seq){s.t=t;t+=s.dur}
+  await preload(seq.filter(s=>s.type==='frame').map(s=>fr[s.idx].id));
+  S.scrubEx=null;
+  Object.assign(P,{seq,total:t,a:idxs[0],playing:true,t0:performance.now(),cycle:-1,cur:seq[0],ping:SET.ping,selPlay,rev});
+  setBtn($(rev?'#bRev':'#bPlay'),'stop','Stop');
+}
+function stopPlay(){if(!P.playing)return;P.playing=false;P.cur=null;stopAudio();setBtn($('#bPlay'),'play','Play');setBtn($('#bRev'),'rplay','Reverse')}
+function tickPlay(now){
+  const el=(now-P.t0)/1000;
+  if(!SET.loop&&el>=P.total){stopPlay();return}
+  const cyc=Math.floor(el/P.total),t=el-cyc*P.total;
+  if(cyc!==P.cycle){P.cycle=cyc;if(!P.rev)playAudio(exAt(P.a)/SC.fps,P.ping?P.seq.filter(s=>!s.rev&&s.type==='frame').reduce((x,s)=>x+s.dur,0):null)}
+  let i=0;while(i<P.seq.length-1&&P.seq[i+1].t<=t)i++;
+  P.cur=P.seq[i];P.local=t;if(P.cur.type==='tail')P.cur.ex=P.cur.ex0+(t-P.cur.t)*SC.fps;
+  for(let k=1;k<=12;k++){const s=P.seq[(i+k)%P.seq.length];if(s.type==='frame')getBmp(SC.frames[s.idx].id)}
+}
+
+/* ---------- audio ---------- */
+const A={ctx:null,buf:null,src:null,name:''};
+function actx(){if(!A.ctx)A.ctx=new(window.AudioContext||window.webkitAudioContext)();if(A.ctx.state==='suspended')A.ctx.resume();return A.ctx}
+function stopAudio(){if(A.src){try{A.src.stop()}catch(e){}A.src=null}}
+function playAudio(from,dur){
+  if(!A.buf||SET.mute)return;stopAudio();const c=actx();
+  let off=from-(SC.audioOffset||0),when=c.currentTime;
+  if(off<0){when-=off;if(dur!=null){dur+=off;if(dur<=0)return}off=0}
+  if(off>=A.buf.duration)return;
+  const s=c.createBufferSource(),g=c.createGain();s.buffer=A.buf;g.gain.value=SET.vol/100;s.connect(g);g.connect(c.destination);
+  if(dur!=null)s.start(when,off,dur);else s.start(when,off);A.src=s;
+}
+async function loadAudio(){
+  A.buf=null;A.name='';stopAudio();
+  const r=await DB.get('blobs','audio:'+SC.id);
+  if(r){try{A.buf=await actx().decodeAudioData(await r.blob.arrayBuffer());A.name=r.name}catch(e){toast('Could not read the audio file')}}
+  $('#audioName').textContent=A.buf?`${A.name} · ${A.buf.duration.toFixed(1)} s`:'No audio loaded';$('#aOff').value=SC.audioOffset||0;
+}
+async function setAudio(file){
+  try{const buf=await actx().decodeAudioData(await file.arrayBuffer());await DB.put('blobs',{blob:file,name:file.name},'audio:'+SC.id);A.buf=buf;A.name=file.name;
+    $('#audioName').textContent=`${A.name} · ${buf.duration.toFixed(1)} s`;drawWave();toast('Audio loaded')}
+  catch(e){toast('Could not read the audio: '+e.message)}
+}
+$('#bAudio').addEventListener('click',()=>$('#fAudio').click());
+$('#fAudio').addEventListener('change',e=>{if(e.target.files[0])setAudio(e.target.files[0]);e.target.value=''});
+$('#bAudioDel').addEventListener('click',async()=>{await DB.del('blobs','audio:'+SC.id);await loadAudio();drawWave()});
+$('#aOff').addEventListener('change',e=>{SC.audioOffset=Number(e.target.value)||0;saveScene();drawWave()});
+function drawWave(){
+  const cv=$('#wave');$('#hWave').hidden=!(A.buf&&SC);if(!A.buf||!SC){cv.style.display='none';return}
+  const fps=SC.fps,CW=CWe(),pps=CW*fps,off=SC.audioOffset||0,LW=liveW(),g0=liveEx()*CW,g1=g0+LW;
+  const W=Math.min(32000,Math.max(tlW(),Math.ceil((A.buf.duration+off)*pps)+LW+4)),H=46;
+  cv.style.display='block';cv.width=W;cv.height=H;cv.style.width=W+'px';
+  const g=cv.getContext('2d');g.fillStyle='#12151a';g.fillRect(0,0,W,H);
+  g.fillStyle='rgba(63,185,80,.08)';g.fillRect(g0,0,LW,H);
+  g.fillStyle='#1d2430';for(let e=0;xOf(e)<W;e++)g.fillRect(xOf(e),0,1,H);
+  const data=A.buf.getChannelData(0),sr=A.buf.sampleRate;g.fillStyle='#6fb3ff';
+  for(let x=0;x<W;x++){if(x>=g0&&x<g1)continue;const ex=x<g0?x/CW:(x-LW)/CW;const t0=ex/fps-off;let i0=Math.floor(t0*sr),i1=Math.floor((t0+1/pps)*sr);if(i1<=0||i0>=data.length)continue;i0=Math.max(0,i0);i1=Math.min(data.length,i1);
+    let mn=1,mx=-1;const st=Math.max(1,Math.floor((i1-i0)/200));for(let i=i0;i<i1;i+=st){const v=data[i];if(v<mn)mn=v;if(v>mx)mx=v}
+    if(mx<mn)continue;g.fillRect(x,H/2-mx*H/2,1,Math.max(1,(mx-mn)*H/2))}
+}
+

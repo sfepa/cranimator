@@ -1,0 +1,99 @@
+/* ---------- keying soft proof (WebGL) ---------- */
+const PF={gl:undefined};
+const PF_VS='attribute vec2 p;varying vec2 uv;void main(){uv=vec2((p.x+1.)*.5,(1.-p.y)*.5);gl_Position=vec4(p,0.,1.);}';
+const PF_FS=`precision mediump float;varying vec2 uv;uniform sampler2D t;uniform int mode;uniform vec3 key;uniform float tol,soft,thr,bsoft,spill;uniform vec3 bg;uniform int checker;uniform vec4 rect;
+vec2 cbcr(vec3 c){return vec2(-.1687*c.r-.3313*c.g+.5*c.b,.5*c.r-.4187*c.g-.0813*c.b);}
+vec3 heat(float x){return clamp(vec3(1.5-abs(4.*x-3.),1.5-abs(4.*x-2.),1.5-abs(4.*x-1.)),0.,1.);}
+void main(){vec3 c=texture2D(t,uv).rgb;if(uv.x<rect.x||uv.y<rect.y||uv.x>rect.z||uv.y>rect.w){gl_FragColor=vec4(c,1.);return;}float Y=dot(c,vec3(.299,.587,.114));
+ float d=distance(cbcr(c),cbcr(key));float a=smoothstep(tol,tol+soft+.0001,d);vec3 o;
+ if(mode==1)o=vec3(a);
+ else if(mode==2){vec3 s=c;if(spill>.5){if(key.g>=key.r&&key.g>=key.b)s.g=min(s.g,max(s.r,s.b));else if(key.b>=key.r&&key.b>=key.g)s.b=min(s.b,max(s.r,s.g));else s.r=min(s.r,max(s.g,s.b));}
+   vec3 b=bg;if(checker==1){vec2 q=floor(gl_FragCoord.xy/16.);b=mod(q.x+q.y,2.)<1.?vec3(.33):vec3(.52);}o=mix(b,s,a);}
+ else if(mode==3){o=a<.5?heat(floor(Y*20.)/20.):vec3(Y*.3);}
+ else o=vec3(smoothstep(thr-bsoft-.0001,thr+bsoft+.0001,Y));
+ gl_FragColor=vec4(o,1.);}`;
+function pfInit(){
+  if(PF.gl!==undefined)return PF.gl;
+  const c=document.createElement('canvas'),gl=c.getContext('webgl',{premultipliedAlpha:false,antialias:false,preserveDrawingBuffer:true});PF.cv=c;PF.gl=gl||null;
+  if(!gl){toast('Soft proof needs WebGL, which is unavailable here');return null}
+  const sh=(ty,src)=>{const x=gl.createShader(ty);gl.shaderSource(x,src);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(x));return x};
+  const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,PF_VS));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,PF_FS));gl.linkProgram(pr);gl.useProgram(pr);
+  const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+  const loc=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+  const tx=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tx);
+  for(const [k,v] of [[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR]])gl.texParameteri(gl.TEXTURE_2D,k,v);
+  PF.u={};for(const n of ['mode','key','tol','soft','thr','bsoft','spill','bg','checker','rect'])PF.u[n]=gl.getUniformLocation(pr,n);
+  return gl;
+}
+const hex3=h=>{const n=parseInt((h||'#000000').slice(1),16);return[(n>>16&255)/255,(n>>8&255)/255,(n&255)/255]};
+function applyProof(W,H,r){
+  const gl=pfInit();if(!gl)return;const c=PF.cv,u=PF.u;if(c.width!==W||c.height!==H){c.width=W;c.height=H}
+  gl.viewport(0,0,W,H);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,vc);
+  gl.uniform1i(u.mode,{matte:1,comp:2,even:3,bw:4}[SET.proof]||1);gl.uniform3fv(u.key,hex3(SET.keyColor));
+  gl.uniform1f(u.tol,SET.keyTol/100*.3);gl.uniform1f(u.soft,SET.keySoft/100*.2);gl.uniform1f(u.thr,SET.bwThr/100);gl.uniform1f(u.bsoft,SET.bwSoft/200);gl.uniform1f(u.spill,SET.spill?1:0);
+  gl.uniform3fv(u.bg,hex3({black:'#000000',white:'#ffffff',magenta:'#ff00ff',checker:'#808080'}[SET.keyBg]));gl.uniform1i(u.checker,SET.keyBg==='checker'?1:0);
+  if(S.zoom>1)gl.uniform4f(u.rect,0,0,1,1);else gl.uniform4f(u.rect,r.x/W,r.y/H,(r.x+r.w)/W,(r.y+r.h)/H);
+  gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+  vx.save();vx.setTransform(1,0,0,1,0,0);vx.globalAlpha=1;vx.globalCompositeOperation='source-over';vx.drawImage(c,0,0);vx.restore();
+}
+function pickColor(p){
+  const x=clamp(Math.round(p.x)-2,0,vc.width-5),y=clamp(Math.round(p.y)-2,0,vc.height-5),d=vx.getImageData(x,y,5,5).data;let r=0,g=0,b=0;
+  for(let i=0;i<d.length;i+=4){r+=d[i];g+=d[i+1];b+=d[i+2]}const h=v=>Math.round(v/25).toString(16).padStart(2,'0');
+  setOpt('keyColor','#'+h(r)+h(g)+h(b));$('#stage').classList.remove('pick');S.picking=false;$('#bPick').classList.remove('on');
+  if(SET.proof==='off'||SET.proof==='bw')setOpt('proof','matte');toast('Key colour set to '+SET.keyColor);
+}
+function toggleProof(){setOpt('proof',SET.proof==='off'?(SET.proofLast||'matte'):'off')}
+$('#bProof').addEventListener('click',toggleProof);
+$('#bPick').addEventListener('click',()=>{S.picking=!S.picking;$('#bPick').classList.toggle('on',S.picking);$('#stage').classList.toggle('pick',S.picking);if(S.picking)toast('Click on the background in the view')});
+$('#kGreen').addEventListener('click',()=>setOpt('keyColor','#00b140'));
+$('#kBlue').addEventListener('click',()=>setOpt('keyColor','#0047bb'));
+vc.addEventListener('pointerdown',e=>{if(!S.picking)return;e.stopImmediatePropagation();const d=devicePixelRatio||1,b=vc.getBoundingClientRect();S.pickAt={x:(e.clientX-b.left)*d,y:(e.clientY-b.top)*d}});
+
+/* ---------- icons / text buttons ---------- */
+const IC=[['#bHome','first','First'],['#bPrev','prev','Back'],['#bRev','rplay','Reverse'],['#bPlay','play','Play'],['#bNext','next','Fwd'],['#bLive','camera','LIVE'],
+  ['[data-tog=loop]','loop','Loop'],['[data-tog=ping]','ping','Ping-pong'],['#bShort','short','Short play'],['[data-tog=black]','black','Black'],
+  ['#bTog','toggle','Toggle'],['#bAuto','auto','Auto'],['#bZoom','zoom','Fit'],['#bProof','proof','Proof'],['#cap','rec','Capture'],
+  ['#tDup','dup','Duplicate'],['#tMark','star','Mark'],['#tDel','del','Delete'],['#tHm','hminus','Hold −'],['#tHp','hplus','Hold +'],['#tRev','rev','Reverse'],
+  ['#tIn','in','In'],['#tOut','out','Out'],['#tClr','clrio','Clear In/Out'],['#tUndo','undo','Undo'],['#tRedo','redo','Redo'],
+  ['#zOut','zout','−'],['#zIn','zin','+'],['#zFit','fit','Fit'],
+  ['#bProjMenu','folder','Project ▾'],['#bSceneMenu','scene','Scene ▾'],['#bImport','import','Import frames'],['#bExport','export','Export…'],['#bFull','full','Full screen'],['#bHelp','keys','Shortcuts'],
+  ['#bPanel','panel','Tools'],['[data-tog=onionOn]','onion','Onion skin'],['#bPick','pick','Pick from view'],['[data-tool=curve]','curve','Curve'],
+  ['[data-tab=shoot]','camera','Capture'],['[data-tab=onion]','onion','Onion'],['[data-tab=cam]','sliders','Camera'],['[data-tab=layers]','grid','Guides'],['[data-tab=ref]','image','Reference'],
+  ['[data-tab=audio]','audio','Audio'],['[data-tab=xs]','sheet','X-Sheet'],['[data-tab=play]','playback','Playback'],['[data-tab=key]','proof','Key'],['[data-tab=proj]','folder','Project'],['[data-tab=phone]','phone','Phone']];
+function setBtn(b,ic,txt){b.classList.add('ib');b.innerHTML=`<svg class="i" aria-hidden="true"><use href="#i-${ic}"/></svg><span class="t"></span>`;b.querySelector('.t').textContent=txt;
+  if(!b.dataset.tt)b.dataset.tt=b.title||'';b.title=b.dataset.tt?(b.dataset.tt.toLowerCase().startsWith(txt.toLowerCase())?b.dataset.tt:txt+' — '+b.dataset.tt):txt;b.setAttribute('aria-label',txt)}
+for(const [sel,ic,txt] of IC)for(const b of $$(sel))setBtn(b,ic,txt);
+{const b=$('#bPanel');b.dataset.side='';}
+
+/* ---------- descriptions: inline text or (i) tooltips ---------- */
+const tipEl=document.createElement('div');tipEl.id='tip';document.body.append(tipEl);
+{let lastP=null,lastI=null;
+  for(const p of $$('.side p.hint')){if(p.id)continue;p.classList.add('desc');
+    if(lastP&&p.previousElementSibling===lastP){lastI.dataset.tip+='<br><br>'+p.innerHTML;lastP=p;continue}
+    const i=document.createElement('span');i.className='info';i.tabIndex=0;i.textContent='i';i.dataset.tip=p.innerHTML;i.setAttribute('aria-label',p.textContent);
+    i.addEventListener('click',e=>{e.preventDefault();e.stopPropagation()});
+    const prev=p.previousElementSibling;if(prev&&prev.matches('h4,label,.row,.sl'))prev.append(i);else p.before(i);
+    lastP=p;lastI=i}}
+function showTip(t){tipEl.innerHTML=t.dataset.tip;tipEl.classList.add('show');const r=t.getBoundingClientRect(),w=tipEl.offsetWidth,h=tipEl.offsetHeight;
+  const x=Math.min(innerWidth-w-8,Math.max(8,r.right-w));let y=r.bottom+6;if(y+h>innerHeight-8)y=r.top-h-6;tipEl.style.left=x+'px';tipEl.style.top=y+'px'}
+document.addEventListener('pointerover',e=>{const t=e.target.closest&&e.target.closest('.info');if(t)showTip(t)});
+document.addEventListener('pointerout',e=>{if(e.target.closest&&e.target.closest('.info'))tipEl.classList.remove('show')});
+document.addEventListener('focusin',e=>{if(e.target.classList&&e.target.classList.contains('info'))showTip(e.target)});
+document.addEventListener('focusout',e=>{if(e.target.classList&&e.target.classList.contains('info'))tipEl.classList.remove('show')});
+
+/* ---------- side panel, full screen dock, timeline height ---------- */
+function togglePanel(){setOpt('side',!SET.side);lastDrawRect='';setTimeout(drawRuler,50)}
+$('#bPanel').addEventListener('click',togglePanel);
+const dock=$('#dock');let dockT=null;
+document.addEventListener('fullscreenchange',()=>{const fs=!!document.fullscreenElement;document.body.classList.toggle('fs',fs);dock.classList.remove('show');lastDrawRect='';setTimeout(drawRuler,60)});
+document.addEventListener('pointermove',e=>{
+  if(!document.body.classList.contains('fs'))return;
+  const over=dock.contains(e.target)||e.clientY>innerHeight-70;
+  if(over){clearTimeout(dockT);dockT=null;dock.classList.add('show')}
+  else if(dock.classList.contains('show')&&!scrubbing&&!splitDrag&&!dockT)dockT=setTimeout(()=>{dockT=null;if(!scrubbing&&!$('#dlg').open)dock.classList.remove('show')},600);
+});
+let splitDrag=null;const split=$('#tlsplit');
+split.addEventListener('pointerdown',e=>{split.setPointerCapture(e.pointerId);splitDrag={y:e.clientY,h:SET.th}});
+split.addEventListener('pointermove',e=>{if(!splitDrag)return;SET.th=clamp(Math.round(splitDrag.h+(splitDrag.y-e.clientY)),36,220);syncUI()});
+split.addEventListener('pointerup',()=>{if(splitDrag){splitDrag=null;saveSet();if(SC){renderTL();drawRuler()}}});
+

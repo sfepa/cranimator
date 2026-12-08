@@ -1,0 +1,62 @@
+/* ---------- toasts, dialogs, progress ---------- */
+function toast(msg,ms=3200){const d=document.createElement('div');d.textContent=msg;$('#toast').append(d);setTimeout(()=>d.remove(),ms)}
+let cancelFlag=false;
+function setBusy(t,f,cancellable){$('#busy').classList.add('show');$('#busyT').textContent=t;$('#busyP').value=f||0;if(cancellable!==undefined){$('#busyX').hidden=!cancellable;if(cancellable)cancelFlag=false}}
+function hideBusy(){$('#busy').classList.remove('show');$('#busyX').hidden=true}
+$('#busyX').addEventListener('click',()=>{cancelFlag=true;$('#busyT').textContent='Cancelling…'});
+function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
+function ask(title,fields,ok='OK'){
+  return new Promise(res=>{
+    const d=$('#dlg'),body=$('#dlgB');$('#dlgT').textContent=title;body.textContent='';
+    for(const f of fields){
+      if(f.type==='note'){const p=document.createElement('p');p.className='hint';p.textContent=f.text;if(f.when)p.dataset.when=f.when.join(' ');body.append(p);continue}
+      const l=document.createElement('label');l.className='fld'+(f.type==='checkbox'?' ck':'');
+      const s=document.createElement('span');s.textContent=f.label;let el;
+      if(f.type==='select'){el=document.createElement('select');for(const [v,t,dis] of f.options){const o=document.createElement('option');o.value=v;o.textContent=t;if(dis)o.disabled=true;el.append(o)}}
+      else{el=document.createElement('input');el.type=f.type||'text';if(f.min!=null)el.min=f.min;if(f.max!=null)el.max=f.max;if(f.step!=null)el.step=f.step}
+      el.name=f.name;if(f.disabled)el.disabled=true;
+      if(f.type==='checkbox')el.checked=!!f.value;else if(f.value!=null){el.value=f.value;if(f.type==='select'&&(el.selectedIndex<0||el.selectedOptions[0].disabled)){const ok=[...el.options].find(o=>!o.disabled);if(ok)el.value=ok.value}}
+      if(f.type==='checkbox')l.append(el,s);else l.append(s,el);
+      if(f.when)l.dataset.when=f.when.join(' ');
+      body.append(l);
+    }
+    const vis=()=>{const t=body.querySelector('[name=type]');const tv=t?t.value:'';body.querySelectorAll('[data-when]').forEach(x=>x.style.display=x.dataset.when.split(' ').includes(tv)?'':'none')};
+    body.onchange=vis;vis();
+    $('#dlgOk').textContent=ok;d.returnValue='';d.showModal();
+    const first=body.querySelector('input:not([type=checkbox]),select');if(first){first.focus();first.select&&first.select()}
+    d.onclose=()=>{d.onclose=null;if(d.returnValue!=='ok')return res(null);const out={};
+      body.querySelectorAll('[name]').forEach(el=>out[el.name]=el.type==='checkbox'?el.checked:(el.type==='number'?Number(el.value):el.value));res(out)};
+  });
+}
+
+/* ---------- settings ---------- */
+const DEF={pathOn:true,pathNums:true,onion:50,onionN:1,onionNext:false,onionMode:'normal',shortN:12,loop:false,ping:false,black:false,toggleHz:4,avg:1,delay:0,blackout:false,shutter:true,expo:1,insert:false,
+  grid:'none',cross:false,safe:false,mask:'none',maskOp:70,mirror:false,flipV:false,rot:false,cam:'',res:'1920x1080',cw:64,bright:100,contrast:100,
+  drawOn:true,drawOp:100,penColor:'#ff3b30',penSize:2,vol:80,mute:false,hires:false,ivSec:5,ivCount:100,tab:'shoot',histMode:'rgb',exp:null,th:76,side:true,ui:'both',v:9,rtMin:false,hints:false,liveLock:true,onionOn:true,onionNextN:0,proof:'off',proofLast:'matte',keyColor:'#00b140',keyTol:30,keySoft:20,spill:true,keyBg:'checker',bwThr:50,bwSoft:8};
+const SET={...DEF};
+let savedV=0;try{const sv=JSON.parse(localStorage.getItem('sf.set')||'{}');savedV=sv.v||0;Object.assign(SET,sv)}catch(e){}
+const saveSet=()=>{try{localStorage.setItem('sf.set',JSON.stringify(SET))}catch(e){}};
+if(savedV<5){SET.ui='both';SET.v=5;saveSet()}
+if(savedV<7){SET.hints=false;SET.v=7;saveSet()}
+if(savedV<8){SET.insert=false;SET.liveLock=true;SET.onionOn=true;SET.v=8;saveSet()}
+if(savedV<9){SET.penSize=2;SET.v=9;saveSet()}
+if(SET.liveLock)SET.insert=false;
+const REFDEF={on:true,op:50,blend:'normal',x:0,y:0,scale:100,rot:0,offset:0,step:1,loop:false,min:false};
+
+/* ---------- IndexedDB ---------- */
+const DB={db:null,
+  open(){return new Promise((res,rej)=>{const r=indexedDB.open('stopframe',2);r.onupgradeneeded=()=>{const d=r.result,has=n=>d.objectStoreNames.contains(n);if(!has('scenes'))d.createObjectStore('scenes',{keyPath:'id'});if(!has('blobs'))d.createObjectStore('blobs');if(!has('projects'))d.createObjectStore('projects',{keyPath:'id'})};r.onsuccess=()=>{this.db=r.result;res()};r.onerror=()=>rej(r.error)})},
+  st(s,m){return this.db.transaction(s,m||'readonly').objectStore(s)},
+  w(r){return new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})},
+  get(s,k){return this.w(this.st(s).get(k))},put(s,v,k){return this.w(this.st(s,'readwrite').put(v,k))},
+  del(s,k){return this.w(this.st(s,'readwrite').delete(k))},all(s){return this.w(this.st(s).getAll())},keys(s){return this.w(this.st(s).getAllKeys())}};
+
+/* ---------- state ---------- */
+let scenes=[],SC=null;
+const S={pos:0,sel:new Set(),anchor:null,insAt:null,toggleHeld:false,auto:false,zoom:1,mx:.5,my:.5,cum:[0],refMove:false};
+let undoS=[],redoS=[],CLIP=[];
+const tl=$('#tl'),vc=$('#view'),vx=vc.getContext('2d'),video=$('#vid');
+const len=()=>SC?SC.frames.length:0;
+const insIdx=()=>(SET.insert&&S.insAt!=null)?clamp(S.insAt,0,len()):len();
+const exAt=i=>S.cum[i]??0;
+

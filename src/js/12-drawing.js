@@ -1,0 +1,61 @@
+/* ---------- drawing layer ---------- */
+const dc=$('#draw'),dx=dc.getContext('2d');let drawTool=null,stroke=null,drawHist=[],drawSaveT=null;
+function ensureDrawSize(){const W=1920,H=Math.round(1920/aspect());if(dc.width===W&&dc.height===H)return;
+  const tmp=document.createElement('canvas');tmp.width=dc.width;tmp.height=dc.height;tmp.getContext('2d').drawImage(dc,0,0);dc.width=W;dc.height=H;dx.drawImage(tmp,0,0,W,H);lastDrawRect='';drawCurves()}
+async function loadDraw(){dc.width=1920;dc.height=Math.round(1920/aspect());drawHist=[];curveHist=[];CVsel=-1;CVnew=false;PSel=-1;CVdrag=null;lastDrawRect='';drawCurves();
+  const r=await DB.get('blobs','draw:'+SC.id);if(r){try{const b=await createImageBitmap(r.blob);dx.drawImage(b,0,0,dc.width,dc.height);b.close()}catch(e){}}drawCurves()}
+function saveDraw(){clearTimeout(drawSaveT);const id=SC.id;drawSaveT=setTimeout(async()=>{try{await DB.put('blobs',{blob:await toBlob(dc,'image/png')},'draw:'+id)}catch(e){}},400)}
+function setTool(t){if(vecOn()&&CVnew)finishCurve();drawTool=drawTool===t?null:t;CVsel=-1;CVnew=false;CVdrag=null;if(drawTool==='path'){CVsel=PSel;if(!SET.pathOn)setOpt('pathOn',true)}dc.classList.toggle('active',!!drawTool);$$('[data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===drawTool));
+  if(drawTool){if(!SET.drawOn)setOpt('drawOn',true);if(S.refMove){S.refMove=false;$('#stage').classList.remove('move');syncRef()}}drawCurves()}
+$$('[data-tool]').forEach(b=>b.addEventListener('click',()=>setTool(b.dataset.tool)));
+const dpos=e=>{const b=dc.getBoundingClientRect();return{x:(e.clientX-b.left)/b.width*dc.width,y:(e.clientY-b.top)/b.height*dc.height}};
+dc.addEventListener('pointerdown',e=>{if(!drawTool)return;if(vecOn()){curveDown(e);return}dc.setPointerCapture(e.pointerId);const snapImg=dx.getImageData(0,0,dc.width,dc.height);drawHist.push(snapImg);if(drawHist.length>25)drawHist.shift();
+  const p=dpos(e);stroke={p0:p,last:p,snap:snapImg};dot(p)});
+dc.addEventListener('pointermove',e=>{if(vecOn()){curveMove(e);return}if(!stroke)return;const p=dpos(e);
+  if(drawTool==='line'){dx.putImageData(stroke.snap,0,0);seg(stroke.p0,p)}else{seg(stroke.last,p);stroke.last=p}});
+dc.addEventListener('pointerup',()=>{if(vecOn()){curveUp();return}if(stroke){stroke=null;saveDraw()}});
+/* bezier curves (vector, editable) */
+const cvc=$('#curv'),cg=cvc.getContext('2d');let CVsel=-1,CVdrag=null,CVnew=false,curveHist=[];
+const vecOn=()=>drawTool==='curve'||drawTool==='path',vecKey=()=>drawTool==='path'?'paths':'curves';
+const curves=()=>SC?(SC[vecKey()]||(SC[vecKey()]=[])):[];
+const hitR=()=>11*dc.width/Math.max(1,dc.clientWidth||dc.width);
+function curvePush(){curveHist.push({k:vecKey(),j:JSON.stringify(curves())});if(curveHist.length>60)curveHist.shift()}
+function curvePath(c){cg.beginPath();cg.moveTo(c.p[0].x,c.p[0].y);for(let i=1;i<c.p.length;i++){const a=c.p[i-1],b=c.p[i];cg.bezierCurveTo(a.ox,a.oy,b.ix,b.iy,b.x,b.y)}
+  if(c.closed&&c.p.length>1){const a=c.p[c.p.length-1],b=c.p[0];cg.bezierCurveTo(a.ox,a.oy,b.ix,b.iy,b.x,b.y);cg.closePath()}}
+function drawCurves(){
+  if(cvc.width!==dc.width||cvc.height!==dc.height){cvc.width=dc.width;cvc.height=dc.height}
+  cg.clearRect(0,0,cvc.width,cvc.height);if(!SC){drawPaths();return}const ed=drawTool==='curve',k=dc.width/Math.max(1,dc.clientWidth||dc.width);
+  (SC.curves||[]).forEach((c,ci)=>{if(!c.p.length)return;
+    if(c.p.length>1){curvePath(c);cg.lineCap='round';cg.lineJoin='round';cg.strokeStyle=c.color;cg.lineWidth=c.size*2;cg.stroke()}
+    if(!ed)return;const sel=ci===CVsel;
+    for(const q of c.p){
+      if(sel){cg.lineWidth=1.5*k;cg.strokeStyle='rgba(255,255,255,.85)';cg.beginPath();cg.moveTo(q.ix,q.iy);cg.lineTo(q.x,q.y);cg.lineTo(q.ox,q.oy);cg.stroke();
+        for(const [hx,hy] of [[q.ix,q.iy],[q.ox,q.oy]]){cg.beginPath();cg.arc(hx,hy,4.5*k,0,Math.PI*2);cg.fillStyle='#fff';cg.fill();cg.strokeStyle='#000';cg.lineWidth=k;cg.stroke()}}
+      const z=(sel?5.5:4)*k;cg.fillStyle=sel?'#3b82f6':'#fff';cg.strokeStyle='#000';cg.lineWidth=k;cg.fillRect(q.x-z,q.y-z,2*z,2*z);cg.strokeRect(q.x-z,q.y-z,2*z,2*z)}
+  });
+  drawPaths();updMP();
+}
+function curveHit(p){const r=hitR(),L=curves();
+  if(CVsel>=0&&L[CVsel])for(let i=0;i<L[CVsel].p.length;i++){const q=L[CVsel].p[i];if(Math.hypot(q.ox-p.x,q.oy-p.y)<r&&(q.ox!==q.x||q.oy!==q.y))return{c:CVsel,i,h:'o'};if(Math.hypot(q.ix-p.x,q.iy-p.y)<r&&(q.ix!==q.x||q.iy!==q.y))return{c:CVsel,i,h:'i'}}
+  for(let ci=L.length-1;ci>=0;ci--)for(let i=0;i<L[ci].p.length;i++){const q=L[ci].p[i];if(Math.hypot(q.x-p.x,q.y-p.y)<r)return{c:ci,i,h:'a'}}
+  return null}
+const newPt=p=>({x:p.x,y:p.y,ix:p.x,iy:p.y,ox:p.x,oy:p.y});
+function curveDown(e){
+  dc.setPointerCapture(e.pointerId);const p=dpos(e),L=curves();
+  if(CVnew&&L[CVsel]){const c=L[CVsel];
+    if(c.p.length>2&&Math.hypot(c.p[0].x-p.x,c.p[0].y-p.y)<hitR()){curvePush();c.closed=true;finishCurve();return}
+    curvePush();c.p.push(newPt(p));CVdrag={c:CVsel,i:c.p.length-1,h:'o',sym:true};drawCurves();return}
+  const h=curveHit(p);
+  if(h){curvePush();CVsel=h.c;CVdrag={...h,sym:true};drawCurves();return}
+  curvePush();L.push(drawTool==='path'?{color:'#ffb020',closed:false,n:12,start:insIdx()+1,ease:EASE.inout.slice(),preset:'inout',p:[newPt(p)]}:{color:SET.penColor,size:SET.penSize,closed:false,p:[newPt(p)]});CVsel=L.length-1;CVnew=true;CVdrag={c:CVsel,i:0,h:'o',sym:true};drawCurves();
+}
+function curveMove(e){
+  if(!CVdrag)return;const p=dpos(e),c=curves()[CVdrag.c];if(!c)return;const q=c.p[CVdrag.i];
+  if(CVdrag.h==='a'){const dx=p.x-q.x,dy=p.y-q.y;q.x+=dx;q.y+=dy;q.ix+=dx;q.iy+=dy;q.ox+=dx;q.oy+=dy}
+  else{const o=CVdrag.h==='o';if(o){q.ox=p.x;q.oy=p.y}else{q.ix=p.x;q.iy=p.y}
+    if(CVdrag.sym&&!e.altKey){if(o){q.ix=2*q.x-p.x;q.iy=2*q.y-p.y}else{q.ox=2*q.x-p.x;q.oy=2*q.y-p.y}}}
+  drawCurves();
+}
+function curveUp(){if(CVdrag){CVdrag=null;saveScene();updMP()}}
+function finishCurve(){const L=curves();if(CVsel>=0&&L[CVsel]&&L[CVsel].p.length<2){L.splice(CVsel,1);CVsel=-1}CVnew=false;if(drawTool==='path'){PSel=CVsel>=0?CVsel:Math.min(PSel,L.length-1)}drawCurves();saveScene()}
+function deleteCurveSel(){if(CVsel<0||!curves()[CVsel])return false;curvePush();curves().splice(CVsel,1);CVsel=-1;CVnew=false;drawCurves();saveScene();return true}

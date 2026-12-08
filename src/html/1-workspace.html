@@ -1,0 +1,246 @@
+
+<header class="top">
+  <span class="logo"><svg aria-hidden="true"><use href="#i-logo"/></svg><span class="lgt"><span class="wm">Hold<i>frame</i></span><small id="hdVer"></small></span></span>
+  <div class="mwrap"><button id="bProjMenu" aria-haspopup="true">Project ▾</button>
+    <div class="menu" id="projMenu" hidden>
+      <button data-pm="new">New project…</button><button data-pm="open">Open project…</button><button data-pm="import">Import frames…</button><button data-pm="save">Save project <kbd>Ctrl+S</kbd></button><button data-pm="settings">Project settings…</button>
+      <hr><div class="sub"><button data-pm="ui">Buttons <span>▸</span></button><div class="menu submenu" id="uiMenu" hidden><button data-pm="ui-text">Text</button><button data-pm="ui-icons">Icons</button><button data-pm="ui-both">Icons + text</button></div></div><button data-pm="hints">Show descriptions</button>
+      <hr><button data-pm="timeline">Timeline scale…</button><button data-pm="phone">Phone as a camera…</button><button data-pm="keys">Keyboard shortcuts <kbd>?</kbd></button>
+      <hr><button data-pm="help">Help</button><button data-pm="about">About Holdframe</button>
+    </div></div>
+  <span id="projName" class="pname"></span>
+  <select id="scenesel" title="Scene"></select>
+  <div class="mwrap"><button id="bSceneMenu" aria-haspopup="true">Scene ▾</button>
+    <div class="menu" id="sceneMenu" hidden><button data-sm="add">Add scene</button><button data-sm="dup">Duplicate scene</button><button data-sm="ren">Rename…</button><hr><button data-sm="del" class="danger">Delete scene…</button></div></div>
+  <span class="sp"></span>
+  <button id="bExport" title="PNG sequence, MP4 or MOV">Export…</button>
+  <button id="bFull" title="Full screen (F)">Full screen</button>
+  <button id="bPanel" title="Show / hide the tools panel (P)">Tools</button>
+  <input type="file" id="fImg" accept="image/*,.zip" multiple hidden>
+  <input type="file" id="fProj" accept=".zip" hidden>
+  <input type="file" id="fAudio" accept="audio/*" hidden>
+  <input type="file" id="fRefImg" accept="image/*,.zip" multiple hidden>
+  <input type="file" id="fRefVid" accept="video/*" hidden>
+</header>
+
+<main>
+  <section id="stage">
+    <canvas id="view"></canvas>
+    <canvas id="draw"></canvas>
+    <canvas id="curv"></canvas><canvas id="mpath"></canvas>
+    <div id="hud"></div>
+    <div id="nocam"><p>No camera connected</p><button id="bCamStart">Connect camera</button><p class="hint">Your browser will ask for permission to use the camera</p></div>
+    <div id="count"></div>
+    <div id="zbadge" title="View zoom — click to fit (Ctrl + wheel to zoom, Ctrl + drag to pan)">100%</div>
+    <video id="vid" playsinline muted hidden></video>
+  </section>
+
+  <aside class="side">
+    <nav class="tabs">
+      <button data-tab="shoot">Capture</button><button data-tab="onion">Onion</button><button data-tab="cam">Camera</button><button data-tab="layers">Guides</button><button data-tab="ref">Reference</button>
+      <button data-tab="audio">Audio</button><button data-tab="xs">X-Sheet</button><button data-tab="key">Key</button>
+    </nav>
+
+    <div class="pane" id="p-shoot">
+      <h4>Capture</h4>
+      <label>Exposures per shot <input type="number" data-set="expo" min="1" max="8"></label>
+      <p class="hint">2 = shooting on twos: each shot is held for 2 frames.</p>
+      <label>Frame averaging (noise reduction) <select data-set="avg"><option value="1">off</option><option value="2">2 frames</option><option value="4">4 frames</option><option value="8">8 frames</option></select></label>
+      <label>Capture delay, s <input type="number" data-set="delay" min="0" max="30"></label>
+      <label><input type="checkbox" data-set="blackout"> Black out the screen during capture</label>
+      <label><input type="checkbox" data-set="shutter"> Shutter sound</label>
+      <h4>Shooting between frames</h4>
+      <p class="hint">Unlock the LIVE frame on the timeline (padlock in its corner) and drag it between existing frames — new shots are then inserted there. Lock it again to return LIVE to the end. Use ×1 ×2 ×3 next to Capture to shoot on ones, twos or threes.</p>
+      <h4>Time-lapse</h4>
+      <div class="row"><label>every <input type="number" data-set="ivSec" min="1" max="3600"> s</label><label>frames <input type="number" data-set="ivCount" min="1" max="99999"></label></div>
+      <div class="row"><button id="bIv">Start time-lapse</button><span id="ivStat" class="hint"></span></div>
+      <h4>Project folder</h4>
+      <p class="hint">If the project has a folder on disk, every shot is also written there as a PNG (in a sub-folder per scene), and Save project writes the project file there. Chrome and Edge.</p>
+      <span id="dirName" class="hint"></span>
+      <div class="row"><button id="bDir">Project settings…</button></div>
+    </div>
+
+    <div class="pane" id="p-onion">
+      <h4>Onion skin</h4>
+      <label><input type="checkbox" data-set="onionOn"> Onion skin on</label>
+      <label>Opacity <input type="range" data-set="onion" min="0" max="100"><output data-out="onion"></output></label>
+      <label>Previous frames <input type="number" data-set="onionN" min="1" max="6"></label>
+      <label>Next frames <input type="number" data-set="onionNextN" min="0" max="6"></label>
+      <p class="hint">Next frames show when LIVE sits between existing frames.</p>
+      <label>Mode <select data-set="onionMode"><option value="normal">Blend</option><option value="diff">Difference</option></select></label>
+      <p class="hint">Difference shows only what moved: anything unchanged turns black.</p>
+      <h4>Toggle</h4>
+      <label>Auto-toggle speed <input type="range" data-set="toggleHz" min="1" max="12"><output data-out="toggleHz"></output>/s</label>
+      <h4>View levels</h4>
+      <p class="hint">Affect only what you see on screen, never the captured frames.</p>
+      <label>Brightness <input type="range" data-set="bright" min="40" max="250"><output data-out="bright"></output></label>
+      <label>Contrast <input type="range" data-set="contrast" min="40" max="250"><output data-out="contrast"></output></label>
+      <div class="row"><button id="bLvReset">Reset levels</button></div>
+      <label><input type="checkbox" data-set="hires"> Show full-resolution PNG when stopped (Hi-Res)</label>
+    </div>
+
+    <div class="pane" id="p-cam">
+      <h4>Camera</h4>
+      <select id="camsel"></select>
+      <label>Resolution <select data-set="res"><option value="640x480">640×480</option><option value="1280x720">1280×720 (HD)</option><option value="1920x1080">1920×1080 (Full HD)</option><option value="2560x1440">2560×1440</option><option value="3840x2160">3840×2160 (4K)</option></select></label>
+      <div class="row"><button id="bCamRe">Reconnect</button><span id="camInfo" class="hint"></span></div>
+      <h4>Histogram</h4>
+      <canvas id="histo"></canvas>
+      <div class="row"><label>Show <select data-set="histMode"><option value="rgb">RGB + luma</option><option value="luma">Luma</option></select></label></div>
+      <span id="histInfo" class="hint">—</span>
+      <p class="hint">Shows the live image, or the frame you are on. Keep the mean steady from shot to shot; clipped highlights or shadows lose detail.</p>
+      <h4>Orientation</h4>
+      <label><input type="checkbox" data-set="mirror"> Mirror horizontally</label>
+      <label><input type="checkbox" data-set="flipV"> Flip vertically</label>
+      <label><input type="checkbox" data-set="rot"> Rotate 180°</label>
+      <h4>Manual controls</h4>
+      <p class="hint">Lock exposure, focus and white balance for animation, or the frames will flicker.</p>
+      <div class="row"><button id="bCamLock">Lock all (manual mode)</button></div>
+      <div id="camctl" style="display:flex;flex-direction:column;gap:8px"></div>
+    </div>
+
+    <div class="pane" id="p-layers">
+      <h4>Composition guides</h4>
+      <label>Grid <select data-set="grid"><option value="none">none</option><option value="thirds">thirds</option><option value="q4">4×4</option><option value="q6">6×6</option></select></label>
+      <label><input type="checkbox" data-set="cross"> Centre cross</label>
+      <label><input type="checkbox" data-set="safe"> Safe areas (90% and 80%)</label>
+      <label>Aspect mask <select data-set="mask"><option value="none">none</option><option value="1">1:1</option><option value="1.3333">4:3</option><option value="1.7778">16:9</option><option value="1.85">1.85:1</option><option value="2.39">2.39:1</option></select></label>
+      <label>Mask opacity <input type="range" data-set="maskOp" min="10" max="100"><output data-out="maskOp"></output></label>
+      <h4>Drawing layer</h4>
+      <div class="row"><button data-tool="pen">Pen</button><button data-tool="line">Line</button><button data-tool="eraser">Eraser</button><button data-tool="curve">Curve</button></div>
+      <div class="row"><input type="color" data-set="penColor" title="Colour"><label>Size <input type="range" data-set="penSize" min="0.5" max="15" step="0.5"></label></div>
+      <label>Opacity <input type="range" data-set="drawOp" min="10" max="100"><output data-out="drawOp"></output></label>
+      <div class="row"><label><input type="checkbox" data-set="drawOn"> Show</label><button id="bDrawClr">Clear layer</button></div>
+      <p class="hint">Draw arcs, paths and key poses. The layer never goes into captures. Ctrl+Z undoes a stroke while a tool is active.</p>
+      <p class="hint"><b>Curve:</b> click to add points, drag while clicking to pull smooth handles, click the first point to close, double-click or Enter to finish. With Curve active, drag any point or handle to edit it (Alt+drag breaks a handle); click a curve’s point to select it and press Delete to remove the curve. Colour and size apply to the selected curve.</p>
+      <h4>Motion path</h4>
+      <div class="row"><button data-tool="path">Draw path</button><label><input type="checkbox" data-set="pathOn"> Show</label><label><input type="checkbox" data-set="pathNums"> Numbers</label></div>
+      <div id="mpBox" hidden>
+        <label>Path <select id="mpSel"></select></label>
+        <div class="row"><label>Frames <input type="number" id="mpN" min="2" max="999"></label><label>Starts at frame <input type="number" id="mpStart" min="1"></label><button id="mpHere" title="Start the path at the frame you shoot next">Next shot</button></div>
+        <label>Easing <select id="mpEase"><option value="linear">Linear (even spacing)</option><option value="in">Ease in (slow start)</option><option value="out">Ease out (slow stop)</option><option value="inout">Ease in-out</option><option value="strong">Strong ease in-out</option><option value="custom">Custom</option></select></label>
+        <canvas id="mpGraph"></canvas>
+        <div class="row"><button id="mpRev" title="Swap the start and end of the path">Reverse</button><button id="mpDel">Delete path</button></div>
+      </div>
+      <p class="hint"><b>Motion path</b> plans movement and timing. Draw the path like a curve (click for points, drag for smooth handles, Enter to finish). It is split into the number of frames you plan to shoot; each tick is where the object goes in that frame. The tick of the frame you are on — or shoot next — is circled. Shape the spacing with an easing preset or drag the two handles in the graph (Custom); the bar on the right is the spacing chart. Paths never go into captures or exports.</p>
+    </div>
+
+    <div class="pane" id="p-ref">
+      <h4>Reference layers</h4>
+      <p class="hint">Images, image sequences or videos shown over the view as separate layers, each with its own track on the timeline. They never go into captures or exports. The top layer in the list is drawn on top.</p>
+      <div id="refList"></div>
+      <div class="row"><button id="bRefImg">Add images…</button><button id="bRefVid">Add video…</button><button id="bRefDel">Remove</button></div>
+      <div id="refSettings" style="display:flex;flex-direction:column;gap:9px">
+      <h4>Selected layer</h4>
+      <span id="refInfo" class="hint"></span>
+      <label><input type="checkbox" data-ref="on"> Show (R)</label>
+      <div class="sl"><span>Opacity</span><input type="range" data-ref="op" min="0" max="100"><output data-rout="op"></output></div>
+      <label>Blend <select data-ref="blend"><option value="normal">Normal</option><option value="diff">Difference</option></select></label>
+      <h4>Position</h4>
+      <div class="row"><button id="bRefMove">Move tool</button><button id="bRefReset">Reset position</button></div>
+      <p class="hint">With the Move tool: drag on the view to move, scroll to scale, Shift+drag to rotate.</p>
+      <div class="sl"><span>X, %</span><input type="range" data-ref="x" min="-100" max="100" step="0.5"><output data-rout="x"></output></div>
+      <div class="sl"><span>Y, %</span><input type="range" data-ref="y" min="-100" max="100" step="0.5"><output data-rout="y"></output></div>
+      <div class="sl"><span>Scale, %</span><input type="range" data-ref="scale" min="10" max="400"><output data-rout="scale"></output></div>
+      <div class="sl"><span>Rotate, °</span><input type="range" data-ref="rot" min="-180" max="180"><output data-rout="rot"></output></div>
+      <h4>Timing</h4>
+      <label>Start offset, frames <input type="number" data-ref="offset" step="1"></label>
+      <label>Hold each reference frame <input type="number" data-ref="step" min="1" max="24"></label>
+      <label><input type="checkbox" data-ref="loop"> Loop the reference</label>
+      <p class="hint">Reference frame follows the timeline: frame N of the animation shows reference frame N (+ offset). For video the time is N ÷ scene frame rate. Hold applies to image sequences.</p>
+      </div>
+    </div>
+
+    <div class="pane" id="p-key">
+      <h4>Soft proof for keying</h4>
+      <p class="hint">Check the lighting for chroma or luma keying while you shoot. Works on live view and shot frames; never affects captures or export. Onion skin is hidden while the proof is on. Toggle with K.</p>
+      <div class="row"><button id="bProof" title="Keying soft proof on / off (K)">Proof</button></div>
+      <label>Mode <select data-set="proof"><option value="off">Off</option><option value="matte">Key matte (black / white)</option><option value="comp">Key composite</option><option value="even">Background evenness</option><option value="bw">High-contrast B/W</option></select></label>
+      <h4>Key colour</h4>
+      <div class="row"><input type="color" data-set="keyColor" title="Key colour"><button id="bPick">Pick from view</button><button id="kGreen">Green</button><button id="kBlue">Blue</button></div>
+      <div class="sl"><span>Tolerance</span><input type="range" data-set="keyTol" min="0" max="100"><output data-out="keyTol"></output></div>
+      <div class="sl"><span>Softness</span><input type="range" data-set="keySoft" min="0" max="100"><output data-out="keySoft"></output></div>
+      <label><input type="checkbox" data-set="spill"> Spill suppression (composite)</label>
+      <label>Composite over <select data-set="keyBg"><option value="checker">Checkerboard</option><option value="black">Black</option><option value="white">White</option><option value="magenta">Magenta</option></select></label>
+      <h4>High-contrast B/W</h4>
+      <div class="sl"><span>Threshold</span><input type="range" data-set="bwThr" min="0" max="100"><output data-out="bwThr"></output></div>
+      <div class="sl"><span>Softness</span><input type="range" data-set="bwSoft" min="0" max="50"><output data-out="bwSoft"></output></div>
+      <h4>Reading the proof</h4>
+      <p class="hint"><b>Matte:</b> the subject should be solid white and the screen solid black. Grey on the screen means uneven light or shadows; grey inside the subject means spill or colours too close to the key.</p>
+      <p class="hint"><b>Evenness:</b> the screen should be one colour band. Several bands mean uneven light — move or soften the screen lights. Keep the subject away from the screen to avoid shadows and spill.</p>
+    </div>
+
+    <div class="pane" id="p-audio">
+      <h4>Audio track</h4>
+      <div class="row"><button id="bAudio">Load audio</button><button id="bAudioDel">Remove</button></div>
+      <span id="audioName" class="hint">No audio loaded</span>
+      <label>Volume <input type="range" data-set="vol" min="0" max="100"><output data-out="vol"></output></label>
+      <label><input type="checkbox" data-set="mute"> Mute (/)</label>
+      <label>Audio offset, s <input type="number" id="aOff" step="0.04" style="width:80px"></label>
+      <p class="hint">The waveform appears under the timeline, aligned to frames. Stepping plays that frame's slice of sound — handy for lip-sync. Audio is included in video export.</p>
+    </div>
+
+    <div class="pane" id="p-xs">
+      <h4>X-Sheet (exposure sheet)</h4>
+      <p class="hint">Exposure, frame, time, hold and notes (phonemes, action). Click a number to jump to the frame.</p>
+      <table id="xs"><thead><tr><th>Exp.</th><th>Frame</th><th>Time</th><th>Hold</th><th>Note</th></tr></thead><tbody id="xsb"></tbody></table>
+    </div>
+
+  </aside>
+</main>
+
+<div id="dock">
+<div class="trans">
+  <div class="grp">
+    <button id="bHome" class="ico" title="First frame (Home)">⏮</button>
+    <button id="bPrev" class="ico" title="Step back (1, ←)">◂</button>
+    <button id="bRev" class="ico" title="Play backwards / stop (Shift+Space)">◀ Reverse</button>
+    <button id="bPlay" class="ico" title="Play / stop (0, Space)">▶ Play</button>
+    <button id="bNext" class="ico" title="Step forward (2, →)">▸</button>
+    <button id="bLive" title="Live view (3, End)">LIVE</button>
+  </div>
+  <div class="grp">
+    <button data-tog="loop" title="Loop (8)">Loop</button>
+    <button data-tog="ping" title="Ping-pong (*)">Ping-pong</button>
+    <button id="bShort" hidden title="Play the last few frames (6)">Short play</button>
+    <button data-tog="black" hidden title="Black at end (7)">Black</button>
+  </div>
+  <div class="grp">
+    <button id="bTog" title="Hold: compare live with the last frame (5)">Toggle</button>
+    <button id="bAuto" title="Auto-toggle (4)">Auto</button>
+    <button id="bZoom" title="View zoom: Fit → Custom → 1:1 actual pixels. Ctrl + wheel zooms, Ctrl + drag pans, hold Z for a 3× magnifier">Fit</button>
+  </div>
+  <div class="grp" style="border:0">
+    <label title="Frames per second">fps <input type="number" id="fps" min="1" max="60" style="width:56px"></label>
+    <button data-tog="onionOn" title="Onion skin on / off">Onion skin</button><input type="range" data-set="onion" min="0" max="100" style="width:70px" title="Onion skin opacity (+ / −)"><output data-out="onion"></output>
+  </div>
+  <span class="sp"></span>
+  <span class="capgrp"><span class="expo" title="Exposures per shot: shoot on ones, twos or threes"><button data-expo="1">×1</button><button data-expo="2">×2</button><button data-expo="3">×3</button></span>
+  <button id="cap" title="Capture a frame (Enter)">● Capture</button></span>
+</div>
+
+<div class="tlbar">
+  <button id="tDup" title="Ctrl+D">Duplicate</button><button id="tMark" title="Mark the frame with a star (B)">Mark</button>
+  <button id="tDel" title="Delete">Delete</button>
+  <button id="tHm" title="[">Hold −</button>
+  <button id="tHp" title="]">Hold +</button>
+  <button id="tRev" title="Reverse the order of the selected frames">Reverse</button>
+  <button id="tIn" title="I">In</button>
+  <button id="tOut" title="O">Out</button>
+  <button id="tClr" title="U">Clear In/Out</button>
+  <button id="tUndo" title="Ctrl+Z">Undo</button>
+  <button id="tRedo" title="Ctrl+Y">Redo</button>
+  <span class="sp"></span>
+  <span id="stat"></span>
+  <span class="zgrp"><span class="zoom" title="Timeline zoom (Ctrl + wheel)"><button id="zOut" title="Zoom out">−</button><input type="range" data-set="cw" min="8" max="200"><button id="zIn" title="Zoom in">+</button><button id="zFit">Fit</button></span>
+  <span class="zoom" title="Timeline height (Alt + wheel, or drag the bar above the frames)"><span class="ht">↕</span><input type="range" data-set="th" min="36" max="220" style="width:60px"></span></span>
+</div>
+<div id="tlsplit" title="Drag to change the timeline height (or Alt + wheel)"></div>
+<div id="tlarea"><div id="tlheads">
+  <div class="lh lh-r" title="Ruler — drag on it to scrub"></div>
+  <div id="hRefs"></div>
+  <div class="lh lh-tl" title="Frames"><svg class="li"><use href="#i-camera"/></svg></div>
+  <div class="lh lh-wave" id="hWave" hidden title="Audio"><svg class="li"><use href="#i-audio"/></svg></div>
+</div><div id="tlwrap"><div id="tlin"><div id="rulerBox"><canvas id="ruler"></canvas></div><div id="rtracks"></div><div id="tl"></div><canvas id="wave"></canvas><div id="phead"></div></div></div></div>
+</div>
+
