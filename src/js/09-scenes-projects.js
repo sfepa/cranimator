@@ -48,22 +48,6 @@ pmenu.addEventListener('click',e=>{const b=e.target.closest('[data-pm]');if(!b)r
 });
 
 /* ---------- projects ---------- */
-const VERSION='0.9.4';
-const BUILDS=[
-  ['0.9.4','2026-12-08','Stabilize by registration marks: set 1–3 marks on a shot frame, every frame is aligned (shift and rotation) with a Stab on/off view (S), live offset read-out and aligned live view, “!” on frames to check, Alt + arrows to nudge by hand, optional stabilization in export'],
-  ['0.9.3','2026-12-08','Export names Project_sc01_0001.png / Project_sc01_v01.mp4 with an optional new version on every export and a live preview of the name; project size in Project settings and Purge unused data (deleted frames and leftovers); videos now use standard BT.709 TV-range colour for editors; Scene menu next to Project'],
-  ['0.9.2','2026-12-08','New logo (red tile with viewfinder corners and a hold sign); Version history only in About; selected frames outlined again on the timeline; source code split into parts on GitHub, built into one file'],
-  ['0.9.1','2026-12-07','Play backwards button (Shift+Space); new First / Back / Fwd icons; a frame with a longer exposure shows its picture once with a grey hold area; thinner drawing lines (max size halved); smaller slider knobs; compact About with a separate Version history; star marks on frames with colour and comment (B)'],
-  ['0.9.0','2026-12-06','New name Holdframe with a logo and the version under it; Motion path guide (path split into planned frames, easing presets and a custom curve editor with spacing chart); video export uses the real shot size, allows upscaling and warns when the camera gives less than chosen; MP4/MOV files made more compatible with editors (edit list, pixel aspect, bit-rate box, composition offsets)'],
-  ['0.8.1','2026-12-06','Tools panel name; LIVE can be dragged back to the end (drop on the right half of a frame or after the last frame); camera name shown and list refreshed when cameras connect'],
-  ['0.8.0','2026-12-06','Several reference layers with their own tracks, reference video split into frames, movable LIVE frame with a lock, view zoom and pan (Fit / Custom / 1:1), Onion skin button with next frames, ×1 ×2 ×3 exposure buttons, Inspector panel, softer interface colours'],
-  ['0.7.0','2026-12-06','Reference track above the frames, layer icons on the timeline, compact scale controls, scene totals in the counter, descriptions as (i) tooltips with a switch in the Project menu, top bar always icons + text'],
-  ['0.6.0','2026-12-06','Reference track on the timeline (scene length follows the reference, minimize / maximize), editable Bézier curves, playing only the selected frames, Import frames and Buttons moved into the Project menu, quieter timeline scale controls'],
-  ['0.5.0','2026-12-05','Projects with scenes, start screen (new / recent / open), Project menu, timeline zoom limited by frame proportions, icons + text by default'],
-  ['0.4.0','2026-12-05','Keying soft proof, timeline height, collapsible panel, full-screen dock, icon buttons'],
-  ['0.3.0','2026-12-05','Timeline zoom, ruler and playhead scrubbing, histogram, unified Export, Scene menu'],
-  ['0.2.0','2026-12-04','English interface, MP4 / MOV export with sound, reference layer'],
-  ['0.1.0','2026-12-04','First version: capture, onion skin, playback, timeline, X-Sheet, audio, PNG export']];
 let projects=[],PR=null,projSaveT=null,npDir=null;
 const projScenes=()=>scenes.filter(s=>PR&&s.projectId===PR.id).sort((a,b)=>a.created-b.created);
 function saveProj(){if(!PR)return;clearTimeout(projSaveT);const p=PR;projSaveT=setTimeout(()=>{projSaveT=null;DB.put('projects',p).catch(e=>toast('Could not save project settings: '+e.message))},300)}

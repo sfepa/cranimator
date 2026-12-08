@@ -26,6 +26,7 @@ function updSel(){
 }
 function updStat(){const n=len(),ex=exAt(n),rl=refLenEx();$('#stat').textContent=`Frames: ${n} · exposures: ${ex} · ${tc(ex/SC.fps)} at ${SC.fps} fps`+(rl>ex?` · scene with reference ${tc(rl/SC.fps)}`:'')}
 tl.addEventListener('click',e=>{
+  if(S.markTool)setMarkTool(false);
   const c=e.target.closest('.cell');if(!c)return;
   const mkb=e.target.closest('.mk');if(mkb&&c.dataset.i!=='live'){e.stopPropagation();markClick(+c.dataset.i,mkb);return}
   if(P.playing)stopPlay();
