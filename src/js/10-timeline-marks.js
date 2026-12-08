@@ -10,7 +10,7 @@ function renderTL(){
   for(let i=0;i<n;i++){if(i===ins)h+=live;const f=fr[i],u=thumbs.get(f.id);
     let cls='cell';if(io&&(i<a||i>b))cls+=' out';if(SC.inP===i)cls+=' inm';if(SC.outP===i)cls+=' outm';
     if(f.hold>1)cls+=' held';const mk=f.mark;
-    h+=`<div class="${cls}" data-i="${i}" draggable="true" style="width:${f.hold*CW}px"><span class="th" style="width:${CW}px;${u?`background-image:url(${u})`:''}"></span><em class="rg"></em><b>${i+1}</b><s class="mk${mk?'':' empty'}" style="${mk?`color:${mk.c}`:''}" title="${mk?'Marked — click to change colour, comment or remove':'Mark this frame'}"><svg class="i"><use href="#i-star"/></svg></s>${f.hold>1?`<i>×${f.hold}</i>`:''}${f.note?'<u></u>':''}</div>`}
+    h+=`<div class="${cls}" data-i="${i}" draggable="true" style="width:${f.hold*CW}px"><span class="th" style="width:${CW}px;${u?`background-image:url(${u})`:''}"></span><em class="rg"></em>${(()=>{const t=stCur(f);return t&&!t.ok?'<span class="stw" title="Registration marks not found — check this frame (Alt + arrows to nudge)">!</span>':t&&t.man?'<span class="stw man" title="Aligned by hand">✋</span>':''})()}<b>${i+1}</b><s class="mk${mk?'':' empty'}" style="${mk?`color:${mk.c}`:''}" title="${mk?'Marked — click to change colour, comment or remove':'Mark this frame'}"><svg class="i"><use href="#i-star"/></svg></s>${f.hold>1?`<i>×${f.hold}</i>`:''}${f.note?'<u></u>':''}</div>`}
   if(ins>=n)h+=live;
   tl.innerHTML=h;tl.classList.toggle('tiny',CW<30);
   fr.forEach((f,i)=>{if(f.note){const u=tl.querySelector(`.cell[data-i="${i}"] u`);if(u)u.textContent=f.note;const m=tl.querySelector(`.cell[data-i="${i}"] .mk`);if(m&&f.mark)m.title=f.note}});

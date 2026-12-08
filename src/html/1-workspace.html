@@ -49,6 +49,15 @@
       <label>Capture delay, s <input type="number" data-set="delay" min="0" max="30"></label>
       <label><input type="checkbox" data-set="blackout"> Black out the screen during capture</label>
       <label><input type="checkbox" data-set="shutter"> Shutter sound</label>
+      <h4>Stabilize by registration marks</h4>
+      <p class="hint">For drawings with registration crosses that shift a little from sheet to sheet. Set the marks once on a shot frame; every frame is then aligned to it. The original shots are not changed.</p>
+      <div class="row"><button id="stMarks" title="Drag a box around each cross on a shot frame (1–3 marks; 2 also fix rotation)">Set marks</button><button id="stClear">Clear marks</button></div>
+      <label>Search area <input type="range" id="stR" min="1" max="15" step="0.5" value="5"><output id="stRo">5.0%</output></label>
+      <label><input type="checkbox" data-set="stabOn"> Show frames aligned (S)</label>
+      <label><input type="checkbox" data-set="stabLive"> Align the live view and show the offset</label>
+      <label><input type="checkbox" data-set="stabMarks"> Show mark boxes</label>
+      <div class="row"><button id="stRun">Analyze all frames</button><span id="stInfo" class="hint"></span></div>
+      <p class="hint">Use two marks far apart to also correct rotation. Keep only one cross inside each dashed search area. Frames where the marks were not found get “!” on the timeline: view one and use Alt + arrows to nudge it (Shift = 10 px), Alt + [ / ] to rotate. Gaps at the edges are hidden later by a mask.</p>
       <h4>Shooting between frames</h4>
       <p class="hint">Unlock the LIVE frame on the timeline (padlock in its corner) and drag it between existing frames — new shots are then inserted there. Lock it again to return LIVE to the end. Use ×1 ×2 ×3 next to Capture to shoot on ones, twos or threes.</p>
       <h4>Time-lapse</h4>
@@ -208,6 +217,7 @@
   <div class="grp">
     <button id="bTog" title="Hold: compare live with the last frame (5)">Toggle</button>
     <button id="bAuto" title="Auto-toggle (4)">Auto</button>
+    <button data-tog="stabOn" class="ico" title="Stabilize: show frames aligned by registration marks (S)">Stab</button>
     <button id="bZoom" title="View zoom: Fit → Custom → 1:1 actual pixels. Ctrl + wheel zooms, Ctrl + drag pans, hold Z for a 3× magnifier">Fit</button>
   </div>
   <div class="grp" style="border:0">

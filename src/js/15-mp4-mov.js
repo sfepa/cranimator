@@ -115,7 +115,7 @@ async function doVideo(o){
     for(let i=0;i<list.length;i++){
       if(cancelFlag)throw new Error('cancelled');if(err)throw err;
       setBusy(`Encoding frame ${i+1} of ${list.length}`,i/list.length*.95,true);
-      if(list[i]!==lastId){const r=await DB.get('blobs',list[i]);const bmp=await createImageBitmap(r.png);g.fillStyle='#000';g.fillRect(0,0,W,H);contain(g,bmp,{x:0,y:0,w:W,h:H});bmp.close();lastId=list[i];
+      if(list[i]!==lastId){const r=await DB.get('blobs',list[i]);const bmp=await createImageBitmap(r.png);g.fillStyle='#000';g.fillRect(0,0,W,H);contain(g,bmp,{x:0,y:0,w:W,h:H},o.stab?stCur(SC.frames.find(f=>f.id===list[i])):null);bmp.close();lastId=list[i];
         yuv=rgbaToI420(g.getImageData(0,0,W,H).data,W,H,yuv)}
       const vf=new VideoFrame(yuv,{format:'I420',codedWidth:W,codedHeight:H,timestamp:Math.round(i*1e6/fps),duration:Math.round(1e6/fps),
         colorSpace:{primaries:'bt709',transfer:'bt709',matrix:'bt709',fullRange:false}});
@@ -180,6 +180,7 @@ async function exportMenu(){
     {name:'q',label:'Quality',type:'select',value:E.q||'0.3',when:V,options:[['0.3','High'],['0.15','Medium'],['0.07','Small file']]},
     {name:'fps',label:'Frame rate',type:'number',value:SC.fps,min:1,max:60,when:V},
     {name:'audio',label:'Include the audio track',type:'checkbox',value:!!A.buf,disabled:!A.buf,when:V},
+    ...(stabReady()?[{name:'stab',label:'Apply stabilization (registration marks)',type:'checkbox',value:SET.stabOn}]:[]),
     {type:'note',live:v=>'Result: '+expPreview(v)},
     {type:'note',when:V,text:'Holds are kept: a frame held ×2 lasts two frames. Guides, drawing and reference layers are not included.'+(hasV?'':' Video export needs Chrome or Edge 94+.')}
   ],'Export');

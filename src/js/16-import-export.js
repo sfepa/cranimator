@@ -27,18 +27,19 @@ async function doPNG(o){
   const base=o.prefix+(o.vtag||''),prefix=base,digits=clamp(Math.round(o.pad)||4,1,8);
   let a=0,b=n-1;if(o.range==='io'){a=SC.inP??0;b=SC.outP??n-1}
   const list=[];let num=Math.max(0,Math.round(o.start)||0);
-  for(let i=a;i<=b;i++){const f=SC.frames[i];for(let r=0;r<(o.expand?f.hold:1);r++)list.push({id:f.id,name:`${prefix}_${String(num++).padStart(digits,'0')}.png`})}
+  for(let i=a;i<=b;i++){const f=SC.frames[i];for(let r=0;r<(o.expand?f.hold:1);r++)list.push({id:f.id,st:o.stab?stCur(f):null,name:`${prefix}_${String(num++).padStart(digits,'0')}.png`})}
+  const pngCache=new Map(),pngOf=async it=>{if(!it.st||(!it.st.a&&!it.st.tx&&!it.st.ty))return(await DB.get('blobs',it.id)).png;let b=pngCache.get(it.id);if(!b){b=await stRender(it.id,it.st);pngCache.set(it.id,b)}return b};
   try{
     if(o.dest==='dir'){
       let dir=await showDirectoryPicker({mode:'readwrite',id:'sf-export'});
       if(o.vtag)dir=await dir.getDirectoryHandle(base,{create:true});
-      for(let k=0;k<list.length;k++){setBusy(`Writing ${k+1} of ${list.length}`,k/list.length);const r=await DB.get('blobs',list[k].id);
-        const fh=await dir.getFileHandle(list[k].name,{create:true}),w=await fh.createWritable();await w.write(r.png);await w.close()}
+      for(let k=0;k<list.length;k++){setBusy(`Writing ${k+1} of ${list.length}`,k/list.length);const png=await pngOf(list[k]);
+        const fh=await dir.getFileHandle(list[k].name,{create:true}),w=await fh.createWritable();await w.write(png);await w.close()}
       toast(`Done: ${list.length} PNG files in “${dir.name}”`,5000);
     }else{
       const z=new ZipW(),crcs=new Map();let size=0;
-      for(let k=0;k<list.length;k++){setBusy(`Packing ${k+1} of ${list.length}`,k/list.length);const r=await DB.get('blobs',list[k].id);
-        let c=crcs.get(list[k].id);if(c==null){c=crc32(new Uint8Array(await r.png.arrayBuffer()));crcs.set(list[k].id,c)}z.add(list[k].name,r.png,c);size+=r.png.size}
+      for(let k=0;k<list.length;k++){setBusy(`Packing ${k+1} of ${list.length}`,k/list.length);const png=await pngOf(list[k]);
+        let c=crcs.get(list[k].id);if(c==null){c=crc32(new Uint8Array(await png.arrayBuffer()));crcs.set(list[k].id,c)}z.add(list[k].name,png,c);size+=png.size}
       if(size>4e9){toast('Too much data for a ZIP (over 4 GB) — export to a folder instead',6000);return}
       download(z.blob(),`${base}.zip`);toast(`Done: ${list.length} PNG files in the archive`);
     }

@@ -1,11 +1,13 @@
 /* ---------- drawing the view ---------- */
-function contain(ctx,src,r){const sw=src.videoWidth||src.width,sh=src.videoHeight||src.height;if(!sw)return;const k=Math.min(r.w/sw,r.h/sh);const w=sw*k,h=sh*k;ctx.drawImage(src,r.x+(r.w-w)/2,r.y+(r.h-h)/2,w,h)}
+function contain(ctx,src,r,st){const sw=src.videoWidth||src.width,sh=src.videoHeight||src.height;if(!sw)return;const k=Math.min(r.w/sw,r.h/sh);const w=sw*k,h=sh*k,x=r.x+(r.w-w)/2,y=r.y+(r.h-h)/2;
+  if(st){ctx.save();ctx.beginPath();ctx.rect(r.x,r.y,r.w,r.h);ctx.clip();stApply(ctx,x,y,w,st);ctx.drawImage(src,x,y,w,h);ctx.restore()}else ctx.drawImage(src,x,y,w,h)}
 function camXform(ctx){const fx=(SET.mirror?-1:1)*(SET.rot?-1:1),fy=(SET.flipV?-1:1)*(SET.rot?-1:1);ctx.scale(fx,fy)}
 function drawVideoTo(ctx,w,h){ctx.save();ctx.translate(w/2,h/2);camXform(ctx);ctx.drawImage(video,-w/2,-h/2,w,h);ctx.restore()}
-function drawLive(r){const w=video.videoWidth,h=video.videoHeight;const k=Math.min(r.w/w,r.h/h);const dw=w*k,dh=h*k;vx.save();vx.translate(r.x+r.w/2,r.y+r.h/2);camXform(vx);vx.drawImage(video,-dw/2,-dh/2,dw,dh);vx.restore()}
+function drawLive(r){const w=video.videoWidth,h=video.videoHeight;const k=Math.min(r.w/w,r.h/h);const dw=w*k,dh=h*k;vx.save();
+  if(SET.stabOn&&SET.stabLive&&liveSt&&liveSt.ok&&!S.markTool&&stabReady()){vx.beginPath();vx.rect(r.x,r.y,r.w,r.h);vx.clip();stApply(vx,r.x+r.w/2-dw/2,r.y+r.h/2-dh/2,dw,liveSt)}vx.translate(r.x+r.w/2,r.y+r.h/2);camXform(vx);vx.drawImage(video,-dw/2,-dh/2,dw,dh);vx.restore()}
 function aspect(){if(SC&&SC.w)return SC.w/SC.h;if(video.videoWidth)return video.videoWidth/video.videoHeight;return 16/9}
 function fitRect(W,H){const a=aspect();let w=W,h=W/a;if(h>H){h=H;w=H*a}return{x:Math.round((W-w)/2),y:Math.round((H-h)/2),w:Math.round(w),h:Math.round(h)}}
-function drawIdx(i,r,alpha,comp){const f=SC.frames[i];if(!f)return;const b=getBmp(f.id);if(!b)return;vx.globalAlpha=alpha;if(comp)vx.globalCompositeOperation=comp;contain(vx,b,r);vx.globalAlpha=1;vx.globalCompositeOperation='source-over'}
+function drawIdx(i,r,alpha,comp){const f=SC.frames[i];if(!f)return;const b=getBmp(f.id);if(!b)return;vx.globalAlpha=alpha;if(comp)vx.globalCompositeOperation=comp;contain(vx,b,r,frameSt(f));vx.globalAlpha=1;vx.globalCompositeOperation='source-over'}
 function drawOnion(r){
   if(!SET.onionOn)return;const ins=insIdx(),op=SET.onion/100;if(op<=0&&SET.onionMode!=='diff')return;
   if(SET.onionMode==='diff'){if(ins>0)drawIdx(ins-1,r,1,'difference');return}
@@ -41,7 +43,7 @@ function hud(v){
   const fl=[];if(SET.onionOn&&SET.onion>0&&v.type==='live'&&!v.raw)fl.push((SET.onionMode==='diff'?'difference':'onion '+SET.onion+'%'));
   if(P.playing&&P.selPlay)fl.push('selection');if(SET.loop)fl.push('loop');if(SET.ping)fl.push('ping-pong');if(SET.black)fl.push('black');if(S.auto)fl.push('auto-toggle');
   if(SET.insert)fl.push('insert');if(SET.hires)fl.push('Hi-Res');if(SET.mute)fl.push('muted');if(layers().some(l=>l.on))fl.push('reference');if(S.refMove)fl.push('move reference');if(SET.proof!=='off')fl.push('proof: '+{matte:'key matte',comp:'key composite',even:'evenness',bw:'B/W'}[SET.proof]);
-  if(ivT)fl.push('time-lapse: '+ivLeft+' left');if(S.zoom>1)fl.push('zoom ×'+S.zoom);
+  if(ivT)fl.push('time-lapse: '+ivLeft+' left');if(SET.stabOn&&stabReady())fl.push('stabilized');{const m=stHud();if(m)fl.push(m)}if(S.markTool)fl.push('set marks: drag a box around each cross');if(S.zoom>1)fl.push('zoom ×'+S.zoom);
   const out=s+(fl.length?`<div class="fl">${fl.join(' · ')}</div>`:'');
   if(out!==hudStr){hudStr=out;$('#hud').innerHTML=out}
 }
@@ -92,7 +94,7 @@ function render(now){
   if(SET.bright!==100||SET.contrast!==100)vx.filter=`brightness(${SET.bright}%) contrast(${SET.contrast}%)`;
   if(v.type==='black'){vx.fillStyle='#000';vx.fillRect(r.x,r.y,r.w,r.h)}
   else if(v.type==='frame'){const f=SC.frames[v.idx];if(f){let b=(!P.playing&&SET.hires)?getFull(f.id):null;b=b||getBmp(f.id);
-      if(b){contain(vx,b,r);lastBmp=b}else if(lastBmp){try{contain(vx,lastBmp,r)}catch(e){lastBmp=null}}}}
+      if(b){contain(vx,b,r,frameSt(f));lastBmp=b}else if(lastBmp){try{contain(vx,lastBmp,r)}catch(e){lastBmp=null}}}}
   else if(camReady())drawLive(r);
   else{vx.fillStyle='#555';vx.font=`${14*d}px system-ui`;vx.textAlign='center';vx.fillText('no camera image',r.x+r.w/2,r.y+r.h-20*d)}
   vx.filter='none';
@@ -101,7 +103,7 @@ function render(now){
   else if(v.type==='live'&&!v.raw&&!P.playing)drawOnion(r);
   if(v.type!=='black')drawRefs(r,v.type==='frame'?exAt(v.idx):v.type==='tail'?Math.floor(v.ex):S.scrubEx!=null?S.scrubEx:exAt(insIdx()));
   vx.restore();
-  overlays(rT);placeDraw(rT,d);hud(v);
+  overlays(rT);drawMarks(rT);placeDraw(rT,d);hud(v);
   {const ci=v.type==='frame'?v.idx:insIdx(),pk=ci+'|'+SET.pathNums+'|'+drawTool;if(pk!==mpKey){mpCur=ci;mpKey=pk;drawPaths()}}
   const idx=P.playing&&v.type==='frame'?v.idx:-1;
   if(idx!==lastPlayCell){const o=tl.querySelector('.cell.play');if(o)o.classList.remove('play');

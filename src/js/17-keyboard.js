@@ -3,6 +3,7 @@ document.addEventListener('keydown',e=>{
   if(!$('#splash').hidden){if(e.key==='Escape'&&!$('#spClose').hidden&&!document.querySelector('dialog[open]')){e.preventDefault();closeSplash()}return}
   if(document.querySelector('dialog[open]')||$('#busy').classList.contains('show'))return;
   if(anyMenu()){if(e.key==='Escape'){closeMenus();e.preventDefault()}return}
+  if(S.markTool&&e.key==='Escape'){setMarkTool(false);e.preventDefault();return}
   if(vecOn()&&!e.ctrlKey&&!e.metaKey){if(e.key==='Enter'){finishCurve();e.preventDefault();return}if((e.key==='Delete'||e.key==='Backspace')&&deleteCurveSel()){e.preventDefault();return}if(e.key==='Escape'&&CVnew){finishCurve();e.preventDefault();return}}
   const t=e.target;if(t.matches&&t.matches('input[type=text],input[type=number],textarea,select'))return;
   const k=e.key,c=e.code,ctrl=e.ctrlKey||e.metaKey;
@@ -11,7 +12,7 @@ document.addEventListener('keydown',e=>{
       case'KeyD':dupSel();break;case'KeyA':selAll();break;case'KeyS':exportProject();break;case'ArrowLeft':step(-12);break;case'ArrowRight':step(12);break;case'Digit0':case'Numpad0':setZoomMode('fit');break;case'Digit1':case'Numpad1':setZoomMode('actual');break;default:return}
     e.preventDefault();return;
   }
-  if(e.altKey)return;
+  if(e.altKey){if(stNudge(e))e.preventDefault();return}
   switch(c){
     case'KeyI':setIn();break;case'KeyO':setOut();break;case'KeyU':clrIO();break;
     case'KeyG':setOpt('grid',SET.grid==='none'?'thirds':'none');break;
@@ -20,6 +21,7 @@ document.addEventListener('keydown',e=>{
     case'KeyF':fullscreen();break;
     case'KeyK':toggleProof();break;
     case'KeyB':toggleMark();break;
+    case'KeyS':setOpt('stabOn',!SET.stabOn);break;
     case'KeyP':togglePanel();break;
     case'KeyZ':if(!e.repeat){S.zoom=3;syncUI()}break;
     case'KeyL':setOpt('loop',!SET.loop);break;

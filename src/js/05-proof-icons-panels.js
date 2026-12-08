@@ -52,7 +52,7 @@ vc.addEventListener('pointerdown',e=>{if(!S.picking)return;e.stopImmediatePropag
 /* ---------- icons / text buttons ---------- */
 const IC=[['#bHome','first','First'],['#bPrev','prev','Back'],['#bRev','rplay','Reverse'],['#bPlay','play','Play'],['#bNext','next','Fwd'],['#bLive','camera','LIVE'],
   ['[data-tog=loop]','loop','Loop'],['[data-tog=ping]','ping','Ping-pong'],['#bShort','short','Short play'],['[data-tog=black]','black','Black'],
-  ['#bTog','toggle','Toggle'],['#bAuto','auto','Auto'],['#bZoom','zoom','Fit'],['#bProof','proof','Proof'],['#cap','rec','Capture'],
+  ['#bTog','toggle','Toggle'],['[data-tog=stabOn]','stab','Stabilize'],['#bAuto','auto','Auto'],['#bZoom','zoom','Fit'],['#bProof','proof','Proof'],['#cap','rec','Capture'],
   ['#tDup','dup','Duplicate'],['#tMark','star','Mark'],['#tDel','del','Delete'],['#tHm','hminus','Hold −'],['#tHp','hplus','Hold +'],['#tRev','rev','Reverse'],
   ['#tIn','in','In'],['#tOut','out','Out'],['#tClr','clrio','Clear In/Out'],['#tUndo','undo','Undo'],['#tRedo','redo','Redo'],
   ['#zOut','zout','−'],['#zIn','zin','+'],['#zFit','fit','Fit'],

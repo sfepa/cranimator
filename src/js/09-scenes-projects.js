@@ -10,7 +10,7 @@ async function openScene(s){
   S.pos=s.frames.length;S.sel.clear();S.anchor=null;S.insAt=null;SET.insert=false;undoS=[];redoS=[];clearCache();
   $('#fps').value=s.fps;
   renderScenes();renderTL();renderXS();loadThumbs();syncRef();
-  await Promise.all([loadAudio(),loadDraw(),loadRefs()]);drawWave();
+  await Promise.all([loadAudio(),loadDraw(),loadRefs()]);drawWave();liveSt=null;tplCache.key='';if(S.markTool)setMarkTool(false);stInfo();
 }
 async function newScene(name){const s=newSceneObj(name);s.projectId=PR.id;s.fps=PR.fps||12;scenes.push(s);await DB.put('scenes',s);await openScene(s)}
 $('#scenesel').addEventListener('change',e=>{const s=scenes.find(x=>x.id===e.target.value);if(s)openScene(s)});
@@ -48,8 +48,9 @@ pmenu.addEventListener('click',e=>{const b=e.target.closest('[data-pm]');if(!b)r
 });
 
 /* ---------- projects ---------- */
-const VERSION='0.9.3';
+const VERSION='0.9.4';
 const BUILDS=[
+  ['0.9.4','2026-12-08','Stabilize by registration marks: set 1–3 marks on a shot frame, every frame is aligned (shift and rotation) with a Stab on/off view (S), live offset read-out and aligned live view, “!” on frames to check, Alt + arrows to nudge by hand, optional stabilization in export'],
   ['0.9.3','2026-12-08','Export names Project_sc01_0001.png / Project_sc01_v01.mp4 with an optional new version on every export and a live preview of the name; project size in Project settings and Purge unused data (deleted frames and leftovers); videos now use standard BT.709 TV-range colour for editors; Scene menu next to Project'],
   ['0.9.2','2026-12-08','New logo (red tile with viewfinder corners and a hold sign); Version history only in About; selected frames outlined again on the timeline; source code split into parts on GitHub, built into one file'],
   ['0.9.1','2026-12-07','Play backwards button (Shift+Space); new First / Back / Fwd icons; a frame with a longer exposure shows its picture once with a grey hold area; thinner drawing lines (max size halved); smaller slider knobs; compact About with a separate Version history; star marks on frames with colour and comment (B)'],
