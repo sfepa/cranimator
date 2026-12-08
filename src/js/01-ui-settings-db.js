@@ -61,3 +61,4 @@ const tl=$('#tl'),vc=$('#view'),vx=vc.getContext('2d'),video=$('#vid');
 const len=()=>SC?SC.frames.length:0;
 const insIdx=()=>(SET.insert&&S.insAt!=null)?clamp(S.insAt,0,len()):len();
 const exAt=i=>S.cum[i]??0;
+

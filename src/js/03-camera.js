@@ -84,3 +84,4 @@ $('#bCamLock').addEventListener('click',()=>{
   if(!Object.keys(o).length)return toast('This camera has no manual mode');
   applyCam(o);if(PH.connected){toast('Exposure, focus and white balance locked on the phone');return}camChain.then(()=>{buildCamCtl();toast('Exposure, focus and white balance locked')});
 });
+
