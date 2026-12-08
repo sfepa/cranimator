@@ -24,13 +24,14 @@ async function handleFiles(fs){
 async function doPNG(o){
   const n=len(),hasFS=!!window.showDirectoryPicker;
   if(!hasFS)o.dest='zip';
-  const prefix=safeName(o.prefix),digits=clamp(Math.round(o.pad)||4,1,8);
+  const base=o.prefix+(o.vtag||''),prefix=base,digits=clamp(Math.round(o.pad)||4,1,8);
   let a=0,b=n-1;if(o.range==='io'){a=SC.inP??0;b=SC.outP??n-1}
   const list=[];let num=Math.max(0,Math.round(o.start)||0);
   for(let i=a;i<=b;i++){const f=SC.frames[i];for(let r=0;r<(o.expand?f.hold:1);r++)list.push({id:f.id,name:`${prefix}_${String(num++).padStart(digits,'0')}.png`})}
   try{
     if(o.dest==='dir'){
-      const dir=await showDirectoryPicker({mode:'readwrite',id:'sf-export'});
+      let dir=await showDirectoryPicker({mode:'readwrite',id:'sf-export'});
+      if(o.vtag)dir=await dir.getDirectoryHandle(base,{create:true});
       for(let k=0;k<list.length;k++){setBusy(`Writing ${k+1} of ${list.length}`,k/list.length);const r=await DB.get('blobs',list[k].id);
         const fh=await dir.getFileHandle(list[k].name,{create:true}),w=await fh.createWritable();await w.write(r.png);await w.close()}
       toast(`Done: ${list.length} PNG files in “${dir.name}”`,5000);
@@ -39,7 +40,7 @@ async function doPNG(o){
       for(let k=0;k<list.length;k++){setBusy(`Packing ${k+1} of ${list.length}`,k/list.length);const r=await DB.get('blobs',list[k].id);
         let c=crcs.get(list[k].id);if(c==null){c=crc32(new Uint8Array(await r.png.arrayBuffer()));crcs.set(list[k].id,c)}z.add(list[k].name,r.png,c);size+=r.png.size}
       if(size>4e9){toast('Too much data for a ZIP (over 4 GB) — export to a folder instead',6000);return}
-      download(z.blob(),`${prefix}_png.zip`);toast(`Done: ${list.length} PNG files in the archive`);
+      download(z.blob(),`${base}.zip`);toast(`Done: ${list.length} PNG files in the archive`);
     }
   }catch(e){if(e.name!=='AbortError')toast('Export error: '+e.message)}
   finally{hideBusy()}

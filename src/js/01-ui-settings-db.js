@@ -9,7 +9,7 @@ function ask(title,fields,ok='OK'){
   return new Promise(res=>{
     const d=$('#dlg'),body=$('#dlgB');$('#dlgT').textContent=title;body.textContent='';
     for(const f of fields){
-      if(f.type==='note'){const p=document.createElement('p');p.className='hint';p.textContent=f.text;if(f.when)p.dataset.when=f.when.join(' ');body.append(p);continue}
+      if(f.type==='note'){const p=document.createElement('p');p.className='hint'+(f.live?' live':'');p.textContent=f.text||'';if(f.live)p._live=f.live;if(f.when)p.dataset.when=f.when.join(' ');body.append(p);continue}
       const l=document.createElement('label');l.className='fld'+(f.type==='checkbox'?' ck':'');
       const s=document.createElement('span');s.textContent=f.label;let el;
       if(f.type==='select'){el=document.createElement('select');for(const [v,t,dis] of f.options){const o=document.createElement('option');o.value=v;o.textContent=t;if(dis)o.disabled=true;el.append(o)}}
@@ -21,7 +21,9 @@ function ask(title,fields,ok='OK'){
       body.append(l);
     }
     const vis=()=>{const t=body.querySelector('[name=type]');const tv=t?t.value:'';body.querySelectorAll('[data-when]').forEach(x=>x.style.display=x.dataset.when.split(' ').includes(tv)?'':'none')};
-    body.onchange=vis;vis();
+    const vals=()=>{const out={};body.querySelectorAll('[name]').forEach(el=>out[el.name]=el.type==='checkbox'?el.checked:(el.type==='number'?Number(el.value):el.value));return out};
+    const live=()=>body.querySelectorAll('p.live').forEach(p=>{try{p.textContent=p._live(vals())}catch(e){}});
+    body.onchange=()=>{vis();live()};body.oninput=live;vis();live();
     $('#dlgOk').textContent=ok;d.returnValue='';d.showModal();
     const first=body.querySelector('input:not([type=checkbox]),select');if(first){first.focus();first.select&&first.select()}
     d.onclose=()=>{d.onclose=null;if(d.returnValue!=='ok')return res(null);const out={};

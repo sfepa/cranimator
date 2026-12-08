@@ -4,7 +4,9 @@
 <label class="fld"><span>Frame rate for new scenes</span><input type="number" id="psFps" min="1" max="60"></label>
 <div class="fld"><span>Folder on disk</span><span id="psDir" class="hint"></span></div>
 <div class="row"><button type="button" id="psDirBtn">Choose folder…</button><button type="button" id="psDirOff">Use browser storage only</button></div>
-<p class="hint" id="psInfo"></p><p class="hint" id="storeInfo"></p>
+<p class="hint" id="psInfo"></p><div class="fld"><span>Project size</span><span id="psSize" class="hint">…</span></div>
+<div class="row"><button type="button" id="psPurge" title="Delete frames you removed and data nothing uses any more">Purge unused data…</button><span class="hint" id="psJunk"></span></div>
+<p class="hint" id="storeInfo"></p>
 <p class="hint">Frames are kept in this browser’s storage on this computer. With a folder, shots and project files are also written to disk.</p>
 <menu><button value="ok">Close</button><button type="button" id="psDel" class="danger">Delete project…</button></menu></form></dialog>
 

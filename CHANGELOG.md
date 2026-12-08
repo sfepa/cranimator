@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.3 — 2026-12-08
+
+Export names Project_sc01_0001.png / Project_sc01_v01.mp4 with an optional new version on every export and a live preview of the name; project size in Project settings and Purge unused data (deleted frames and leftovers); videos now use standard BT.709 TV-range colour for editors; Scene menu next to Project
+
 ## 0.9.2 — 2026-12-08
 
 New logo (red tile with viewfinder corners and a hold sign); Version history only in About; selected frames outlined again on the timeline; source code split into parts on GitHub, built into one file
