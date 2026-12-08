@@ -19,14 +19,28 @@
 <menu><button value="ok">Close</button></menu></form></dialog>
 
 <dialog id="dPhone" class="pd"><form method="dialog"><h3>Phone as a camera</h3>
-      <p class="hint">A phone appears in the Camera list once a webcam bridge is running. Pick it there like any webcam.</p>
-      <h4>iPhone + Mac</h4>
+<p class="hint">Any phone with a browser — Android (Chrome) or iPhone (Safari), no app to install. Keep the phone and this computer on the same Wi-Fi. The live picture comes over the network; on Capture the phone takes a full photo and sends it here.</p>
+<div class="phgrid"><div id="phQR"></div><div class="phside">
+  <p id="phStat" class="hint"></p>
+  <ol class="hint phsteps"><li>Scan the code with the phone camera and open the link.</li><li>Tap <b>Connect to Holdframe</b> and allow the camera.</li><li>Put the phone on a tripod, sideways.</li></ol>
+  <a id="phLink" target="_blank" rel="noopener" class="hint phlink"></a>
+  <div class="row"><button type="button" id="phCopy">Copy link</button><button type="button" id="phNew">New code</button><button type="button" id="phOff">Disconnect</button></div>
+  <label class="ck"><input type="checkbox" id="phPhoto"> Capture full-resolution photos (off: grab the live picture, faster)</label>
+</div></div>
+<details><summary>Connection settings</summary>
+  <label class="fld"><span>Phone page address</span><input type="text" inputmode="url" id="phUrl" placeholder="https://…/phone/"></label>
+  <label class="fld"><span>Pairing server</span><input type="text" id="phSig" placeholder="wss://0.peerjs.com/peerjs (default)"></label>
+  <p class="hint">The pairing server only introduces the two devices; pictures go straight from the phone to this computer. An internet connection is needed for pairing.</p>
+</details>
+<details><summary>Other ways: webcam apps</summary>
+<h4>iPhone + Mac</h4>
       <p class="hint">Continuity Camera — built in, free. iOS 16+, macOS 13+. Mount the iPhone in landscape near the Mac, then reconnect the camera here and choose the iPhone.</p>
       <h4>Android + Windows 11</h4>
       <p class="hint">Phone Link — built in, free. Settings → Bluetooth &amp; devices → Mobile devices → Manage devices → turn on “Use as a connected camera”.</p>
       <h4>Any phone, any computer</h4>
       <p class="hint">Iriun Webcam, DroidCam or Camo: install the app on the phone and the desktop driver on the computer, connect by USB or Wi-Fi. Use USB for a stable picture, and lock exposure and focus in the phone app.</p>
       
+</details>
 <menu><button value="ok">Close</button><button type="button" id="bCamList">Refresh camera list</button></menu></form></dialog>
 
 <dialog id="dHelpDoc" class="pd"><form method="dialog"><h3>Help</h3><p class="hint">The user guide will be added here.</p><menu><button value="ok">Close</button></menu></form></dialog>
