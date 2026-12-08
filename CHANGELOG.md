@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.2 — 2026-12-08
+
+New logo (red tile with viewfinder corners and a hold sign); Version history only in About; selected frames outlined again on the timeline; source code split into parts on GitHub, built into one file
+
 ## 0.9.1 — 2026-12-07
 
 Play backwards button (Shift+Space); new First / Back / Fwd icons; a frame with a longer exposure shows its picture once with a grey hold area; thinner drawing lines (max size halved); smaller slider knobs; compact About with a separate Version history; star marks on frames with colour and comment (B)
