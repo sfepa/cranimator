@@ -1,0 +1,47 @@
+name: Build Holdframe
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check sources
+        id: src
+        run: |
+          if [ -f src/index.html ]; then echo "ok=true" >> "$GITHUB_OUTPUT"; else echo "No src/ yet — nothing to build"; fi
+
+      - name: Build one-file app
+        if: steps.src.outputs.ok == 'true'
+        id: build
+        run: |
+          python3 build.py dist/Holdframe.html
+          echo "version=$(grep -oP "const VERSION='\K[^']+" dist/Holdframe.html)" >> "$GITHUB_OUTPUT"
+
+      - name: Keep the build (Actions → this run → Artifacts)
+        if: steps.src.outputs.ok == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Holdframe-${{ steps.build.outputs.version }}
+          path: dist/Holdframe.html
+
+      - name: Publish release
+        if: steps.src.outputs.ok == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V="${{ steps.build.outputs.version }}"
+          awk -v v="$V" 'index($0,"## " v " ")==1{f=1;next} /^## /{f=0} f' CHANGELOG.md > notes.md
+          if gh release view "v$V" >/dev/null 2>&1; then
+            gh release upload "v$V" dist/Holdframe.html --clobber
+          else
+            gh release create "v$V" dist/Holdframe.html --title "Holdframe $V" --notes-file notes.md
+          fi
