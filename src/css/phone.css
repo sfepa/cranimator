@@ -1,0 +1,4 @@
+/* ---------- phone as a camera ---------- */
+.phgrid{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap;margin:8px 0}#phQR{min-width:220px;min-height:220px;display:grid;place-items:center;background:#fff;border-radius:8px}#phQR .hint{color:#555;padding:10px}
+.phside{flex:1;min-width:220px;display:flex;flex-direction:column;gap:8px}.phlink{word-break:break-all;font-size:11px}.phsteps{margin:0;padding-left:18px}
+.hint.ok{color:#30d158}.hint.bad{color:#ff6b5e}#dPhone details summary{cursor:pointer;color:var(--mute);margin:10px 0 6px}

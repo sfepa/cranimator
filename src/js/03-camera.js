@@ -3,6 +3,7 @@ let stream=null,track=null;
 const camReady=()=>video.readyState>=2&&video.videoWidth>0&&!!stream;
 async function startCam(){
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast('This browser gives no camera access. Open the file in Chrome, Edge or Firefox.');return}
+  if(PH.connected){phoneSend({t:'bye'});phoneLost('user')}
   stopCam();
   const [w,h]=SET.res.split('x').map(Number);
   const v={width:{ideal:w},height:{ideal:h}};if(SET.cam)v.deviceId={exact:SET.cam};
@@ -35,27 +36,29 @@ function updCam(){
   const ok=!!stream;
   $('#nocam').classList.toggle('hide',ok);
   const s=track&&track.getSettings();
+  if(PH.connected){const cs=$('#camsel');let po=cs.querySelector('option[value="__phone"]');if(!po){po=document.createElement('option');po.value='__phone';cs.prepend(po)}po.textContent='Phone: '+(PH.label||'phone');cs.value='__phone';
+    $('#camInfo').textContent=`${PH.label||'Phone'} · live ${video.videoWidth||'?'}×${video.videoHeight||'?'}`+(PH.photo&&SET.phonePhoto!==false?` · photos ${PH.photo.w}×${PH.photo.h}`:'');$('#camInfo').title=$('#camInfo').textContent;return}
   $('#camInfo').textContent=ok&&s?`${track.label?track.label+' · ':''}${s.width}×${s.height}${s.frameRate?', '+Math.round(s.frameRate)+' fps':''}`:'not connected';
   $('#camInfo').title=$('#camInfo').textContent;
 }
 if(navigator.mediaDevices&&navigator.mediaDevices.addEventListener)navigator.mediaDevices.addEventListener('devicechange',()=>{listCams()});
 video.addEventListener('loadedmetadata',updCam);
-$('#camsel').addEventListener('change',e=>{SET.cam=e.target.value;saveSet();startCam()});
+$('#camsel').addEventListener('change',e=>{if(e.target.value==='__phone')return;SET.cam=e.target.value;saveSet();startCam()});
 $('#bCamStart').addEventListener('click',startCam);
 $('#bCamRe').addEventListener('click',startCam);
-$('#bCamList').addEventListener('click',async()=>{$('#dPhone').close();if(!stream)await startCam();else{const n=await listCams();toast(`Cameras found: ${n}. Choose one on the Camera tab.`)}showTab('cam')});
+$('#bCamList').addEventListener('click',async()=>{$('#dPhone').close();if(PH.connected)return showTab('cam');if(!stream)await startCam();else{const n=await listCams();toast(`Cameras found: ${n}. Choose one on the Camera tab.`)}showTab('cam')});
 
 const CAMP={exposureMode:'Exposure mode',exposureTime:'Exposure time',exposureCompensation:'Exposure compensation',iso:'ISO',focusMode:'Focus mode',focusDistance:'Focus distance',
   whiteBalanceMode:'White balance mode',colorTemperature:'Colour temperature, K',brightness:'Brightness',contrast:'Contrast',saturation:'Saturation',sharpness:'Sharpness',zoom:'Zoom'};
 const LINK={exposureTime:'exposureMode',iso:'exposureMode',focusDistance:'focusMode',colorTemperature:'whiteBalanceMode'};
 const MODES={manual:'manual',continuous:'auto',['single-shot']:'single shot',none:'none'};
 let camChain=Promise.resolve();
-function applyCam(o){if(!track)return;camChain=camChain.then(()=>track.applyConstraints({advanced:[o]})).catch(e=>toast('Camera rejected the setting: '+e.message))}
+function applyCam(o){if(PH.connected){phoneSend({t:'set',c:o});return}if(!track)return;camChain=camChain.then(()=>track.applyConstraints({advanced:[o]})).catch(e=>toast('Camera rejected the setting: '+e.message))}
 const fmtNum=v=>{v=+v;return Math.abs(v)>=100?Math.round(v):+v.toFixed(2)};
 function buildCamCtl(){
   const box=$('#camctl');box.textContent='';
-  if(!track||!track.getCapabilities){box.innerHTML='<p class="hint">This browser cannot control camera settings. Use Chrome or Edge.</p>';return}
-  const caps=track.getCapabilities(),st=track.getSettings();let any=false;
+  if(!PH.connected&&(!track||!track.getCapabilities)){box.innerHTML='<p class="hint">This browser cannot control camera settings. Use Chrome or Edge.</p>';return}
+  const caps=PH.connected?PH.caps:track.getCapabilities(),st=PH.connected?PH.settings:track.getSettings();let any=false;
   for(const k in CAMP){
     const c=caps[k];if(c==null)continue;
     const row=document.createElement('label');row.className='cc';const name=document.createElement('span');name.textContent=CAMP[k];row.append(name);
@@ -75,10 +78,9 @@ function buildCamCtl(){
   if(!any)box.innerHTML='<p class="hint">This camera reports no manual controls.</p>';
 }
 $('#bCamLock').addEventListener('click',()=>{
-  if(!track||!track.getCapabilities)return toast('No camera with manual controls');
-  const caps=track.getCapabilities(),o={};
+  if(!PH.connected&&(!track||!track.getCapabilities))return toast('No camera with manual controls');
+  const caps=PH.connected?PH.caps:track.getCapabilities(),o={};
   for(const m of ['exposureMode','focusMode','whiteBalanceMode'])if(Array.isArray(caps[m])&&caps[m].includes('manual'))o[m]='manual';
   if(!Object.keys(o).length)return toast('This camera has no manual mode');
-  applyCam(o);camChain.then(()=>{buildCamCtl();toast('Exposure, focus and white balance locked')});
+  applyCam(o);if(PH.connected){toast('Exposure, focus and white balance locked on the phone');return}camChain.then(()=>{buildCamCtl();toast('Exposure, focus and white balance locked')});
 });
-

@@ -32,7 +32,7 @@ function ask(title,fields,ok='OK'){
 }
 
 /* ---------- settings ---------- */
-const DEF={stabOn:false,stabLive:true,stabMarks:true,pathOn:true,pathNums:true,onion:50,onionN:1,onionNext:false,onionMode:'normal',shortN:12,loop:false,ping:false,black:false,toggleHz:4,avg:1,delay:0,blackout:false,shutter:true,expo:1,insert:false,
+const DEF={phoneUrl:'',sigUrl:'',phonePhoto:true,stabOn:false,stabLive:true,stabMarks:true,pathOn:true,pathNums:true,onion:50,onionN:1,onionNext:false,onionMode:'normal',shortN:12,loop:false,ping:false,black:false,toggleHz:4,avg:1,delay:0,blackout:false,shutter:true,expo:1,insert:false,
   grid:'none',cross:false,safe:false,mask:'none',maskOp:70,mirror:false,flipV:false,rot:false,cam:'',res:'1920x1080',cw:64,bright:100,contrast:100,
   drawOn:true,drawOp:100,penColor:'#ff3b30',penSize:2,vol:80,mute:false,hires:false,ivSec:5,ivCount:100,tab:'shoot',histMode:'rgb',exp:null,th:76,side:true,ui:'both',v:9,rtMin:false,hints:false,liveLock:true,onionOn:true,onionNextN:0,proof:'off',proofLast:'matte',keyColor:'#00b140',keyTol:30,keySoft:20,spill:true,keyBg:'checker',bwThr:50,bwSoft:8};
 const SET={...DEF};
@@ -61,4 +61,3 @@ const tl=$('#tl'),vc=$('#view'),vx=vc.getContext('2d'),video=$('#vid');
 const len=()=>SC?SC.frames.length:0;
 const insIdx=()=>(SET.insert&&S.insAt!=null)?clamp(S.insAt,0,len()):len();
 const exAt=i=>S.cum[i]??0;
-
