@@ -1,0 +1,10 @@
+function stopCam(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;track=null;video.srcObject=null}
+async function listCams(){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.enumerateDevices)return 0;
+  const ds=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');
+  const sel=$('#camsel');sel.textContent='';
+  ds.forEach((d,i)=>{const o=document.createElement('option');o.value=d.deviceId;o.textContent=d.label||('Camera '+(i+1));sel.append(o)});
+  if(track){const st=track.getSettings(),lab=track.label||'Current camera';
+    let o=[...sel.options].find(x=>st.deviceId&&x.value===st.deviceId)||[...sel.options].find(x=>x.textContent===lab);
+    if(o&&!o.textContent.startsWith('Camera '))o.textContent=o.textContent;else if(o)o.textContent=lab;
+    if(!o){o=document.createElement('option');o.value=st.deviceId||SET.cam||'';o.textContent=lab;sel.prepend(o)}

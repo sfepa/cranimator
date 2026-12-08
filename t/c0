@@ -1,0 +1,10 @@
+/* ---------- camera ---------- */
+let stream=null,track=null;
+const camReady=()=>video.readyState>=2&&video.videoWidth>0&&!!stream;
+async function startCam(){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast('This browser gives no camera access. Open the file in Chrome, Edge or Firefox.');return}
+  if(PH.connected){phoneSend({t:'bye'});phoneLost('user')}
+  stopCam();
+  const [w,h]=SET.res.split('x').map(Number);
+  const v={width:{ideal:w},height:{ideal:h}};if(SET.cam)v.deviceId={exact:SET.cam};
+  try{stream=await navigator.mediaDevices.getUserMedia({video:v,audio:false})}

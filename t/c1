@@ -1,0 +1,10 @@
+  catch(e){if(SET.cam&&(e.name==='OverconstrainedError'||e.name==='NotFoundError')){SET.cam='';saveSet();return startCam()}
+    toast('Camera unavailable: '+(e.name==='NotAllowedError'?'access blocked in the browser':e.message));updCam();return}
+  track=stream.getVideoTracks()[0];video.srcObject=stream;
+  try{await video.play()}catch(e){}
+  track.addEventListener('ended',()=>{toast('Camera disconnected');stream=null;updCam()});
+  await listCams();buildCamCtl();updCam();
+  for(let k=0;k<40&&!video.videoWidth;k++)await sleep(50);
+  const gw=video.videoWidth,gh=video.videoHeight;
+  if(gw&&gh&&gw*gh<w*h*.9)toast(`The camera gives ${gw}×${gh}, not the ${w}×${h} you chose. Frames will be shot at ${gw}×${gh}. Check the resolution in the camera's own app (for a phone app, a higher resolution may be a paid option).`,9000);
+}

@@ -1,0 +1,10 @@
+  const caps=PH.connected?PH.caps:track.getCapabilities(),st=PH.connected?PH.settings:track.getSettings();let any=false;
+  for(const k in CAMP){
+    const c=caps[k];if(c==null)continue;
+    const row=document.createElement('label');row.className='cc';const name=document.createElement('span');name.textContent=CAMP[k];row.append(name);
+    if(Array.isArray(c)){if(!c.length)continue;
+      const sel=document.createElement('select');sel.dataset.k=k;
+      c.forEach(m=>{const o=document.createElement('option');o.value=m;o.textContent=MODES[m]||m;sel.append(o)});
+      sel.value=st[k]??c[0];sel.addEventListener('change',()=>applyCam({[k]:sel.value}));row.append(sel);
+    }else if(typeof c==='object'&&'min' in c&&c.max>c.min){
+      const r=document.createElement('input');r.type='range';r.min=c.min;r.max=c.max;r.step=c.step||((c.max-c.min)/200);r.value=st[k]??c.min;
