@@ -23,15 +23,18 @@ jobs:
         if: steps.src.outputs.ok == 'true'
         id: build
         run: |
-          python3 build.py dist/Holdframe.html
-          echo "version=$(grep -oP "const VERSION='\K[^']+" dist/Holdframe.html)" >> "$GITHUB_OUTPUT"
+          rm -rf dist
+          python3 build.py
+          F=$(ls dist/Holdframe-*.html)
+          echo "file=$F" >> "$GITHUB_OUTPUT"
+          echo "version=$(grep -oP "const VERSION='\K[^']+" "$F")" >> "$GITHUB_OUTPUT"
 
       - name: Keep the build (Actions → this run → Artifacts)
         if: steps.src.outputs.ok == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: Holdframe-${{ steps.build.outputs.version }}
-          path: dist/Holdframe.html
+          path: ${{ steps.build.outputs.file }}
 
       - name: Publish release
         if: steps.src.outputs.ok == 'true'
@@ -41,7 +44,7 @@ jobs:
           V="${{ steps.build.outputs.version }}"
           awk -v v="$V" 'index($0,"## " v " ")==1{f=1;next} /^## /{f=0} f' CHANGELOG.md > notes.md
           if gh release view "v$V" >/dev/null 2>&1; then
-            gh release upload "v$V" dist/Holdframe.html --clobber
+            gh release upload "v$V" "${{ steps.build.outputs.file }}" --clobber
           else
-            gh release create "v$V" dist/Holdframe.html --title "Holdframe $V" --notes-file notes.md
+            gh release create "v$V" "${{ steps.build.outputs.file }}" --title "Holdframe $V" --notes-file notes.md
           fi
