@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.6 — 2026-12-08
+
+Project files are now saved as .hfproj (older .holdframe.zip and .stopframe.zip still open)
+
 ## 0.9.5 — 2026-12-08
 
 Set marks mode also ends with a click on the timeline (as well as Esc or the Set marks button)
