@@ -1,0 +1,45 @@
+# Changelog
+
+## 0.9.1 — 2026-12-07
+
+Play backwards button (Shift+Space); new First / Back / Fwd icons; a frame with a longer exposure shows its picture once with a grey hold area; thinner drawing lines (max size halved); smaller slider knobs; compact About with a separate Version history; star marks on frames with colour and comment (B)
+
+## 0.9.0 — 2026-12-06
+
+New name Holdframe with a logo and the version under it; Motion path guide (path split into planned frames, easing presets and a custom curve editor with spacing chart); video export uses the real shot size, allows upscaling and warns when the camera gives less than chosen; MP4/MOV files made more compatible with editors (edit list, pixel aspect, bit-rate box, composition offsets)
+
+## 0.8.1 — 2026-12-06
+
+Tools panel name; LIVE can be dragged back to the end (drop on the right half of a frame or after the last frame); camera name shown and list refreshed when cameras connect
+
+## 0.8.0 — 2026-12-06
+
+Several reference layers with their own tracks, reference video split into frames, movable LIVE frame with a lock, view zoom and pan (Fit / Custom / 1:1), Onion skin button with next frames, ×1 ×2 ×3 exposure buttons, Inspector panel, softer interface colours
+
+## 0.7.0 — 2026-12-06
+
+Reference track above the frames, layer icons on the timeline, compact scale controls, scene totals in the counter, descriptions as (i) tooltips with a switch in the Project menu, top bar always icons + text
+
+## 0.6.0 — 2026-12-06
+
+Reference track on the timeline (scene length follows the reference, minimize / maximize), editable Bézier curves, playing only the selected frames, Import frames and Buttons moved into the Project menu, quieter timeline scale controls
+
+## 0.5.0 — 2026-12-05
+
+Projects with scenes, start screen (new / recent / open), Project menu, timeline zoom limited by frame proportions, icons + text by default
+
+## 0.4.0 — 2026-12-05
+
+Keying soft proof, timeline height, collapsible panel, full-screen dock, icon buttons
+
+## 0.3.0 — 2026-12-05
+
+Timeline zoom, ruler and playhead scrubbing, histogram, unified Export, Scene menu
+
+## 0.2.0 — 2026-12-04
+
+English interface, MP4 / MOV export with sound, reference layer
+
+## 0.1.0 — 2026-12-04
+
+First version: capture, onion skin, playback, timeline, X-Sheet, audio, PNG export

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 64" width="600" height="128">
+  <rect width="300" height="64" rx="12" fill="#17171b"/>
+  <g transform="translate(10,8) scale(1.5)" color="#e8e8ea">
+    <rect x="2.5" y="5.5" width="27" height="21" rx="4.5" fill="none" stroke="currentColor" stroke-width="2.2"/>
+    <path d="M7 9h2M12 9h2M18 9h2M23 9h2M7 23h2M12 23h2M18 23h2M23 23h2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity=".55"/>
+    <rect x="11.6" y="11.5" width="3.4" height="9" rx="1.1" fill="#ff3b30"/>
+    <rect x="17" y="11.5" width="3.4" height="9" rx="1.1" fill="#ff3b30"/>
+  </g>
+  <text x="70" y="42" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="30" fill="#e8e8ea"><tspan font-weight="700">Hold</tspan><tspan font-weight="400" fill="#b4b4bc">frame</tspan></text>
+</svg>
