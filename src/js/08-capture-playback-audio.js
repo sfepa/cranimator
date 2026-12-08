@@ -11,9 +11,14 @@ async function capture(){
   try{
     if(SET.delay>0){for(let s=SET.delay;s>0;s--){$('#count').textContent=s;$('#count').classList.add('show');await sleep(1000)}$('#count').classList.remove('show')}
     if(SET.blackout){$('#black').classList.add('show');await sleep(150);await nextVFrame()}
-    const w=video.videoWidth,h=video.videoHeight;
+    let photo=null;
+    if(PH.connected&&SET.phonePhoto!==false){$('#count').textContent='…';$('#count').classList.add('show');
+      try{const blob=await phoneShoot();photo=await createImageBitmap(blob,{imageOrientation:'from-image'})}finally{$('#count').classList.remove('show')}
+      const lv=video.videoWidth>=video.videoHeight,lp=photo.width>=photo.height;if(video.videoWidth&&lv!==lp)toast('The phone photo is turned differently from the live view — hold the phone sideways and switch on auto-rotate',6000)}
+    const w=photo?photo.width:video.videoWidth,h=photo?photo.height:video.videoHeight;
     const c=document.createElement('canvas');c.width=w;c.height=h;const cx=c.getContext('2d',{willReadFrequently:SET.avg>1});
-    if(SET.avg>1){const acc=new Float32Array(w*h*4);
+    if(photo){drawVideoTo(cx,w,h,photo);photo.close()}
+    else if(SET.avg>1){const acc=new Float32Array(w*h*4);
       for(let n=0;n<SET.avg;n++){if(n)await nextVFrame();drawVideoTo(cx,w,h);const dd=cx.getImageData(0,0,w,h).data;for(let i=0;i<dd.length;i++)acc[i]+=dd[i]}
       const img=cx.createImageData(w,h);for(let i=0;i<acc.length;i++)img.data[i]=acc[i]/SET.avg;cx.putImageData(img,0,0);
     }else drawVideoTo(cx,w,h);

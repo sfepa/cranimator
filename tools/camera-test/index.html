@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Holdframe — phone camera test</title>
+<style>
+:root{--bg:#16171b;--panel:#202228;--line:#30333b;--text:#e8e8ea;--mute:#9a9ea8;--acc:#ff3b30;--ok:#30d158;--warn:#ff9f0a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,sans-serif}
+header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
+header svg{width:30px;height:30px;flex:none}header b{font-size:17px}header small{display:block;color:var(--mute);font-size:12px}
+main{padding:12px 14px;display:flex;flex-direction:column;gap:12px;max-width:760px;margin:0 auto}
+section{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px}
+h2{font-size:14px;margin:0 0 8px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+button,select{font:inherit;color:var(--text);background:#2c2f37;border:1px solid #3b3f48;border-radius:8px;padding:10px 12px;min-height:44px}
+button.primary{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+button:disabled{opacity:.45}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+video,#shot{width:100%;border-radius:8px;background:#000;display:block}
+#shot{margin-top:8px}
+table{width:100%;border-collapse:collapse;font-size:14px}td{padding:5px 4px;border-bottom:1px solid var(--line);vertical-align:top}td:first-child{color:var(--mute);width:46%}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--acc)}
+.ctl{display:flex;flex-direction:column;gap:4px;padding:8px 0;border-bottom:1px solid var(--line)}.ctl:last-child{border:0}
+.ctl label{display:flex;justify-content:space-between;color:var(--mute);font-size:13px}
+input[type=range]{width:100%;accent-color:var(--acc)}
+textarea{width:100%;min-height:180px;background:#111216;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px;font:12px/1.4 ui-monospace,monospace}
+.hint{color:var(--mute);font-size:13px;margin:6px 0 0}
+</style>
+</head>
+<body>
+<header>
+  <svg viewBox="0 0 32 32"><rect x="1.5" y="1.5" width="29" height="29" rx="7.5" fill="#ff3b30"/><path d="M7 12V7h5M20 7h5v5M25 20v5h-5M12 25H7v-5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/><rect x="11.8" y="10.5" width="3.3" height="11" rx="1" fill="#fff"/><rect x="16.9" y="10.5" width="3.3" height="11" rx="1" fill="#fff"/></svg>
+  <div><b>Holdframe — phone camera test</b><small>Checks the photo resolution and manual controls this phone gives a web page</small></div>
+</header>
+<main>
+  <section>
+    <h2>1 · Camera</h2>
+    <div class="row"><button class="primary" id="start">Start camera</button><select id="cams" hidden></select></div>
+    <p class="hint" id="secure"></p>
+    <video id="v" playsinline muted autoplay hidden></video>
+  </section>
+  <section>
+    <h2>2 · Video stream vs full photo</h2>
+    <table id="res"><tr><td>Video stream</td><td>—</td></tr></table>
+    <div class="row" style="margin-top:8px"><button id="photo" disabled>Take a full-resolution photo</button><a id="dl" hidden download="holdframe-test.jpg"><button>Save photo</button></a></div>
+    <img id="shot" hidden alt="">
+  </section>
+  <section>
+    <h2>3 · Manual controls</h2>
+    <div class="row"><button id="lock" disabled>Lock focus, exposure &amp; white balance</button><button id="auto" disabled>Back to auto</button></div>
+    <div id="ctls"><p class="hint">Start the camera first.</p></div>
+  </section>
+  <section>
+    <h2>4 · Report</h2>
+    <p class="hint">Copy this and send it in the chat — it tells which way to connect the phone.</p>
+    <textarea id="rep" readonly></textarea>
+    <div class="row" style="margin-top:8px"><button id="copy">Copy report</button><button id="share" hidden>Share…</button></div>
+  </section>
+</main>
+<script>
+const $=s=>document.querySelector(s);let stream=null,track=null,ic=null;const R={};
+const fmt=(w,h)=>w&&h?`${w}×${h} (${(w*h/1e6).toFixed(1)} MP)`:'—';
+$('#secure').textContent=window.isSecureContext?'':'This page is not opened over https — the browser will not allow the camera.';
+if(!window.isSecureContext)$('#secure').className='hint bad';
+function row(k,v,cls){const t=$('#res');let r=[...t.rows].find(x=>x.cells[0].textContent===k);if(!r){r=t.insertRow();r.insertCell().textContent=k;r.insertCell()}r.cells[1].textContent=v;r.cells[1].className=cls||''}
+async function start(id){
+  try{if(stream)stream.getTracks().forEach(t=>t.stop());
+    const c={audio:false,video:id?{deviceId:{exact:id},width:{ideal:4096},height:{ideal:3072}}:{facingMode:{ideal:'environment'},width:{ideal:4096},height:{ideal:3072}}};
+    stream=await navigator.mediaDevices.getUserMedia(c);track=stream.getVideoTracks()[0];const v=$('#v');v.srcObject=stream;v.hidden=false;await v.play().catch(()=>{});
+    await listCams();await inspect();
+  }catch(e){row('Error',e.name+': '+e.message,'bad');report()}}
+async function listCams(){const d=(await navigator.mediaDevices.enumerateDevices()).filter(x=>x.kind==='videoinput'),s=$('#cams');s.textContent='';
+  d.forEach((x,i)=>{const o=document.createElement('option');o.value=x.deviceId;o.textContent=x.label||('Camera '+(i+1));s.append(o)});
+  s.value=track.getSettings().deviceId||'';s.hidden=d.length<2;R.cameras=d.map(x=>x.label||'?')}
+async function inspect(){
+  const st=track.getSettings(),cap=track.getCapabilities?track.getCapabilities():{};R.camera=track.label;R.video=fmt(st.width,st.height);R.videoMax=cap.width?fmt(cap.width.max,cap.height.max):'?';R.fps=st.frameRate?Math.round(st.frameRate):'?';
+  row('Camera',track.label);row('Video stream',`${R.video} @ ${R.fps} fps`);row('Video maximum',R.videoMax);
+  R.imageCapture=!!window.ImageCapture;
+  if(window.ImageCapture){ic=new ImageCapture(track);try{const pc=await ic.getPhotoCapabilities();R.photoMax=pc.imageWidth?fmt(pc.imageWidth.max,pc.imageHeight.max):'not reported';R.pc=pc;row('Full photo maximum',R.photoMax,'ok');$('#photo').disabled=false}
+    catch(e){R.photoMax='error: '+e.message;row('Full photo maximum',R.photoMax,'bad')}}
+  else{R.photoMax='not supported';row('Full photo (ImageCapture)','not supported in this browser','bad')}
+  buildCtls(cap,st);report()}
+$('#photo').onclick=async()=>{const b=$('#photo');b.disabled=true;b.textContent='Taking photo…';
+  try{const pc=R.pc||{},opt=pc.imageWidth?{imageWidth:pc.imageWidth.max,imageHeight:pc.imageHeight.max}:{};const t0=performance.now();const blob=await ic.takePhoto(opt),ms=Math.round(performance.now()-t0);
+    const bmp=await createImageBitmap(blob);R.photo=`${fmt(bmp.width,bmp.height)}, ${(blob.size/1048576).toFixed(1)} MB ${blob.type}, ${ms} ms`;bmp.close();
+    row('Full photo taken',R.photo,'ok');const u=URL.createObjectURL(blob);$('#shot').src=u;$('#shot').hidden=false;$('#dl').href=u;$('#dl').hidden=false;
+  }catch(e){R.photo='error: '+e.name+' '+e.message;row('Full photo taken',R.photo,'bad')}
+  b.disabled=false;b.textContent='Take a full-resolution photo';report()};
+const KEYS=[['focusMode','Focus mode'],['focusDistance','Focus distance'],['exposureMode','Exposure mode'],['exposureTime','Exposure time'],['exposureCompensation','Exposure compensation'],['iso','ISO'],['whiteBalanceMode','White balance mode'],['colorTemperature','Colour temperature, K'],['zoom','Zoom'],['torch','Torch (light)']];
+function buildCtls(cap,st){const box=$('#ctls');box.textContent='';R.controls={};
+  for(const [k,name] of KEYS){const c=cap[k];if(c==null){R.controls[k]='—';continue}
+    const d=document.createElement('div');d.className='ctl';const l=document.createElement('label');l.innerHTML=`<span>${name}</span><span class="val"></span>`;d.append(l);
+    const val=l.querySelector('.val');
+    if(Array.isArray(c)){R.controls[k]=c.join('/');const s=document.createElement('select');c.forEach(o=>{const e=document.createElement('option');e.value=o;e.textContent=o;s.append(e)});s.value=st[k]||c[0];val.textContent=s.value;
+      s.onchange=()=>apply(k,s.value,val);d.append(s)}
+    else if(typeof c==='boolean'){R.controls[k]='yes';const b=document.createElement('button');b.textContent='Toggle';let on=!!st[k];val.textContent=on?'on':'off';b.onclick=()=>{on=!on;apply(k,on,val)};d.append(b)}
+    else if(c.max!=null){R.controls[k]=`${c.min}…${c.max}`;const r=document.createElement('input');r.type='range';r.min=c.min;r.max=c.max;r.step=c.step||((c.max-c.min)/100);r.value=st[k]??c.min;val.textContent=r.value;
+      r.onchange=()=>apply(k,+r.value,val);r.oninput=()=>val.textContent=r.value;d.append(r)}
+    box.append(d)}
+  if(!box.children.length)box.innerHTML='<p class="hint warn">This browser gives no manual controls for this camera.</p>';
+  $('#lock').disabled=$('#auto').disabled=!box.children.length}
+async function apply(k,v,val){const mode={focusDistance:'focusMode',exposureTime:'exposureMode',iso:'exposureMode',colorTemperature:'whiteBalanceMode'}[k];
+  const c={[k]:v};if(mode)c[mode]='manual';
+  try{await track.applyConstraints({advanced:[c]});const now=track.getSettings()[k];val.textContent=now??v;val.className='val ok';R.applied=(R.applied||[]).concat(k+' ok')}
+  catch(e){val.textContent='refused: '+e.name;val.className='val bad';R.applied=(R.applied||[]).concat(k+' refused')}report()}
+$('#lock').onclick=async()=>{const cap=track.getCapabilities(),c={},res=[];
+  if((cap.focusMode||[]).includes('manual'))c.focusMode='manual';else if((cap.focusMode||[]).includes('single-shot'))c.focusMode='single-shot';
+  if((cap.exposureMode||[]).includes('manual'))c.exposureMode='manual';if((cap.whiteBalanceMode||[]).includes('manual'))c.whiteBalanceMode='manual';
+  for(const [k,v] of Object.entries(c)){try{await track.applyConstraints({advanced:[{[k]:v}]});res.push(`${k}=${v} ok`)}catch(e){res.push(`${k}=${v} refused`)}}
+  R.lock=res.length?res.join(', '):'nothing to lock';row('Lock all',R.lock,res.some(x=>x.includes('refused'))?'warn':'ok');buildCtls(track.getCapabilities(),track.getSettings());report()};
+$('#auto').onclick=async()=>{const cap=track.getCapabilities(),c={};for(const k of ['focusMode','exposureMode','whiteBalanceMode'])if((cap[k]||[]).includes('continuous'))c[k]='continuous';
+  try{await track.applyConstraints({advanced:[c]})}catch(e){}buildCtls(track.getCapabilities(),track.getSettings())};
+function report(){const t=[`Holdframe camera test · ${new Date().toISOString().slice(0,16)}`,`Browser: ${navigator.userAgent}`,`Secure page: ${window.isSecureContext}`,
+  `Camera: ${R.camera||'—'}`,`All cameras: ${(R.cameras||[]).join(' | ')||'—'}`,`Video stream: ${R.video||'—'} @ ${R.fps||'?'} fps (max ${R.videoMax||'?'})`,
+  `ImageCapture: ${R.imageCapture?'yes':'no'}`,`Full photo max: ${R.photoMax||'—'}`,`Full photo taken: ${R.photo||'not yet'}`,
+  `Controls: ${Object.entries(R.controls||{}).map(([k,v])=>k+'='+v).join('; ')||'—'}`,`Lock all: ${R.lock||'not tried'}`,`Applied: ${(R.applied||[]).join(', ')||'—'}`];
+  $('#rep').value=t.join('\n')}
+$('#start').onclick=()=>{$('#start').textContent='Restart camera';start($('#cams').hidden?null:$('#cams').value)};
+$('#cams').onchange=e=>start(e.target.value);
+$('#copy').onclick=async()=>{try{await navigator.clipboard.writeText($('#rep').value);$('#copy').textContent='Copied ✓'}catch(e){$('#rep').select();document.execCommand('copy');$('#copy').textContent='Copied ✓'}};
+if(navigator.share){$('#share').hidden=false;$('#share').onclick=()=>navigator.share({title:'Holdframe camera test',text:$('#rep').value}).catch(()=>{})}
+report();
+</script>
+</body>
+</html>

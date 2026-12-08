@@ -2,7 +2,7 @@
 function contain(ctx,src,r,st){const sw=src.videoWidth||src.width,sh=src.videoHeight||src.height;if(!sw)return;const k=Math.min(r.w/sw,r.h/sh);const w=sw*k,h=sh*k,x=r.x+(r.w-w)/2,y=r.y+(r.h-h)/2;
   if(st){ctx.save();ctx.beginPath();ctx.rect(r.x,r.y,r.w,r.h);ctx.clip();stApply(ctx,x,y,w,st);ctx.drawImage(src,x,y,w,h);ctx.restore()}else ctx.drawImage(src,x,y,w,h)}
 function camXform(ctx){const fx=(SET.mirror?-1:1)*(SET.rot?-1:1),fy=(SET.flipV?-1:1)*(SET.rot?-1:1);ctx.scale(fx,fy)}
-function drawVideoTo(ctx,w,h){ctx.save();ctx.translate(w/2,h/2);camXform(ctx);ctx.drawImage(video,-w/2,-h/2,w,h);ctx.restore()}
+function drawVideoTo(ctx,w,h,src=video){ctx.save();ctx.translate(w/2,h/2);camXform(ctx);ctx.drawImage(src,-w/2,-h/2,w,h);ctx.restore()}
 function drawLive(r){const w=video.videoWidth,h=video.videoHeight;const k=Math.min(r.w/w,r.h/h);const dw=w*k,dh=h*k;vx.save();
   if(SET.stabOn&&SET.stabLive&&liveSt&&liveSt.ok&&!S.markTool&&stabReady()){vx.beginPath();vx.rect(r.x,r.y,r.w,r.h);vx.clip();stApply(vx,r.x+r.w/2-dw/2,r.y+r.h/2-dh/2,dw,liveSt)}vx.translate(r.x+r.w/2,r.y+r.h/2);camXform(vx);vx.drawImage(video,-dw/2,-dh/2,dw,dh);vx.restore()}
 function aspect(){if(SC&&SC.w)return SC.w/SC.h;if(video.videoWidth)return video.videoWidth/video.videoHeight;return 16/9}

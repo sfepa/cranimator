@@ -1,6 +1,7 @@
 /* ---------- version (update for every release) ---------- */
-const VERSION='0.9.6';
+const VERSION='0.10.0';
 const BUILDS=[
+  ['0.10.0','2026-12-08','Phone as a camera through the browser: pair any phone (Android or iPhone) by QR code, live picture over Wi-Fi, full-resolution photos on Capture, phone exposure, focus and white balance controlled from the Camera tab'],
   ['0.9.6','2026-12-08','Project files are now saved as .hfproj (older .holdframe.zip and .stopframe.zip still open)'],
   ['0.9.5','2026-12-08','Set marks mode also ends with a click on the timeline (as well as Esc or the Set marks button)'],
   ['0.9.4','2026-12-08','Stabilize by registration marks: set 1–3 marks on a shot frame, every frame is aligned (shift and rotation) with a Stab on/off view (S), live offset read-out and aligned live view, “!” on frames to check, Alt + arrows to nudge by hand, optional stabilization in export'],

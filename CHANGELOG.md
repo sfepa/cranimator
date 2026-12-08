@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.0 — 2026-12-08
+
+Phone as a camera through the browser: pair any phone (Android or iPhone) by QR code, live picture over Wi-Fi, full-resolution photos on Capture, phone exposure, focus and white balance controlled from the Camera tab
+
 ## 0.9.6 — 2026-12-08
 
 Project files are now saved as .hfproj (older .holdframe.zip and .stopframe.zip still open)
