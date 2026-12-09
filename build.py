@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Build Holdframe-<version>.html: replace each '<!-- @include path -->' line in src/index.html
-with the contents of src/<path>. Usage: python3 build.py [output]  (default: dist/Holdframe-<version>.html)"""
+"""Build Cranimator-<version>.html: replace each '<!-- @include path -->' line in src/index.html
+with the contents of src/<path>. Usage: python3 build.py [output]  (default: dist/Cranimator-<version>.html)"""
 import re, sys, pathlib
 src = pathlib.Path(__file__).parent / 'src'
 pat = re.compile(r'^<!-- @include (\S+) -->$')
@@ -10,7 +10,7 @@ for line in (src / 'index.html').read_text(encoding='utf-8').split('\n')[:-1]:
     lines.append((src / m.group(1)).read_text(encoding='utf-8')[:-1] if m else line)
 html = '\n'.join(lines) + '\n'
 ver = re.search(r"const VERSION='([^']+)'", html).group(1)
-out = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else f'dist/Holdframe-{ver}.html')
+out = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else f'dist/Cranimator-{ver}.html')
 out.parent.mkdir(parents=True, exist_ok=True)
 out.write_text(html, encoding='utf-8')
 print(f'Built {out} — version {ver}, {len(html.encode())} bytes')

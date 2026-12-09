@@ -25,7 +25,7 @@ jobs:
         run: |
           rm -rf dist
           python3 build.py
-          F=$(ls dist/Holdframe-*.html)
+          F=$(ls dist/*.html)
           echo "file=$F" >> "$GITHUB_OUTPUT"
           echo "version=$(grep -oP "const VERSION='\K[^']+" "$F")" >> "$GITHUB_OUTPUT"
 
@@ -46,5 +46,5 @@ jobs:
           if gh release view "v$V" >/dev/null 2>&1; then
             gh release upload "v$V" "${{ steps.build.outputs.file }}" --clobber
           else
-            gh release create "v$V" "${{ steps.build.outputs.file }}" --title "Holdframe $V" --notes-file notes.md
+            gh release create "v$V" "${{ steps.build.outputs.file }}" --title "Cranimator $V" --notes-file notes.md
           fi

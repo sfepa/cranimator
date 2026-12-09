@@ -1,15 +1,17 @@
-# Holdframe
+# Cranimator
+
+*(formerly Holdframe)*
 
 A stop-motion capture studio that runs in the browser — one HTML file, no installation.
 Made for teaching animation; not a commercial product.
 
 ## Download and run
 
-1. Open **Releases** (right side of this page) and download `Holdframe.html` from the latest version.
+1. Open **Releases** (right side of this page) and download `Cranimator-<version>.html` from the latest version.
 2. Open it in Google Chrome or Microsoft Edge (desktop).
 3. Allow camera access, create a project and start shooting.
 
-Your projects are kept in the browser. Use **Project → Save project** to keep a `.holdframe.zip` copy on disk.
+Your projects are kept in the browser. Use **Project → Save project as…** to keep a `.cranim` copy on disk (older `.hfproj` and `.holdframe.zip` files still open).
 
 ## Main features
 
@@ -19,6 +21,8 @@ Your projects are kept in the browser. Use **Project → Save project** to keep 
 - Guides: grids, masks, drawing layer with Bézier curves, Motion path with easing
 - Keying soft proof, histogram
 - Export to PNG sequence, MP4 and MOV (with sound)
+- Double-click a frame to see it at full resolution
+- A phone can be the camera (scan a QR code; see `phone/`)
 
 See [CHANGELOG.md](CHANGELOG.md) for the version history.
 
@@ -33,7 +37,7 @@ The app is still delivered as one file, but the source is kept in parts so chang
 | `src/html/` | Icons, workspace layout, dialogs |
 | `src/js/` | Program code, in load order (camera, view, timeline, export …) |
 
-`python3 build.py` joins the parts into `dist/Holdframe.html`.
+`python3 build.py` joins the parts into `dist/Cranimator-<version>.html`.
 On every push to `main`, GitHub Actions builds the file and publishes it in **Releases** as `v<version>`.
 
 ## Planned

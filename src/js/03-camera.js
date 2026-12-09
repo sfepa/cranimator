@@ -1,16 +1,22 @@
 /* ---------- camera ---------- */
 let stream=null,track=null;
 const camReady=()=>video.readyState>=2&&video.videoWidth>0&&!!stream;
-async function startCam(){
+/* startCam: keeps the running camera and only changes its resolution when it can; restartCam: always opens the camera again */
+async function startCam(){const id=track&&track.getSettings&&track.getSettings().deviceId;
+  if(PH.connected||(stream&&track&&track.readyState==='live'&&(!SET.cam||SET.cam===id)))return applyRes();return restartCam()}
+async function restartCam(){
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast('This browser gives no camera access. Open the file in Chrome, Edge or Firefox.');return}
   if(PH.connected){phoneSend({t:'bye'});phoneLost('user')}
-  stopCam();
+  {const id=track&&track.getSettings&&track.getSettings().deviceId;if(id&&!SET.cam){SET.cam=id;saveSet()}}
+  const had=!!stream;stopCam();if(had)await sleep(300);
   const [w,h]=SET.res.split('x').map(Number);
   const v={width:{ideal:w},height:{ideal:h}};if(SET.cam)v.deviceId={exact:SET.cam};
-  try{stream=await navigator.mediaDevices.getUserMedia({video:v,audio:false})}
-  catch(e){if(SET.cam&&(e.name==='OverconstrainedError'||e.name==='NotFoundError')){SET.cam='';saveSet();return startCam()}
-    toast('Camera unavailable: '+(e.name==='NotAllowedError'?'access blocked in the browser':e.message));updCam();return}
-  track=stream.getVideoTracks()[0];video.srcObject=stream;
+  for(let k=0;;k++){
+    try{stream=await navigator.mediaDevices.getUserMedia({video:v,audio:false});break}
+    catch(e){if(e.name!=='NotAllowedError'&&k<2){await sleep(800);continue}
+      if(SET.cam&&(e.name==='OverconstrainedError'||e.name==='NotFoundError')){SET.cam='';saveSet();return restartCam()}
+      toast('Camera unavailable: '+(e.name==='NotAllowedError'?'access blocked in the browser':e.message));updCam();return}}
+  track=stream.getVideoTracks()[0];video.srcObject=stream;try{keepCamDefs(camKey(),track.getSettings())}catch(e){}
   try{await video.play()}catch(e){}
   track.addEventListener('ended',()=>{toast('Camera disconnected');stream=null;updCam()});
   await listCams();buildCamCtl();updCam();
@@ -18,6 +24,31 @@ async function startCam(){
   const gw=video.videoWidth,gh=video.videoHeight;
   if(gw&&gh&&gw*gh<w*h*.9)toast(`The camera gives ${gw}×${gh}, not the ${w}×${h} you chose. Frames will be shot at ${gw}×${gh}. Check the resolution in the camera's own app (for a phone app, a higher resolution may be a paid option).`,9000);
 }
+async function applyRes(){
+  const [w,h]=SET.res.split('x').map(Number);
+  if(PH.connected){phoneSend({t:'res',w,h});return}
+  if(!track||!stream)return;
+  {const id=track.getSettings().deviceId;if(id&&SET.cam!==id){SET.cam=id;saveSet()}}
+  try{await track.applyConstraints({width:{ideal:w},height:{ideal:h}});await sleep(400);const s=track.getSettings();if(s.width===w&&s.height===h){updCam();toast(`Camera switched to ${w}×${h}`);return}}catch(e){}
+  await restartCam();
+}
+/* a camera's own settings, remembered the first time it is ever opened here, so Reset can go back to them */
+const camDefs=(()=>{try{return JSON.parse(localStorage.getItem('cr.camdefs')||'{}')}catch(e){return{}}})();
+function keepCamDefs(k,st){if(camDefs[k])return;const o={};for(const x of ['brightness','contrast','saturation','sharpness','zoom','exposureCompensation'])if(st[x]!=null)o[x]=st[x];camDefs[k]=o;try{localStorage.setItem('cr.camdefs',JSON.stringify(camDefs))}catch(e){}}
+/* resolution lists: what the camera can give; larger sizes stay selectable but are marked as scaled */
+const RES_STD=[['640x480','640×480'],['1280x720','1280×720 (HD)'],['1920x1080','1920×1080 (Full HD)'],['2560x1440','2560×1440'],['3840x2160','3840×2160 (4K)']];
+function camMax(){let c=null;if(PH.connected)c=PH.caps;else if(track&&track.getCapabilities)try{c=track.getCapabilities()}catch(e){}
+  if(!c||!c.width||!c.height||!c.width.max||!c.height.max)return null;return{w:c.width.max,h:c.height.max}}
+function updResLists(){const mx=camMax(),big=mx?Math.max(mx.w,mx.h):0,small=mx?Math.min(mx.w,mx.h):0;
+  let list=RES_STD.map(([v,t])=>[v,t]);
+  if(mx){const nat=`${big}x${small}`;if(!list.some(([v])=>v===nat))list.push([nat,`${big}×${small} (camera max)`]);
+    list.sort((a,b)=>{const [aw,ah]=a[0].split('x').map(Number),[bw,bh]=b[0].split('x').map(Number);return aw*ah-bw*bh})}
+  for(const sel of [$('[data-set=res]'),$('#psRes')]){if(!sel)continue;const cur=SET.res;sel.textContent='';
+    for(const [v,t] of list){const [w,h]=v.split('x').map(Number),fits=!mx||(Math.max(w,h)<=big&&Math.min(w,h)<=small);
+      const o=document.createElement('option');o.value=v;o.textContent=t+(fits?'':' · scaled');if(!fits)o.title='The camera cannot give this size: frames are shot smaller and scaled up on export';sel.append(o)}
+    if(sel.id==='psRes'&&PR)sel.value=PR.res||cur;else sel.value=cur;
+    if(sel.selectedIndex<0){const [w,h]=cur.split('x').map(Number),o=document.createElement('option');o.value=cur;o.textContent=`${w}×${h}`;sel.append(o);sel.value=cur}}}
+function camKey(){return PH.connected?'phone:'+(PH.label||''):((track&&track.getSettings&&track.getSettings().deviceId)||'cam')}
 function stopCam(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;track=null;video.srcObject=null}
 async function listCams(){
   if(!navigator.mediaDevices||!navigator.mediaDevices.enumerateDevices)return 0;
@@ -33,20 +64,22 @@ async function listCams(){
   return ds.length;
 }
 function updCam(){
-  const ok=!!stream;
+  updResLists();const ok=!!stream;
   $('#nocam').classList.toggle('hide',ok);
   const s=track&&track.getSettings();
   if(PH.connected){const cs=$('#camsel');let po=cs.querySelector('option[value="__phone"]');if(!po){po=document.createElement('option');po.value='__phone';cs.prepend(po)}po.textContent='Phone: '+(PH.label||'phone');cs.value='__phone';
-    $('#camInfo').textContent=`${PH.label||'Phone'} · live ${video.videoWidth||'?'}×${video.videoHeight||'?'}`+(PH.photo&&SET.phonePhoto!==false?` · photos ${PH.photo.w}×${PH.photo.h}`:'');$('#camInfo').title=$('#camInfo').textContent;return}
+    const md=phoneShot(),st=PH.settings||{},L=PH.last;
+    $('#camInfo').textContent=`${PH.label||'Phone'} · live ${video.videoWidth||'?'}×${video.videoHeight||'?'}`+(md==='photo'&&PH.photo?` · photos ${PH.photo.w}×${PH.photo.h}`:md==='frame'&&st.width?` · frames ${st.width}×${st.height}`:'')
+      +(L&&md!=='live'?` · last shot ${(L.total/1000).toFixed(1)} s (phone ${(L.phone/1000).toFixed(1)} s, transfer ${(Math.max(0,L.total-L.phone)/1000).toFixed(1)} s, ${(L.size/1048576).toFixed(1)} MB)`:'');$('#camInfo').title=$('#camInfo').textContent;return}
   $('#camInfo').textContent=ok&&s?`${track.label?track.label+' · ':''}${s.width}×${s.height}${s.frameRate?', '+Math.round(s.frameRate)+' fps':''}`:'not connected';
   $('#camInfo').title=$('#camInfo').textContent;
 }
 if(navigator.mediaDevices&&navigator.mediaDevices.addEventListener)navigator.mediaDevices.addEventListener('devicechange',()=>{listCams()});
-video.addEventListener('loadedmetadata',updCam);
-$('#camsel').addEventListener('change',e=>{if(e.target.value==='__phone')return;SET.cam=e.target.value;saveSet();startCam()});
-$('#bCamStart').addEventListener('click',startCam);
-$('#bCamRe').addEventListener('click',startCam);
-$('#bCamList').addEventListener('click',async()=>{$('#dPhone').close();if(PH.connected)return showTab('cam');if(!stream)await startCam();else{const n=await listCams();toast(`Cameras found: ${n}. Choose one on the Camera tab.`)}showTab('cam')});
+video.addEventListener('loadedmetadata',updCam);video.addEventListener('resize',updCam);
+$('#camsel').addEventListener('change',e=>{if(e.target.value==='__phone')return;SET.cam=e.target.value;saveSet();restartCam()});
+$('#bCamStart').addEventListener('click',restartCam);
+$('#bCamRe').addEventListener('click',restartCam);
+$('#bCamList').addEventListener('click',async()=>{$('#dPhone').close();if(PH.connected)return showTab('cam');if(!stream)await restartCam();else{const n=await listCams();toast(`Cameras found: ${n}. Choose one on the Camera tab.`)}showTab('cam')});
 
 const CAMP={exposureMode:'Exposure mode',exposureTime:'Exposure time',exposureCompensation:'Exposure compensation',iso:'ISO',focusMode:'Focus mode',focusDistance:'Focus distance',
   whiteBalanceMode:'White balance mode',colorTemperature:'Colour temperature, K',brightness:'Brightness',contrast:'Contrast',saturation:'Saturation',sharpness:'Sharpness',zoom:'Zoom'};
@@ -83,5 +116,18 @@ $('#bCamLock').addEventListener('click',()=>{
   for(const m of ['exposureMode','focusMode','whiteBalanceMode'])if(Array.isArray(caps[m])&&caps[m].includes('manual'))o[m]='manual';
   if(!Object.keys(o).length)return toast('This camera has no manual mode');
   applyCam(o);if(PH.connected){toast('Exposure, focus and white balance locked on the phone');return}camChain.then(()=>{buildCamCtl();toast('Exposure, focus and white balance locked')});
+});
+$('#bCamLock').insertAdjacentHTML('afterend','<button id="bCamReset" title="Back to automatic exposure, focus and white balance and the camera’s own picture settings">Reset to defaults</button>');
+$('#bCamReset').addEventListener('click',()=>{
+  if(PH.connected){phoneSend({t:'reset'});toast('Phone camera set back to automatic');return}
+  if(!track||!track.getCapabilities)return toast('No camera with manual controls');
+  const caps=PH.connected?PH.caps:track.getCapabilities(),d=camDefs[camKey()]||{},o=[];
+  for(const m of ['exposureMode','focusMode','whiteBalanceMode'])if(Array.isArray(caps[m])){const a=caps[m].includes('continuous')?'continuous':caps[m].find(x=>x!=='manual'&&x!=='none');if(a)o.push({[m]:a})}
+  const ec=caps.exposureCompensation;if(ec&&ec.min<=0&&ec.max>=0)o.push({exposureCompensation:0});
+  for(const k of ['brightness','contrast','saturation','sharpness'])if(caps[k]&&d[k]!=null)o.push({[k]:d[k]});
+  if(caps.zoom&&caps.zoom.max>caps.zoom.min)o.push({zoom:d.zoom??caps.zoom.min});
+  if(!o.length)return toast('This camera has nothing to reset');
+  o.forEach(applyCam);
+  if(PH.connected){toast('Phone camera set back to automatic');return}camChain.then(()=>{buildCamCtl();toast('Camera set back to automatic')});
 });
 

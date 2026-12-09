@@ -153,7 +153,7 @@ async function framesDims(a=0,b=len()-1){
   return{w,h,mixed};
 }
 /* export names: Project_sc01_0001.png, Project_sc01_v01.mp4 */
-function expBase(){const n=projScenes().indexOf(SC)+1;return `${safeName(PR?PR.name:'Holdframe').replace(/\s+/g,'_')}_sc${String(Math.max(1,n)).padStart(2,'0')}`}
+function expBase(){const n=projScenes().indexOf(SC)+1;return `${safeName(PR?PR.name:'Cranimator').replace(/\s+/g,'_')}_sc${String(Math.max(1,n)).padStart(2,'0')}`}
 const expKey=o=>safeName((o.prefix||'').trim()||expBase())+'|'+(o.type==='png'?'png':'video');
 function nextExpVer(o,peek){SC.expV=SC.expV||{};const k=expKey(o),v=(SC.expV[k]||0)+1;if(!peek){SC.expV[k]=v;saveScene()}return '_v'+String(v).padStart(2,'0')}
 function expPreview(o){const b=safeName((o.prefix||'').trim()||expBase()),vt=o.ver?nextExpVer(o,true):'';

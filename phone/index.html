@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#16171b">
-<title>Holdframe camera</title>
+<title>Cranimator camera</title>
 <style>
 :root{--bg:#16171b;--panel:#202228;--line:#30333b;--text:#e8e8ea;--mute:#9a9ea8;--acc:#ff3b30;--ok:#30d158;--warn:#ff9f0a}
 *{box-sizing:border-box}html,body{height:100%}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 system-ui,sans-serif;display:flex;flex-direction:column}
@@ -22,89 +22,136 @@ button.primary{background:var(--acc);border-color:var(--acc);color:#fff;font-wei
 </head>
 <body>
 <header>
-  <svg viewBox="0 0 32 32"><rect x="1.5" y="1.5" width="29" height="29" rx="7.5" fill="#ff3b30"/><path d="M7 12V7h5M20 7h5v5M25 20v5h-5M12 25H7v-5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/><rect x="11.8" y="10.5" width="3.3" height="11" rx="1" fill="#fff"/><rect x="16.9" y="10.5" width="3.3" height="11" rx="1" fill="#fff"/></svg>
-  <b>Holdframe camera</b><span id="st">not connected</span>
+  <svg viewBox="0 0 32 32"><rect x="1.5" y="1.5" width="29" height="29" rx="7.5" fill="#ff3b30"/><path d="M7 12V7h5M20 7h5v5M25 20v5h-5M12 25H7v-5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/><circle cx="16" cy="16" r="5" fill="#fff"/></svg>
+  <b><i style="font-style:normal;font-weight:400;color:#ff3b30">cr</i>animator <span style="font-weight:400;color:var(--mute)">camera</span></b><span id="st">not connected</span>
 </header>
 <main>
   <video id="v" playsinline muted autoplay hidden></video>
-  <div class="row" id="go"><button class="primary" id="start">Connect to Holdframe</button></div>
+  <div class="row" id="go"><button class="primary" id="start">Connect to Cranimator</button></div>
   <div class="row" id="tools" hidden><button id="cam">Switch camera</button><button id="stop">Disconnect</button></div>
   <span id="count"></span>
-  <p class="hint" id="msg">Scan the QR code shown in Holdframe (Project → Phone as a camera), then tap Connect. Keep the phone on a tripod, sideways, and leave this page open.</p>
+  <p class="hint" id="msg">Scan the QR code shown in Cranimator (Project → Phone as a camera), then tap Connect. Keep the phone on a tripod, sideways, and leave this page open — if Wi-Fi drops, it reconnects by itself.</p>
 </main>
 <div id="flash"></div><div id="rot">Turn the phone sideways (landscape). If the picture does not turn, switch on auto-rotate.</div>
 <script>
 const $=s=>document.querySelector(s);
 const q=new URLSearchParams(location.hash.slice(1)),HOST=q.get('h'),SIG=q.get('s')||'wss://0.peerjs.com/peerjs';
 let sig=null,pc=null,dc=null,stream=null,track=null,ic=null,devs=[],devIdx=0,shots=0,wake=null,photoSize=null;
+let want=false,tries=0,retryT=null,ansT=null,dropT=null,everOk=false,hires=false,noPhoto=false;
 const st=(t,c)=>{$('#st').textContent=t;$('#st').className=c||''};
 const msg=t=>$('#msg').textContent=t;
-if(!HOST){$('#start').disabled=true;msg('Open this page by scanning the QR code in Holdframe.')}
+if(!HOST){$('#start').disabled=true;msg('Open this page by scanning the QR code in Cranimator.')}
 if(!window.isSecureContext)msg('This page must be opened over https, otherwise the browser blocks the camera.');
-class Signal{constructor(url,id,onmsg){this.url=url;this.id=id;this.onmsg=onmsg}
+class Signal{constructor(url,id,onmsg){this.url=url;this.id=id;this.onmsg=onmsg;this.onlost=null;this.closed=false}
   open(){return new Promise((res,rej)=>{const ws=new WebSocket(`${this.url}?key=peerjs&id=${encodeURIComponent(this.id)}&token=${Math.random().toString(36).slice(2)}&version=1.5.4`);this.ws=ws;let ok=false;
-    ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}if(m.type==='OPEN'){ok=true;res()}else if(['ID-TAKEN','ERROR','INVALID-KEY'].includes(m.type))rej(new Error(m.type));else if(m.type==='EXPIRE')this.onmsg({type:'EXPIRE'});else this.onmsg(m)};
-    ws.onerror=()=>{if(!ok)rej(new Error('cannot reach the pairing server'))};ws.onclose=()=>clearInterval(this.hb);
+    ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}if(m.type==='OPEN'){ok=true;res()}else if(['ID-TAKEN','ERROR','INVALID-KEY'].includes(m.type))rej(new Error(m.type));else this.onmsg(m)};
+    ws.onerror=()=>{if(!ok)rej(new Error('cannot reach the pairing server'))};
+    ws.onclose=()=>{clearInterval(this.hb);if(!ok)rej(new Error('pairing server closed'));else if(!this.closed&&this.onlost)this.onlost()};
     this.hb=setInterval(()=>{if(ws.readyState===1)ws.send('{"type":"HEARTBEAT"}')},5000)})}
   send(type,dst,payload){if(this.ws&&this.ws.readyState===1)this.ws.send(JSON.stringify({type,dst,payload}))}
-  close(){clearInterval(this.hb);try{this.ws.close()}catch(e){}}}
+  close(){this.closed=true;clearInterval(this.hb);try{this.ws.close()}catch(e){}}}
 async function getCam(deviceId){
   if(stream)stream.getTracks().forEach(t=>t.stop());
   const base=deviceId?{deviceId:{exact:deviceId}}:{facingMode:{ideal:'environment'}};
   let s=await navigator.mediaDevices.getUserMedia({audio:false,video:{...base,width:{ideal:1920},height:{ideal:1440}}});
   let t=s.getVideoTracks()[0];photoSize=null;
-  if(window.ImageCapture){try{const pc_=await new ImageCapture(t).getPhotoCapabilities();if(pc_.imageWidth&&pc_.imageWidth.max)photoSize={w:pc_.imageWidth.max,h:pc_.imageHeight.max}}catch(e){}}
+  if(window.ImageCapture&&!noPhoto){try{const pc_=await new ImageCapture(t).getPhotoCapabilities();if(pc_.imageWidth&&pc_.imageWidth.max)photoSize={w:pc_.imageWidth.max,h:pc_.imageHeight.max}}catch(e){}}
   if(photoSize){const a=Math.max(photoSize.w,photoSize.h)/Math.min(photoSize.w,photoSize.h),set=t.getSettings(),cur=Math.max(set.width,set.height)/Math.min(set.width,set.height);
     if(Math.abs(cur-a)>.02){const W=1920,H=Math.round(W/a);try{await t.applyConstraints({width:{ideal:W},height:{ideal:H},aspectRatio:{ideal:a}})}catch(e){}}}
-  stream=s;track=t;ic=window.ImageCapture?new ImageCapture(t):null;$('#v').srcObject=s;$('#v').hidden=false;await $('#v').play().catch(()=>{});
+  stream=s;track=t;ic=window.ImageCapture&&!noPhoto?new ImageCapture(t):null;$('#v').srcObject=s;$('#v').hidden=false;await $('#v').play().catch(()=>{});
+  try{track.contentHint='detail'}catch(e){}
+  if(hires)await setHires(true);
   return t}
 const caps=()=>{try{return track.getCapabilities()}catch(e){return{}}};
-const settings=()=>{const s=track.getSettings(),o={};for(const k of ['width','height','frameRate','focusMode','focusDistance','exposureMode','exposureTime','exposureCompensation','iso','whiteBalanceMode','colorTemperature','zoom','torch'])if(s[k]!=null)o[k]=s[k];return o};
+const settings=()=>{const s=track.getSettings(),o={};for(const k of ['width','height','frameRate','focusMode','focusDistance','exposureMode','exposureTime','exposureCompensation','iso','whiteBalanceMode','colorTemperature','zoom','torch','brightness','contrast','saturation','sharpness'])if(s[k]!=null)o[k]=s[k];return o};
+const sendScale=()=>{if(!hires||!track)return 1;const s=track.getSettings();return Math.max(1,Math.max(s.width||0,s.height||0)/1920)};
+async function tuneSender(){const x=pc&&pc.getSenders().find(q=>q.track&&q.track.kind==='video');if(!x)return;
+  try{const pr=x.getParameters();pr.encodings=pr.encodings&&pr.encodings.length?pr.encodings:[{}];pr.encodings[0].maxBitrate=8e6;pr.encodings[0].scaleResolutionDownBy=sendScale();pr.degradationPreference='maintain-resolution';await x.setParameters(pr)}catch(e){}}
+/* fast mode: the camera runs at its full video size, the live picture is sent scaled down, Capture grabs a frame here */
+async function setHires(on){hires=on;if(!track)return;const c=caps();
+  try{if(on&&c.width&&c.height&&c.width.max)await track.applyConstraints({width:{ideal:c.width.max},height:{ideal:c.height.max}});
+    else if(!on){const a=photoSize?Math.max(photoSize.w,photoSize.h)/Math.min(photoSize.w,photoSize.h):4/3;await track.applyConstraints({width:{ideal:1920},height:{ideal:Math.round(1920/a)}})}}catch(e){}
+  await tuneSender();send({t:'settings',settings:settings()})}
+async function grabFrame(){const v=$('#v');for(let k=0;k<20&&!v.videoWidth;k++)await new Promise(r=>setTimeout(r,50));const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);return new Promise(r=>c.toBlob(r,'image/jpeg',.92))}
 function hello(){send({t:'hello',label:(track&&track.label)||'Phone',caps:caps(),settings:settings(),photo:photoSize,photoSrc:ic?'photo':'video',ua:navigator.userAgent})}
 function send(o){if(dc&&dc.readyState==='open')dc.send(typeof o==='string'?o:JSON.stringify(o))}
+async function wakeOn(){if(wake||!navigator.wakeLock)return;try{wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>{wake=null})}catch(e){}}
 async function start(){
-  $('#start').disabled=true;st('starting…');
+  $('#start').disabled=true;st('starting…');want=true;tries=0;
   try{document.documentElement.requestFullscreen&&await document.documentElement.requestFullscreen().catch(()=>{});
     if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock('landscape').catch(()=>{});
-    await getCam();document.body.classList.add('live');
+    if(!track||track.readyState==='ended')await getCam(devs[devIdx]&&devs[devIdx].deviceId);document.body.classList.add('live');
     devs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');devIdx=Math.max(0,devs.findIndex(d=>d.deviceId===track.getSettings().deviceId));
-    try{wake=await navigator.wakeLock.request('screen')}catch(e){}
-    st('pairing…');const myId='hfp-'+Math.random().toString(36).slice(2,10);sig=new Signal(SIG,myId,onSig);await sig.open();
-    pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
-    pc.onicecandidate=e=>{if(e.candidate)sig.send('CANDIDATE',HOST,{candidate:e.candidate,type:'media',connectionId:'hf'})};
-    pc.onconnectionstatechange=()=>{const s=pc.connectionState;if(s==='connected'){st('connected','ok');msg('Connected. Shoot from Holdframe — this phone takes the photos. Keep this page open.');$('#go').hidden=true;$('#tools').hidden=false;setTimeout(()=>sig&&sig.close(),3000)}
-      else if(s==='failed'||s==='disconnected'||s==='closed'){st('disconnected','bad');msg('The connection was lost. Scan the QR code in Holdframe again.');$('#go').hidden=false;$('#start').disabled=false}};
-    try{track.contentHint='detail'}catch(e){}
-    const sender=pc.addTrack(track,stream);try{const p=sender.getParameters();p.encodings=p.encodings&&p.encodings.length?p.encodings:[{}];p.encodings[0].maxBitrate=8e6;p.degradationPreference='maintain-resolution';await sender.setParameters(p)}catch(e){}
-    dc=pc.createDataChannel('hf',{ordered:true});dc.binaryType='arraybuffer';dc.onopen=hello;dc.onmessage=onData;
-    const off=await pc.createOffer();await pc.setLocalDescription(off);sig.send('OFFER',HOST,{sdp:pc.localDescription,type:'media',connectionId:'hf',browser:'holdframe-phone'});
-    st('waiting for Holdframe…');
-    setTimeout(()=>{if(pc&&pc.connectionState!=='connected'&&pc.connectionState!=='connecting'){st('no answer','bad');msg('Holdframe did not answer. Make sure the Phone as a camera window is open there, or show a new code and scan again.');$('#start').disabled=false}},20000);
-  }catch(e){st('error','bad');msg('Could not start: '+(e.name==='NotAllowedError'?'camera access was blocked':e.message));$('#start').disabled=false}
+    await wakeOn();try{sessionStorage.setItem('hf-on','1')}catch(e){}
+    await connect();
+  }catch(e){want=false;st('error','bad');msg('Could not start: '+(e.name==='NotAllowedError'?'camera access was blocked':e.message));$('#go').hidden=false;$('#start').disabled=false}
 }
+async function ensureSig(){
+  if(sig&&sig.ws&&sig.ws.readyState===1)return;if(sig)sig.close();
+  const s=new Signal(SIG,'hfp-'+Math.random().toString(36).slice(2,10),onSig);sig=s;
+  s.onlost=()=>{if(sig===s){sig=null;if(want&&!(pc&&pc.connectionState==='connected'))retry()}};
+  await s.open()}
+function dropPc(){const o=pc;pc=null;if(dc){dc.onmessage=null;dc.onopen=null;dc.onclose=null}dc=null;clearTimeout(ansT);clearTimeout(dropT);if(o)try{o.close()}catch(e){}}
+async function connect(){
+  clearTimeout(retryT);if(!want)return;
+  st(everOk?'reconnecting…':'pairing…',everOk?'bad':'');
+  try{await ensureSig()}catch(e){msg('Cannot reach the pairing server — trying again…');return retry()}
+  if(!track||track.readyState==='ended'){try{await getCam(devs[devIdx]&&devs[devIdx].deviceId)}catch(e){msg('The camera is not available: '+e.message);return retry()}}
+  dropPc();
+  const p=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});pc=p;
+  p.onicecandidate=e=>{if(e.candidate&&pc===p&&sig)sig.send('CANDIDATE',HOST,{candidate:e.candidate,type:'media',connectionId:'hf'})};
+  p.onconnectionstatechange=()=>{if(pc!==p)return;const s=p.connectionState;
+    if(s==='connected'){clearTimeout(ansT);clearTimeout(dropT);tries=0;everOk=true;st('connected','ok');msg('Connected. Shoot from Cranimator — this phone takes the photos. Keep this page open; if the link drops it comes back by itself.');$('#go').hidden=true;$('#tools').hidden=false}
+    else if(s==='disconnected'){clearTimeout(dropT);dropT=setTimeout(()=>{if(pc===p&&p.connectionState!=='connected')lost()},4000)}
+    else if(s==='failed'||s==='closed')lost()};
+  p.addTrack(track,stream);await tuneSender();
+  const d=p.createDataChannel('hf',{ordered:true});dc=d;d.binaryType='arraybuffer';d.onopen=hello;d.onmessage=onData;
+  const off=await p.createOffer();await p.setLocalDescription(off);sig.send('OFFER',HOST,{sdp:p.localDescription,type:'media',connectionId:'hf',browser:'holdframe-phone'});
+  if(!everOk)st('waiting for Cranimator…');
+  ansT=setTimeout(()=>{if(pc===p&&p.connectionState!=='connected'){msg('Cranimator does not answer yet — make sure it is open. Trying again…');retry()}},15000);
+}
+function lost(){if(!want)return;st('reconnecting…','bad');msg('The connection was lost — reconnecting by itself. Keep this page open.');retry()}
+function retry(){clearTimeout(retryT);if(!want)return;tries++;retryT=setTimeout(connect,Math.min(2000*tries,15000))}
+function stopAll(text,keepCam){want=false;clearTimeout(retryT);dropPc();if(sig){sig.close();sig=null}try{sessionStorage.removeItem('hf-on')}catch(e){}
+  if(!keepCam&&stream){stream.getTracks().forEach(t=>t.stop());stream=null;track=null;$('#v').hidden=true;document.body.classList.remove('live')}
+  st('disconnected');msg(text);$('#tools').hidden=true;$('#go').hidden=false;$('#start').disabled=false}
 function onSig(m){const p=m.payload||{};
   if(m.type==='ANSWER'&&pc)pc.setRemoteDescription(p.sdp).catch(e=>msg('Pairing error: '+e.message));
   else if(m.type==='CANDIDATE'&&pc&&p.candidate)pc.addIceCandidate(p.candidate).catch(()=>{});
-  else if(m.type==='EXPIRE'){st('no answer','bad');msg('Holdframe is not waiting for this code any more. Show a new code there and scan again.');$('#start').disabled=false}}
+  else if(m.type==='EXPIRE'){if(want&&!(pc&&pc.connectionState==='connected')){msg('Cranimator is not open or not waiting — trying again…');retry()}}}
 async function onData(e){if(typeof e.data!=='string')return;let m;try{m=JSON.parse(e.data)}catch(x){return}
   if(m.t==='set'){let err=null;try{await track.applyConstraints({advanced:[m.c]})}catch(x){err=x.message||x.name}send({t:'settings',settings:settings(),err})}
-  else if(m.t==='shoot')shoot(m.id);
-  else if(m.t==='bye'){st('disconnected','bad');msg('Holdframe closed the connection.');try{pc.close()}catch(x){}$('#go').hidden=false;$('#start').disabled=false}}
-async function shoot(id){
-  try{let blob;
-    if(ic&&photoSize){blob=await ic.takePhoto({imageWidth:photoSize.w,imageHeight:photoSize.h})}
-    else if(ic){blob=await ic.takePhoto()}
-    else{const v=$('#v'),c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.95))}
+  else if(m.t==='hires')setHires(!!m.on);
+  else if(m.t==='reset'){/* open the camera again: its own automatic settings come back */
+    try{await getCam(track&&track.getSettings().deviceId);const q=pc&&pc.getSenders().find(z=>z.track&&z.track.kind==='video');if(q)await q.replaceTrack(track);await tuneSender()}catch(x){}
+    for(const [k,v] of [['exposureMode','continuous'],['focusMode','continuous'],['whiteBalanceMode','continuous']])try{const c=caps()[k];if(Array.isArray(c)&&c.includes(v))await track.applyConstraints({advanced:[{[k]:v}]})}catch(x){}
+    hello()}
+  else if(m.t==='res'){if(hires)return;let err=null;try{await track.applyConstraints({width:{ideal:m.w},height:{ideal:m.h}})}catch(x){err=x.message||x.name}send({t:'settings',settings:settings(),err})}
+  else if(m.t==='shoot')shoot(m.id,m.src);
+  else if(m.t==='bye')stopAll('Cranimator closed the connection. Tap Connect to use this phone again.')}
+async function shoot(id,src){
+  const t0=performance.now();
+  try{let blob=null;
+    if(src!=='frame'&&ic){
+      try{blob=photoSize?await ic.takePhoto({imageWidth:photoSize.w,imageHeight:photoSize.h}):await ic.takePhoto()}
+      catch(x){/* some phones (iPhone Safari) cannot take full photos from a web page: switch to video frames for good */
+        noPhoto=true;ic=null;photoSize=null;msg('This phone cannot take full photos from the browser ('+(x.message||x.name)+'). Video frames are used instead.');
+        if(!track||track.readyState==='ended'){await getCam(devs[devIdx]&&devs[devIdx].deviceId);const q=pc&&pc.getSenders().find(z=>z.track&&z.track.kind==='video');if(q)await q.replaceTrack(track);await tuneSender()}
+        hello()}}
+    if(!blob)blob=await grabFrame();
+    if(!blob)throw new Error('could not read a frame from the camera');
     $('#flash').style.transition='none';$('#flash').style.opacity=.8;requestAnimationFrame(()=>{$('#flash').style.transition='opacity .25s';$('#flash').style.opacity=0});
-    const buf=await blob.arrayBuffer();send({t:'photo',id,size:buf.byteLength,mime:blob.type||'image/jpeg'});
+    const buf=await blob.arrayBuffer();send({t:'photo',id,size:buf.byteLength,mime:blob.type||'image/jpeg',ms:Math.round(performance.now()-t0)});
     const CH=64*1024;dc.bufferedAmountLowThreshold=1<<20;
     for(let o=0;o<buf.byteLength;o+=CH){if(dc.bufferedAmount>4<<20)await new Promise(r=>dc.addEventListener('bufferedamountlow',r,{once:true}));dc.send(buf.slice(o,o+CH))}
     send({t:'photo-end',id});shots++;$('#count').textContent=`${shots} photo${shots===1?'':'s'} sent · last ${(buf.byteLength/1048576).toFixed(1)} MB`;
   }catch(e){send({t:'photo-error',id,msg:e.message||e.name})}}
 $('#start').onclick=start;
-$('#cam').onclick=async()=>{if(devs.length<2)return;devIdx=(devIdx+1)%devs.length;const t=await getCam(devs[devIdx].deviceId);const s=pc&&pc.getSenders().find(x=>x.track&&x.track.kind==='video');if(s)await s.replaceTrack(t);hello()};
-$('#stop').onclick=()=>{send({t:'bye'});try{pc.close()}catch(e){}if(stream)stream.getTracks().forEach(t=>t.stop());st('disconnected');$('#tools').hidden=true;$('#go').hidden=false;$('#start').disabled=false;document.body.classList.remove('live')};
-document.addEventListener('visibilitychange',async()=>{if(document.visibilityState==='visible'&&wake===null){try{wake=await navigator.wakeLock.request('screen')}catch(e){}}});
+$('#cam').onclick=async()=>{if(devs.length<2)return;devIdx=(devIdx+1)%devs.length;const t=await getCam(devs[devIdx].deviceId);const s=pc&&pc.getSenders().find(x=>x.track&&x.track.kind==='video');if(s)await s.replaceTrack(t);await tuneSender();hello()};
+$('#stop').onclick=()=>{send({t:'bye'});stopAll('Disconnected. Tap Connect to use this phone again.')};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;wakeOn();if(want&&!(pc&&pc.connectionState==='connected'))connect()});
+window.addEventListener('online',()=>{if(want&&!(pc&&pc.connectionState==='connected'))connect()});
+try{if(HOST&&sessionStorage.getItem('hf-on'))start()}catch(e){}
 </script>
 </body>
 </html>
