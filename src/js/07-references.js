@@ -5,7 +5,7 @@ const layers=()=>SC&&Array.isArray(SC.refs)?SC.refs:[];
 const selLayer=()=>layers().find(l=>l.id===SC.refSel)||null;
 function rtOf(l){let r=RT.get(l.id);if(!r){r={cache:new Map(),pend:new Map(),urls:new Map(),vthumbs:[],vid:null,url:null,last:null,tok:0};RT.set(l.id,r)}return r}
 function clearRT(r){if(!r)return;r.tok=-1;for(const u of r.urls.values())URL.revokeObjectURL(u);r.urls.clear();r.vthumbs.forEach(u=>u&&URL.revokeObjectURL(u));r.vthumbs=[];
-  for(const b of r.cache.values())b.close&&b.close();r.cache.clear();if(r.vid){r.vid.pause();r.vid.removeAttribute('src');r.vid.load()}if(r.url)URL.revokeObjectURL(r.url)}
+  for(const b of r.cache.values())b.close&&b.close();r.cache.clear();if(r.vid){r.vid.pause();r.vid.removeAttribute('src');r.vid.load()}r.snap=null;r.snapOk=false;if(r.url)URL.revokeObjectURL(r.url)}
 function clearRefs(){for(const r of RT.values())clearRT(r);RT.clear();lastRef=null}
 async function migrateRefs(sc){
   if(Array.isArray(sc.refs))return;sc.refs=[];
@@ -22,6 +22,9 @@ async function initLayer(l){
   const r=rtOf(l),sid=SC.id;r.tok=++refTok;
   if(l.kind==='video'){const m=await DB.get('blobs',`rv:${sid}:${l.id}`);if(!m||!SC||SC.id!==sid)return;
     const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';r.url=URL.createObjectURL(m.blob);v.src=r.url;r.vid=v;
+    /* keep the last decoded picture: while the video seeks to the next frame it has none to give, and the layer would blink */
+    const snap=()=>{try{const w=v.videoWidth,h=v.videoHeight;if(!w||r.vid!==v)return;const c=r.snap||(r.snap=document.createElement('canvas'));if(c.width!==w||c.height!==h){c.width=w;c.height=h}c.getContext('2d').drawImage(v,0,0);r.snapOk=true}catch(e){}};
+    v.addEventListener('seeked',snap);v.addEventListener('loadeddata',snap);
     v.addEventListener('loadedmetadata',()=>{if(SC&&SC.id===sid){if(l.dur!==v.duration){l.dur=v.duration;saveScene()}renderTL();syncRef();loadLayerThumbs(l)}},{once:true})}
   else loadLayerThumbs(l);
 }
@@ -84,7 +87,7 @@ function drawLayer(l,r,e){
   if(l.kind==='seq'){let i=Math.floor(pos/Math.max(1,l.step));if(l.loop)i=((i%l.count)+l.count)%l.count;else if(l.count===1)i=0;else if(i<0||i>=l.count)return;
     src=getRefBmp(l,i);if(src)rt.last=src;else src=rt.last}
   else{const v=rt.vid;if(!v)return;const dur=v.duration||0;let t=pos/SC.fps;if(l.loop&&dur)t=((t%dur)+dur)%dur;else if(t<0||(dur&&t>dur))return;
-    if(!v.seeking&&Math.abs(v.currentTime-t)>.4/SC.fps)v.currentTime=t;src=v.readyState>=2?v:null}
+    if(!v.seeking&&Math.abs(v.currentTime-t)>.4/SC.fps)v.currentTime=t;src=rt.snapOk?rt.snap:v.readyState>=2?v:null}
   if(!src)return;
   const sw=src.videoWidth||src.width,sh=src.videoHeight||src.height;if(!sw)return;
   const k=Math.min(r.w/sw,r.h/sh)*l.scale/100,w=sw*k,h=sh*k;
