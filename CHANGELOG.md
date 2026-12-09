@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.11.0 — 2026-12-09
+
+New name Cranimator with a new logo (the viewfinder catches the frame) and a different reading of “cr” each time; project files are now .cranim (older .hfproj files still open); double-click a frame for a full-resolution view (fit / 1:1, zoom, pan, ← →); Reset to defaults really resets the camera, the phone too; iPhone works by video frames when it cannot take full photos
+
 ## 0.10.3 — 2026-12-09
 
 Save project as… makes a full copy under a new name (the Save button is gone: frames are kept automatically); phone capture modes: full photo, fast full-size video frame or live picture, with the time of the last shot shown on the Camera tab
