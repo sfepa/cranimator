@@ -16,7 +16,7 @@ async function restartCam(){
     catch(e){if(e.name!=='NotAllowedError'&&k<2){await sleep(800);continue}
       if(SET.cam&&(e.name==='OverconstrainedError'||e.name==='NotFoundError')){SET.cam='';saveSet();return restartCam()}
       toast('Camera unavailable: '+(e.name==='NotAllowedError'?'access blocked in the browser':e.message));updCam();return}}
-  track=stream.getVideoTracks()[0];video.srcObject=stream;{const k=camKey();if(!camDefs[k])try{camDefs[k]=track.getSettings()}catch(e){}}
+  track=stream.getVideoTracks()[0];video.srcObject=stream;try{keepCamDefs(camKey(),track.getSettings())}catch(e){}
   try{await video.play()}catch(e){}
   track.addEventListener('ended',()=>{toast('Camera disconnected');stream=null;updCam()});
   await listCams();buildCamCtl();updCam();
@@ -32,7 +32,9 @@ async function applyRes(){
   try{await track.applyConstraints({width:{ideal:w},height:{ideal:h}});await sleep(400);const s=track.getSettings();if(s.width===w&&s.height===h){updCam();toast(`Camera switched to ${w}×${h}`);return}}catch(e){}
   await restartCam();
 }
-const camDefs={};
+/* a camera's own settings, remembered the first time it is ever opened here, so Reset can go back to them */
+const camDefs=(()=>{try{return JSON.parse(localStorage.getItem('cr.camdefs')||'{}')}catch(e){return{}}})();
+function keepCamDefs(k,st){if(camDefs[k])return;const o={};for(const x of ['brightness','contrast','saturation','sharpness','zoom','exposureCompensation'])if(st[x]!=null)o[x]=st[x];camDefs[k]=o;try{localStorage.setItem('cr.camdefs',JSON.stringify(camDefs))}catch(e){}}
 /* resolution lists: what the camera can give; larger sizes stay selectable but are marked as scaled */
 const RES_STD=[['640x480','640×480'],['1280x720','1280×720 (HD)'],['1920x1080','1920×1080 (Full HD)'],['2560x1440','2560×1440'],['3840x2160','3840×2160 (4K)']];
 function camMax(){let c=null;if(PH.connected)c=PH.caps;else if(track&&track.getCapabilities)try{c=track.getCapabilities()}catch(e){}
@@ -117,7 +119,8 @@ $('#bCamLock').addEventListener('click',()=>{
 });
 $('#bCamLock').insertAdjacentHTML('afterend','<button id="bCamReset" title="Back to automatic exposure, focus and white balance and the camera’s own picture settings">Reset to defaults</button>');
 $('#bCamReset').addEventListener('click',()=>{
-  if(!PH.connected&&(!track||!track.getCapabilities))return toast('No camera with manual controls');
+  if(PH.connected){phoneSend({t:'reset'});toast('Phone camera set back to automatic');return}
+  if(!track||!track.getCapabilities)return toast('No camera with manual controls');
   const caps=PH.connected?PH.caps:track.getCapabilities(),d=camDefs[camKey()]||{},o=[];
   for(const m of ['exposureMode','focusMode','whiteBalanceMode'])if(Array.isArray(caps[m])){const a=caps[m].includes('continuous')?'continuous':caps[m].find(x=>x!=='manual'&&x!=='none');if(a)o.push({[m]:a})}
   const ec=caps.exposureCompensation;if(ec&&ec.min<=0&&ec.max>=0)o.push({exposureCompensation:0});

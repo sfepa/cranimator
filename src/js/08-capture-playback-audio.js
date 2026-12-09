@@ -29,7 +29,7 @@ async function capture(){
     const id=await storeFrame(png,c,w,h);
     if(!SC.w){SC.w=w;SC.h=h;ensureDrawSize()}
     pushUndo();
-    const at=insIdx(),nf={id,hold:SET.expo,note:''};SC.frames.splice(at,0,nf);
+    const at=insIdx(),nf={id,hold:SET.expo,note:'',at:Date.now(),src:photo?(phoneShot()==='frame'||PH.photoSrc==='video'?'phone · video frame':'phone · full photo'):PH.connected?'phone · live picture':'camera'};SC.frames.splice(at,0,nf);
     if(stabReady())try{await stabFrame(nf,c);if(nf.st&&!nf.st.ok)toast('Registration marks not found on this shot — check it',4000)}catch(e){}
     if(SET.insert)S.insAt=at+1;
     S.pos=len();S.sel.clear();S.scrubEx=null;SC.capCount=(SC.capCount||0)+1;
