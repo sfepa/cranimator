@@ -76,7 +76,7 @@ function stChanged(){const s=stab();s.ver=(s.ver||0)+1;tplCache.key='';liveSt=nu
 const liveCan=document.createElement('canvas'),liveCtx=liveCan.getContext('2d',{willReadFrequently:true});
 setInterval(async()=>{
   if(liveBusy||!SC||!stabReady()||!camReady()||!SET.stabLive||S.pos<len()||P.playing||S.markTool)return;liveBusy=true;
-  try{const w=video.videoWidth,h=video.videoHeight;if(liveCan.width!==w||liveCan.height!==h){liveCan.width=w;liveCan.height=h}drawVideoTo(liveCtx,w,h);liveSt=await stCompute(liveCan,w)}catch(e){liveSt=null}finally{liveBusy=false}},200);
+  try{const {w,h}=camDims();if(liveCan.width!==w||liveCan.height!==h){liveCan.width=w;liveCan.height=h}drawVideoTo(liveCtx,w,h);liveSt=await stCompute(liveCan,w)}catch(e){liveSt=null}finally{liveBusy=false}},200);
 /* mark tool: drag boxes around the crosses on a shot frame */
 function setMarkTool(on){
   if(on){if(!len())return toast('Shoot a frame with the marks first');if(drawTool)setTool(drawTool);if(S.pos>=len())goTo(len()-1)}
@@ -107,7 +107,7 @@ function drawMarks(r){
   if(S.markDrag){const g=S.markDrag;vx.save();vx.strokeStyle='#ffd60a';vx.lineWidth=1.5*d;vx.setLineDash([4*d,3*d]);
     vx.strokeRect(r.x+Math.min(g.x0,g.x1)*r.w,r.y+Math.min(g.y0,g.y1)*r.w,Math.abs(g.x1-g.x0)*r.w,Math.abs(g.y1-g.y0)*r.w);vx.restore()}}
 function stHud(){if(!stabReady()||!SET.stabLive||!lastView||lastView.type!=='live')return '';if(!liveSt)return 'marks: …';
-  if(!liveSt.ok)return 'marks: not found';const fw=SC.w||video.videoWidth||1920;return `marks: ${(Math.hypot(liveSt.tx,liveSt.ty)*fw).toFixed(1)} px · ${(liveSt.a*180/Math.PI).toFixed(2)}°`}
+  if(!liveSt.ok)return 'marks: not found';const fw=SC.w||camDims().w||1920;return `marks: ${(Math.hypot(liveSt.tx,liveSt.ty)*fw).toFixed(1)} px · ${(liveSt.a*180/Math.PI).toFixed(2)}°`}
 function stNudge(e){
   if(!stabReady()||S.pos>=len())return false;const f=SC.frames[S.pos],fw=SC.w||1920,k=e.shiftKey?10:1;
   const st=stCur(f)?{...f.st}:{a:0,tx:0,ty:0,v:SC.stab.ver};
