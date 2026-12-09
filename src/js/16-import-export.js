@@ -63,8 +63,8 @@ async function exportProject(){
       meta.scenes.push(m)}
     await addBlob(z,'project.json',new Blob([JSON.stringify(meta)],{type:'application/json'}));
     const blob=z.blob(),fname=`${safeName(PR.name)}.hfproj`;
-    if(PR.dir&&await dirPerm(PR.dir)){setBusy('Writing to the project folder…',.99);const fh=await PR.dir.getFileHandle(fname,{create:true}),w=await fh.createWritable();await w.write(blob);await w.close();toast(`Project saved to “${PR.dir.name}/${fname}”`,5000)}
-    else{download(blob,fname);toast('Project saved as '+fname)}
+    if(PR.dir&&await dirPerm(PR.dir)){setBusy('Writing to the project folder…',.99);const fh=await PR.dir.getFileHandle(fname,{create:true}),w=await fh.createWritable();await w.write(blob);await w.close();markSaved();toast(`Project saved to “${PR.dir.name}/${fname}”`,5000)}
+    else{download(blob,fname);markSaved();toast('Project saved as '+fname)}
   }catch(e){toast('Could not save the project: '+e.message)}finally{hideBusy()}
 }
 async function importSceneExtras(zr,m,pre,sid){
@@ -98,7 +98,7 @@ async function importZip(file){
     for(let i=0;i<items.length;i++){const m=items[i];setBusy(`Loading scene ${i+1} of ${items.length}`,i/items.length);
       const s={...newSceneObj('Scene'),...m.scene,id:uid(),projectId:p.id,created:now+i};if(!Array.isArray(s.refs))s.ref={...REFDEF,...(s.ref||{})};s.frames=s.frames.filter(f=>ok.has(f.id));
       await importSceneExtras(zr,m,legacy?'':`scenes/${m.scene.id}/`,s.id);scenes.push(s);await DB.put('scenes',s)}
-    projects.push(p);await DB.put('projects',p);hideBusy();await openProject(p);toast(`Project “${p.name}” opened: ${items.length} scene${items.length===1?'':'s'}`);
+    projects.push(p);await DB.put('projects',p);hideBusy();await openProject(p);markSaved();toast(`Project “${p.name}” opened: ${items.length} scene${items.length===1?'':'s'}`);
   }catch(e){hideBusy();toast('Could not open: '+e.message,5000)}
 }
 $('#fProj').accept='.hfproj,.zip';$('#fImg').accept='image/*,.zip,.hfproj';

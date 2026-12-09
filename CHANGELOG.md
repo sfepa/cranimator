@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.2 — 2026-12-09
+
+Save button next to Project that turns amber after 10 min and red after 30 min of unsaved changes; resolution lists show what the connected camera can give and mark larger sizes as scaled; messages appear at the top, clear of the buttons; the phone page address is built in (holdframe-camera.netlify.app); equal start buttons
+
 ## 0.10.1 — 2026-12-09
 
 Phone camera reconnects by itself after a dropped Wi-Fi link or a reload, with the same QR code every time; changing the resolution no longer drops the camera; Reset to defaults for the camera settings

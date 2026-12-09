@@ -2,3 +2,10 @@
 .phgrid{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap;margin:8px 0}#phQR{min-width:220px;min-height:220px;display:grid;place-items:center;background:#fff;border-radius:8px}#phQR .hint{color:#555;padding:10px}
 .phside{flex:1;min-width:220px;display:flex;flex-direction:column;gap:8px}.phlink{word-break:break-all;font-size:11px}.phsteps{margin:0;padding-left:18px}
 .hint.ok{color:#30d158}.hint.bad{color:#ff6b5e}#dPhone details summary{cursor:pointer;color:var(--mute);margin:10px 0 6px}
+/* ---------- start buttons, toasts, Save button ---------- */
+#nocam #bCamStart,#nocam #bPhoneN{min-width:230px;font-size:15px;padding:10px 18px;font-weight:700;justify-self:center}
+#toast{top:58px;bottom:auto}
+.top .savebtn.dirty .t::after{content:" •"}
+.top .savebtn.warn{background:#5a4210;border-color:var(--acc);color:#ffd28a}
+.top .savebtn.alert{background:#6a1f22;border-color:var(--rec);color:#ffd0d2;animation:savepulse 2s ease-in-out infinite}
+@keyframes savepulse{50%{box-shadow:0 0 0 3px rgba(229,72,77,.35)}}
