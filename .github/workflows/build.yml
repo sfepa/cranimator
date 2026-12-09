@@ -1,4 +1,4 @@
-name: Build Holdframe
+name: Build Cranimator
 
 on:
   push:
@@ -33,7 +33,7 @@ jobs:
         if: steps.src.outputs.ok == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: Holdframe-${{ steps.build.outputs.version }}
+          name: Cranimator-${{ steps.build.outputs.version }}
           path: ${{ steps.build.outputs.file }}
 
       - name: Publish release
