@@ -1,11 +1,14 @@
 /* ---------- drawing the view ---------- */
 function contain(ctx,src,r,st){const sw=src.videoWidth||src.width,sh=src.videoHeight||src.height;if(!sw)return;const k=Math.min(r.w/sw,r.h/sh);const w=sw*k,h=sh*k,x=r.x+(r.w-w)/2,y=r.y+(r.h-h)/2;
   if(st){ctx.save();ctx.beginPath();ctx.rect(r.x,r.y,r.w,r.h);ctx.clip();stApply(ctx,x,y,w,st);ctx.drawImage(src,x,y,w,h);ctx.restore()}else ctx.drawImage(src,x,y,w,h)}
-function camXform(ctx){const fx=(SET.mirror?-1:1)*(SET.rot?-1:1),fy=(SET.flipV?-1:1)*(SET.rot?-1:1);ctx.scale(fx,fy)}
-function drawVideoTo(ctx,w,h,src=video){ctx.save();ctx.translate(w/2,h/2);camXform(ctx);ctx.drawImage(src,-w/2,-h/2,w,h);ctx.restore()}
-function drawLive(r){const w=video.videoWidth,h=video.videoHeight;const k=Math.min(r.w/w,r.h/h);const dw=w*k,dh=h*k;vx.save();
-  if(SET.stabOn&&SET.stabLive&&liveSt&&liveSt.ok&&!S.markTool&&stabReady()){vx.beginPath();vx.rect(r.x,r.y,r.w,r.h);vx.clip();stApply(vx,r.x+r.w/2-dw/2,r.y+r.h/2-dh/2,dw,liveSt)}vx.translate(r.x+r.w/2,r.y+r.h/2);camXform(vx);vx.drawImage(video,-dw/2,-dh/2,dw,dh);vx.restore()}
-function aspect(){if(SC&&SC.w)return SC.w/SC.h;if(video.videoWidth)return video.videoWidth/video.videoHeight;return 16/9}
+/* camera orientation: turned 0 / 90 / 180 / 270° clockwise, then mirrored / flipped as seen on screen */
+const turnQ=()=>((Math.round((+SET.turn||0)/90)%4)+4)%4;
+function camDims(src=video){const w=src.videoWidth||src.width||0,h=src.videoHeight||src.height||0;return turnQ()%2?{w:h,h:w}:{w,h}}
+function camXform(ctx){ctx.scale(SET.mirror?-1:1,SET.flipV?-1:1);ctx.rotate(turnQ()*Math.PI/2)}
+function drawVideoTo(ctx,w,h,src=video){ctx.save();ctx.translate(w/2,h/2);camXform(ctx);const q=turnQ()%2,a=q?h:w,b=q?w:h;ctx.drawImage(src,-a/2,-b/2,a,b);ctx.restore()}
+function drawLive(r){const {w,h}=camDims();const k=Math.min(r.w/w,r.h/h);const dw=w*k,dh=h*k;vx.save();
+  if(SET.stabOn&&SET.stabLive&&liveSt&&liveSt.ok&&!S.markTool&&stabReady()){vx.beginPath();vx.rect(r.x,r.y,r.w,r.h);vx.clip();stApply(vx,r.x+r.w/2-dw/2,r.y+r.h/2-dh/2,dw,liveSt)}vx.translate(r.x+r.w/2,r.y+r.h/2);camXform(vx);{const q=turnQ()%2,a=q?dh:dw,b=q?dw:dh;vx.drawImage(video,-a/2,-b/2,a,b)}vx.restore()}
+function aspect(){if(SC&&SC.w)return SC.w/SC.h;{const d=camDims();if(d.w)return d.w/d.h}return 16/9}
 function fitRect(W,H){const a=aspect();let w=W,h=W/a;if(h>H){h=H;w=H*a}return{x:Math.round((W-w)/2),y:Math.round((H-h)/2),w:Math.round(w),h:Math.round(h)}}
 function drawIdx(i,r,alpha,comp){const f=SC.frames[i];if(!f)return;const b=getBmp(f.id);if(!b)return;vx.globalAlpha=alpha;if(comp)vx.globalCompositeOperation=comp;contain(vx,b,r,frameSt(f));vx.globalAlpha=1;vx.globalCompositeOperation='source-over'}
 function drawOnion(r){
@@ -56,7 +59,7 @@ function placeDraw(r,d){
 }
 let viewRect={x:0,y:0,w:1,h:1};
 Object.assign(S,{vz:1,px:0,py:0,zmode:'fit',customZ:null});
-function srcW(){return SC&&SC.w?SC.w:(video.videoWidth||0)}
+function srcW(){return SC&&SC.w?SC.w:camDims().w}
 let fitR={x:0,y:0,w:1,h:1},stageWH=[1,1];
 function setZoomMode(m){
   if(m==='custom'&&!S.customZ)m='actual';S.zmode=m;

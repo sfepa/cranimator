@@ -1,6 +1,7 @@
 /* ---------- version (update for every release) ---------- */
-const VERSION='0.11.0';
+const VERSION='0.12.0';
 const BUILDS=[
+  ['0.12.0','2026-12-09','Rotate the camera picture by 90° either way (or 180°) on the Camera tab, for upright shots; frames are saved turned; the phone page moves to cranimator-camera.netlify.app; desktop app for Windows (portable or installer) and Linux (AppImage or .deb) with its own storage and a portable mode'],
   ['0.11.0','2026-12-09','New name Cranimator with a new logo (the viewfinder catches the frame) and a different reading of “cr” each time; project files are now .cranim (older .hfproj files still open); double-click a frame for a full-resolution view; Reset to defaults really resets the camera; iPhone works by video frames when it cannot take full photos'],
   ['0.10.3','2026-12-09','Save project as… makes a full copy under a new name (the Save button is gone: frames are kept automatically); phone capture modes: full photo, fast full-size video frame or live picture, with the time of the last shot shown on the Camera tab'],
   ['0.10.2','2026-12-09','Save button next to Project that turns amber after 10 min and red after 30 min of unsaved changes; resolution lists show what the connected camera can give and mark larger sizes as scaled; messages appear at the top, clear of the buttons; the phone page address is built in (holdframe-camera.netlify.app); equal start buttons'],

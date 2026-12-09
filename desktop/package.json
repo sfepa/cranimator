@@ -1,0 +1,81 @@
+{
+  "name": "cranimator",
+  "productName": "Cranimator",
+  "version": "0.0.0",
+  "description": "Stop-motion capture studio",
+  "homepage": "https://github.com/sfepa/cranimator",
+  "author": {
+    "name": "Cranimator",
+    "email": "cranimator@users.noreply.github.com"
+  },
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --publish never"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "app.cranimator.desktop",
+    "productName": "Cranimator",
+    "files": [
+      "main.js",
+      "preload.js",
+      "app/**"
+    ],
+    "directories": {
+      "output": "out",
+      "buildResources": "build"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png"
+    },
+    "portable": {
+      "artifactName": "Cranimator-${version}-windows-portable.exe"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "Cranimator-${version}-windows-setup.exe"
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "deb",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "category": "Graphics",
+      "icon": "build/icon.png",
+      "synopsis": "Stop-motion capture studio",
+      "artifactName": "Cranimator-${version}-linux-${arch}.${ext}"
+    },
+    "publish": null
+  }
+}

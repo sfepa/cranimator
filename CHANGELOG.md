@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.12.0 — 2026-12-09
+
+Rotate the camera picture by 90° either way (or 180°) on the Camera tab, for upright shots; frames are saved turned; the phone page moves to cranimator-camera.netlify.app; desktop app for Windows (portable or installer) and Linux (AppImage or .deb) with its own storage and a portable mode
+
 ## 0.11.0 — 2026-12-09
 
 New name Cranimator with a new logo (the viewfinder catches the frame) and a different reading of “cr” each time; project files are now .cranim (older .hfproj files still open); double-click a frame for a full-resolution view (fit / 1:1, zoom, pan, ← →); Reset to defaults really resets the camera, the phone too; iPhone works by video frames when it cannot take full photos
