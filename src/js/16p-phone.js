@@ -83,11 +83,11 @@ function phoneChannel(dc){
     if(m.t==='hello'){PH.label=m.label||'Phone';PH.caps=m.caps||{};PH.settings=m.settings||{};PH.photo=m.photo||null;PH.photoSrc=m.photoSrc||'photo';
       {const k=camKey();if(!camDefs[k])camDefs[k]={...PH.settings}}
       updCam();buildCamCtl();phoneStatus(`Connected: ${PH.label}`,'ok');
-      const [w,h]=SET.res.split('x').map(Number);if(m.photoSrc==='video'||SET.phonePhoto===false)phoneSend({t:'res',w,h})}
+      const [w,h]=SET.res.split('x').map(Number);if(phoneShot()==='frame')phoneSend({t:'hires',on:true});else if(m.photoSrc==='video'||SET.phonePhoto===false)phoneSend({t:'res',w,h})}
     else if(m.t==='settings'){PH.settings=m.settings||PH.settings;if(m.err)toast('Phone rejected the setting: '+m.err);syncPhoneCtl();updCam()}
-    else if(m.t==='photo'){PH.rx={id:m.id,size:m.size,mime:m.mime,parts:[],got:0}}
+    else if(m.t==='photo'){PH.rx={id:m.id,size:m.size,mime:m.mime,parts:[],got:0,ms:m.ms||0}}
     else if(m.t==='photo-end'){const rx=PH.rx;PH.rx=null;const w=PH.waiters.get(m.id);if(!w)return;PH.waiters.delete(m.id);
-      if(!rx||rx.id!==m.id||rx.got!==rx.size)w.rej(new Error('photo arrived incomplete'));else w.res(new Blob(rx.parts,{type:rx.mime||'image/jpeg'}))}
+      if(!rx||rx.id!==m.id||rx.got!==rx.size)w.rej(new Error('photo arrived incomplete'));else{PH.last={total:performance.now()-w.t0,phone:rx.ms,size:rx.size};w.res(new Blob(rx.parts,{type:rx.mime||'image/jpeg'}));setTimeout(updCam,50)}}
     else if(m.t==='photo-error'){const w=PH.waiters.get(m.id);if(w){PH.waiters.delete(m.id);w.rej(new Error(m.msg||'the phone could not take the photo'))}}
   };
   dc.onclose=()=>{if(PH.dc===dc)phoneLost('closed')};
@@ -96,7 +96,7 @@ function phoneSend(o){if(PH.dc&&PH.dc.readyState==='open')PH.dc.send(JSON.string
 function phoneShoot(){return new Promise((res,rej)=>{
   if(!PH.dc||PH.dc.readyState!=='open')return rej(new Error('phone not connected'));
   const id=Math.random().toString(36).slice(2);const t=setTimeout(()=>{if(PH.waiters.delete(id))rej(new Error('the phone did not answer in time'))},20000);
-  PH.waiters.set(id,{res:b=>{clearTimeout(t);res(b)},rej:e=>{clearTimeout(t);rej(e)}});phoneSend({t:'shoot',id})})}
+  PH.waiters.set(id,{t0:performance.now(),res:b=>{clearTimeout(t);res(b)},rej:e=>{clearTimeout(t);rej(e)}});phoneSend({t:'shoot',id,src:phoneShot()})})}
 function syncPhoneCtl(){const box=$('#camctl');if(!box||!PH.connected)return;
   box.querySelectorAll('[data-k]').forEach(el=>{const v=PH.settings[el.dataset.k];if(v==null||document.activeElement===el)return;el.value=v;const o=el.parentElement.querySelector('output');if(o)o.textContent=fmtNum(v)})}
 /* dialog */
@@ -106,8 +106,10 @@ $('#phNew').addEventListener('click',()=>{if(PH.connected){phoneSend({t:'bye'});
 $('#phOff').addEventListener('click',()=>{if(PH.connected||PH.pc){phoneSend({t:'bye'});phoneLost('user')}PH.lost=false;phoneWait()});
 $('#phCopy').addEventListener('click',async()=>{const l=phoneLink();if(!l)return;try{await navigator.clipboard.writeText(l);toast('Link copied')}catch(e){toast(l,8000)}});
 $('#phUrl').placeholder=PHONE_DEFAULT+' (default)';
-function openPhone(){$('#phUrl').value=SET.phoneUrl||'';$('#phSig').value=SET.sigUrl||'';$('#phPhoto').checked=SET.phonePhoto!==false;$('#dPhone').showModal();phoneWait()}
-$('#phPhoto').addEventListener('change',e=>{SET.phonePhoto=e.target.checked;saveSet();if(PH.connected&&!e.target.checked)applyRes()});
+const phoneShot=()=>SET.phonePhoto===false?'live':SET.phoneFrame?'frame':'photo';
+function openPhone(){$('#phUrl').value=SET.phoneUrl||'';$('#phSig').value=SET.sigUrl||'';$('#phShot').value=phoneShot();$('#dPhone').showModal();phoneWait()}
+$('#phShot').addEventListener('change',e=>{const v=e.target.value;SET.phonePhoto=v!=='live';SET.phoneFrame=v==='frame';saveSet();
+  if(PH.connected){phoneSend({t:'hires',on:v==='frame'});if(v==='live')applyRes()}updCam()});
 $('#bCamRe').insertAdjacentHTML('afterend','<button id="bPhoneC" title="Use a phone as the camera">Phone…</button>');
 $('#bCamStart').insertAdjacentHTML('afterend','<button id="bPhoneN">Use a phone…</button>');
 $('#bPhoneC').addEventListener('click',openPhone);$('#bPhoneN').addEventListener('click',openPhone);
