@@ -46,6 +46,7 @@ function onSet(k){
   else if(k==='penColor'||k==='penSize'){if(vecOn()&&CVsel>=0&&curves()[CVsel]){const c=curves()[CVsel];curvePush();c.color=SET.penColor;c.size=SET.penSize;drawCurves();saveScene()}else if(!drawTool)setTool('pen')}
   else if(k==='proof'){if(SET.proof!=='off'){SET.proofLast=SET.proof;saveSet()}}
   else if(k==='th'){if(SC)renderTL()}
+  else if(k==='turn'){liveSt=null;tplCache.key='';if(SC&&SC.w&&len()){const d=camDims();if(d.w&&(d.w>d.h)!==(SC.w>SC.h))toast('This scene was shot the other way round. New shots will not match its frames — start a new scene for upright shots.',7000)}}
 }
 $$('[data-set]').forEach(el=>{
   const k=el.dataset.set;
