@@ -18,7 +18,7 @@ async function importImages(files){
 }
 $('#fImg').addEventListener('change',e=>{const fs=[...e.target.files];e.target.value='';handleFiles(fs)});
 async function handleFiles(fs){
-  const zip=fs.find(f=>/\.(zip|hfproj)$/i.test(f.name)),aud=fs.find(f=>f.type.startsWith('audio/')),vid=fs.find(f=>f.type.startsWith('video/'));
+  const zip=fs.find(f=>/\.(zip|cranim|hfproj)$/i.test(f.name)),aud=fs.find(f=>f.type.startsWith('audio/')),vid=fs.find(f=>f.type.startsWith('video/'));
   if(zip)return importZip(zip);if(aud)return setAudio(aud);if(vid)return setRefVideo(vid);return importImages(fs);
 }
 async function doPNG(o){
@@ -49,7 +49,7 @@ async function doPNG(o){
 
 async function addBlob(z,name,blob){z.add(name,blob,crc32(new Uint8Array(await blob.arrayBuffer())))}
 async function exportProject(){
-  if(!PR)return;await flushSave();const z=new ZipW(),list=projScenes(),meta={app:'Holdframe',version:3,appVersion:VERSION,project:{name:PR.name,res:PR.res,fps:PR.fps},scenes:[]};
+  if(!PR)return;await flushSave();const z=new ZipW(),list=projScenes(),meta={app:'Cranimator',version:3,appVersion:VERSION,project:{name:PR.name,res:PR.res,fps:PR.fps},scenes:[]};
   const ids=[...new Set(list.flatMap(s=>s.frames.map(f=>f.id)))];
   try{
     for(let k=0;k<ids.length;k++){setBusy(`Packing frames ${k+1} of ${ids.length}`,k/ids.length);const r=await DB.get('blobs',ids[k]);if(r)await addBlob(z,`frames/${ids[k]}.png`,r.png)}
@@ -62,7 +62,7 @@ async function exportProject(){
         else for(let i=0;i<(l.count||0);i++){setBusy(`Packing reference ${i+1} of ${l.count}`,i/l.count);const r=await DB.get('blobs',`rs:${s.id}:${l.id}:${i}`);if(r)await addBlob(z,`${pre}refs/${l.id}/${String(i).padStart(5,'0')}.jpg`,r.prev)}}
       meta.scenes.push(m)}
     await addBlob(z,'project.json',new Blob([JSON.stringify(meta)],{type:'application/json'}));
-    const blob=z.blob(),fname=`${safeName(PR.name)}.hfproj`;
+    const blob=z.blob(),fname=`${safeName(PR.name)}.cranim`;
     if(PR.dir&&await dirPerm(PR.dir)){setBusy('Writing to the project folder…',.99);const fh=await PR.dir.getFileHandle(fname,{create:true}),w=await fh.createWritable();await w.write(blob);await w.close();toast(`Project saved to “${PR.dir.name}/${fname}”`,5000)}
     else{download(blob,fname);toast('Project saved as '+fname)}
   }catch(e){toast('Could not save the project: '+e.message)}finally{hideBusy()}
@@ -85,8 +85,8 @@ async function importSceneExtras(zr,m,pre,sid){
 async function importZip(file){
   try{
     setBusy('Reading archive…',0);const zr=await readZip(file),pj=await zr.get('project.json');
-    if(!pj){hideBusy();if(!SC)return toast('This is not a Holdframe project file');const files=await zipImages(file);if(!files.length)return toast('No images in the archive');return importImages(files)}
-    const meta=JSON.parse(await pj.text());if(meta.app!=='Holdframe'&&meta.app!=='StopFrame')throw new Error('this is not a Holdframe project');
+    if(!pj){hideBusy();if(!SC)return toast('This is not a Cranimator project file');const files=await zipImages(file);if(!files.length)return toast('No images in the archive');return importImages(files)}
+    const meta=JSON.parse(await pj.text());if(!['Cranimator','Holdframe','StopFrame'].includes(meta.app))throw new Error('this is not a Cranimator project');
     const legacy=!meta.scenes,items=legacy?[meta]:meta.scenes,pi=legacy?{name:meta.scene.name,res:SET.res,fps:meta.scene.fps}:meta.project;
     const p=newProjObj(uniqName(pi.name||'Imported project'),pi.res||SET.res,pi.fps||12,null);
     const ids=[...new Set(items.flatMap(m=>m.scene.frames.map(f=>f.id)))],ok=new Set();
@@ -101,8 +101,8 @@ async function importZip(file){
     projects.push(p);await DB.put('projects',p);hideBusy();await openProject(p);toast(`Project “${p.name}” opened: ${items.length} scene${items.length===1?'':'s'}`);
   }catch(e){hideBusy();toast('Could not open: '+e.message,5000)}
 }
-$('#fProj').accept='.hfproj,.zip';$('#fImg').accept='image/*,.zip,.hfproj';
+$('#fProj').accept='.cranim,.hfproj,.zip';$('#fImg').accept='image/*,.zip,.cranim,.hfproj';
 $('#fProj').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)importZip(f)});
 window.addEventListener('dragover',e=>{if(!dragFrom&&!dragLive&&e.dataTransfer.types.includes('Files'))e.preventDefault()});
-window.addEventListener('drop',e=>{if(dragFrom||dragLive||!e.dataTransfer.files.length)return;if(!$('#splash').hidden){e.preventDefault();const z=[...e.dataTransfer.files].find(f=>/\.(zip|hfproj)$/i.test(f.name));if(z)importZip(z);return}e.preventDefault();handleFiles([...e.dataTransfer.files])});
+window.addEventListener('drop',e=>{if(dragFrom||dragLive||!e.dataTransfer.files.length)return;if(!$('#splash').hidden){e.preventDefault();const z=[...e.dataTransfer.files].find(f=>/\.(zip|cranim|hfproj)$/i.test(f.name));if(z)importZip(z);return}e.preventDefault();handleFiles([...e.dataTransfer.files])});
 

@@ -81,7 +81,7 @@ function phoneChannel(dc){
     if(typeof e.data!=='string'){if(PH.rx){PH.rx.parts.push(e.data);PH.rx.got+=e.data.byteLength}return}
     let m;try{m=JSON.parse(e.data)}catch(x){return}
     if(m.t==='hello'){PH.label=m.label||'Phone';PH.caps=m.caps||{};PH.settings=m.settings||{};PH.photo=m.photo||null;PH.photoSrc=m.photoSrc||'photo';
-      {const k=camKey();if(!camDefs[k])camDefs[k]={...PH.settings}}
+      keepCamDefs(camKey(),PH.settings||{});
       updCam();buildCamCtl();phoneStatus(`Connected: ${PH.label}`,'ok');
       const [w,h]=SET.res.split('x').map(Number);if(phoneShot()==='frame')phoneSend({t:'hires',on:true});else if(m.photoSrc==='video'||SET.phonePhoto===false)phoneSend({t:'res',w,h})}
     else if(m.t==='settings'){PH.settings=m.settings||PH.settings;if(m.err)toast('Phone rejected the setting: '+m.err);syncPhoneCtl();updCam()}
