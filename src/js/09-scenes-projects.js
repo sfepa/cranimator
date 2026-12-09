@@ -52,7 +52,7 @@ let projects=[],PR=null,projSaveT=null,npDir=null;
 const projScenes=()=>scenes.filter(s=>PR&&s.projectId===PR.id).sort((a,b)=>a.created-b.created);
 function saveProj(){if(!PR)return;clearTimeout(projSaveT);const p=PR;projSaveT=setTimeout(()=>{projSaveT=null;DB.put('projects',p).catch(e=>toast('Could not save project settings: '+e.message))},300)}
 const newProjObj=(name,res,fps,dir)=>({id:uid(),name,res,fps,dir:dir||null,created:Date.now(),opened:Date.now(),lastScene:null});
-function updProjUI(){const el=$('#projName');el.textContent=PR?PR.name:'';el.title=PR?`${PR.name} · ${PR.res.replace('x','×')} · ${PR.fps} fps${PR.dir?' · folder: '+PR.dir.name:''}`:'';document.title=PR?`${PR.name} — Holdframe`:'Holdframe';updDir()}
+function updProjUI(){const el=$('#projName');el.textContent=PR?PR.name:'';el.title=PR?`${PR.name} · ${PR.res.replace('x','×')} · ${PR.fps} fps${PR.dir?' · folder: '+PR.dir.name:''}`:'';document.title=PR?`${PR.name} — Cranimator`:'Cranimator';updDir()}
 async function openProject(p){
   if(SC)await flushSave();stopPlay();
   PR=p;p.opened=Date.now();await DB.put('projects',p);

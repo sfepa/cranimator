@@ -22,7 +22,7 @@
 <p class="hint">Any phone with a browser — Android (Chrome) or iPhone (Safari), no app to install. Keep the phone and this computer on the same Wi-Fi. The live picture comes over the network; on Capture the phone takes a full photo and sends it here.</p>
 <div class="phgrid"><div id="phQR"></div><div class="phside">
   <p id="phStat" class="hint"></p>
-  <ol class="hint phsteps"><li>Scan the code with the phone camera and open the link.</li><li>Tap <b>Connect to Holdframe</b> and allow the camera.</li><li>Put the phone on a tripod, sideways.</li></ol>
+  <ol class="hint phsteps"><li>Scan the code with the phone camera and open the link.</li><li>Tap <b>Connect to Cranimator</b> and allow the camera.</li><li>Put the phone on a tripod, sideways.</li></ol>
   <a id="phLink" target="_blank" rel="noopener" class="hint phlink"></a>
   <div class="row"><button type="button" id="phCopy">Copy link</button><button type="button" id="phNew">New code</button><button type="button" id="phOff">Disconnect</button></div>
   <p class="hint">The code stays the same: if Wi-Fi drops or a page is reloaded, the phone comes back by itself while its page is open. New code makes old links stop working.</p>
@@ -47,15 +47,15 @@
 <dialog id="dHelpDoc" class="pd"><form method="dialog"><h3>Help</h3><p class="hint">The user guide will be added here.</p><menu><button value="ok">Close</button></menu></form></dialog>
 
 <div id="mkPop" hidden><div class="sw"></div><textarea placeholder="Comment (also shown in the X-Sheet)" maxlength="200"></textarea><div class="row"><button class="del">Remove mark</button><button class="ok">Done</button></div></div>
-<dialog id="dAbout" class="pd"><form method="dialog"><h3>About Holdframe</h3>
-<p><span class="logo"><svg aria-hidden="true"><use href="#i-logo"/></svg><span class="lgt"><span class="wm">Hold<i>frame</i></span><small id="abVer"></small></span></span></p>
+<dialog id="dAbout" class="pd"><form method="dialog"><h3>About Cranimator</h3>
+<p><span class="logo"><svg aria-hidden="true"><use href="#i-logo"/></svg><span class="lgt"><span class="wm"><i>cr</i>animator</span><small id="abVer"></small><small class="crtag"></small></span></span></p>
 <p class="hint">Stop-motion capture studio.</p>
 <menu><button type="button" id="abHist">Version history…</button><button value="ok">Close</button></menu></form></dialog>
 <dialog id="dHist" class="pd"><form method="dialog"><h3>Version history</h3><div class="histw"><table id="abBuilds"></table></div>
 <menu><button value="ok">Close</button></menu></form></dialog>
 
 <div id="splash" hidden><div class="spc">
- <div class="sph"><span class="logo"><svg aria-hidden="true"><use href="#i-logo"/></svg><span class="lgt"><span class="wm">Hold<i>frame</i></span><small id="spVer"></small></span></span><span class="sp"></span><button id="spClose" title="Close (Esc)">✕</button></div>
+ <div class="sph"><span class="logo"><svg aria-hidden="true"><use href="#i-logo"/></svg><span class="lgt"><span class="wm"><i>cr</i>animator</span><small id="spVer"></small><small class="crtag"></small></span></span><span class="sp"></span><button id="spClose" title="Close (Esc)">✕</button></div>
  <div class="spb">
   <section><h3>New project</h3>
    <label class="fld"><span>Name</span><input type="text" id="npName"></label>
@@ -67,7 +67,7 @@
    <div class="row" style="margin-top:14px"><button id="npCreate" class="primary">Create project</button></div>
   </section>
   <section class="sprec"><h3>Recent projects</h3><div id="recent"></div><div class="row"><button id="spOpen">Open project file…</button></div>
-   <p class="hint">A project file is the .hfproj made by Save project (older .holdframe.zip and .stopframe.zip files open too).</p></section>
+   <p class="hint">A project file is the .cranim made by Save project (older .hfproj, .holdframe.zip and .stopframe.zip files open too).</p></section>
  </div></div></div>
 
 <dialog id="dlg"><form method="dialog"><h3 id="dlgT"></h3><div id="dlgB"></div><menu><button value="ok" id="dlgOk">OK</button><button value="cancel">Cancel</button></menu></form></dialog>
@@ -113,6 +113,7 @@
 <tr><td>Ctrl+wheel / Ctrl+drag</td><td>Zoom / pan the view</td></tr>
 <tr><td>Ctrl+0 / Ctrl+1</td><td>Fit / 1:1 actual pixels</td></tr>
 <tr><td>Z (hold)</td><td>3× magnifier at the cursor</td></tr>
+<tr><td>Double-click a frame</td><td>Full-resolution view</td></tr>
 <tr><td>F</td><td>Full screen</td></tr>
 <tr><td>Ctrl+S</td><td>Save project</td></tr>
 <tr><td>Wheel / Ctrl+wheel</td><td>Scroll / zoom the timeline</td></tr>
