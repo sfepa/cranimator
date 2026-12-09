@@ -1,10 +1,10 @@
-/* ---------- Save project as…: a full copy under a new name (in Recent projects and as a .hfproj file) ---------- */
+/* ---------- Save project as…: a full copy under a new name (in Recent projects and as a .cranim file) ---------- */
 {const b=$('[data-pm=save]');if(b){b.textContent='Save project as…';b.title='Make a copy of the project under a new name and save it as a file'}}
 $('#projMenu').addEventListener('click',e=>{if(e.target.closest('[data-pm=save]')){e.stopImmediatePropagation();closeMenus();saveProjectAs()}},true);
 async function saveProjectAs(){
   if(!PR)return;
   const o=await ask('Save project as',[{name:'name',label:'Name of the copy',value:uniqName(PR.name+' copy')},
-    {type:'note',text:'The whole project (all scenes, frames, audio, drawings and references) is copied under the new name. The copy appears in Recent projects, is saved as a .hfproj file, and you continue working in the copy. The original stays as it was.'}],'Save copy');
+    {type:'note',text:'The whole project (all scenes, frames, audio, drawings and references) is copied under the new name. The copy appears in Recent projects, is saved as a .cranim file, and you continue working in the copy. The original stays as it was.'}],'Save copy');
   if(!o)return;const name=(o.name||'').trim();if(!name)return toast('Enter a name');
   if(projects.some(p=>p.name===name))return toast(`A project called “${name}” already exists`);
   await flushSave();const src=projScenes(),np={...newProjObj(name,PR.res,PR.fps,PR.dir),lastScene:null};
