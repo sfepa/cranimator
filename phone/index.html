@@ -37,7 +37,7 @@ button.primary{background:var(--acc);border-color:var(--acc);color:#fff;font-wei
 const $=s=>document.querySelector(s);
 const q=new URLSearchParams(location.hash.slice(1)),HOST=q.get('h'),SIG=q.get('s')||'wss://0.peerjs.com/peerjs';
 let sig=null,pc=null,dc=null,stream=null,track=null,ic=null,devs=[],devIdx=0,shots=0,wake=null,photoSize=null;
-let want=false,tries=0,retryT=null,ansT=null,dropT=null,everOk=false,hires=false;
+let want=false,tries=0,retryT=null,ansT=null,dropT=null,everOk=false,hires=false,noPhoto=false;
 const st=(t,c)=>{$('#st').textContent=t;$('#st').className=c||''};
 const msg=t=>$('#msg').textContent=t;
 if(!HOST){$('#start').disabled=true;msg('Open this page by scanning the QR code in Holdframe.')}
@@ -55,10 +55,10 @@ async function getCam(deviceId){
   const base=deviceId?{deviceId:{exact:deviceId}}:{facingMode:{ideal:'environment'}};
   let s=await navigator.mediaDevices.getUserMedia({audio:false,video:{...base,width:{ideal:1920},height:{ideal:1440}}});
   let t=s.getVideoTracks()[0];photoSize=null;
-  if(window.ImageCapture){try{const pc_=await new ImageCapture(t).getPhotoCapabilities();if(pc_.imageWidth&&pc_.imageWidth.max)photoSize={w:pc_.imageWidth.max,h:pc_.imageHeight.max}}catch(e){}}
+  if(window.ImageCapture&&!noPhoto){try{const pc_=await new ImageCapture(t).getPhotoCapabilities();if(pc_.imageWidth&&pc_.imageWidth.max)photoSize={w:pc_.imageWidth.max,h:pc_.imageHeight.max}}catch(e){}}
   if(photoSize){const a=Math.max(photoSize.w,photoSize.h)/Math.min(photoSize.w,photoSize.h),set=t.getSettings(),cur=Math.max(set.width,set.height)/Math.min(set.width,set.height);
     if(Math.abs(cur-a)>.02){const W=1920,H=Math.round(W/a);try{await t.applyConstraints({width:{ideal:W},height:{ideal:H},aspectRatio:{ideal:a}})}catch(e){}}}
-  stream=s;track=t;ic=window.ImageCapture?new ImageCapture(t):null;$('#v').srcObject=s;$('#v').hidden=false;await $('#v').play().catch(()=>{});
+  stream=s;track=t;ic=window.ImageCapture&&!noPhoto?new ImageCapture(t):null;$('#v').srcObject=s;$('#v').hidden=false;await $('#v').play().catch(()=>{});
   try{track.contentHint='detail'}catch(e){}
   if(hires)await setHires(true);
   return t}
@@ -72,7 +72,7 @@ async function setHires(on){hires=on;if(!track)return;const c=caps();
   try{if(on&&c.width&&c.height&&c.width.max)await track.applyConstraints({width:{ideal:c.width.max},height:{ideal:c.height.max}});
     else if(!on){const a=photoSize?Math.max(photoSize.w,photoSize.h)/Math.min(photoSize.w,photoSize.h):4/3;await track.applyConstraints({width:{ideal:1920},height:{ideal:Math.round(1920/a)}})}}catch(e){}
   await tuneSender();send({t:'settings',settings:settings()})}
-function grabFrame(){const v=$('#v'),c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);return new Promise(r=>c.toBlob(r,'image/jpeg',.92))}
+async function grabFrame(){const v=$('#v');for(let k=0;k<20&&!v.videoWidth;k++)await new Promise(r=>setTimeout(r,50));const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);return new Promise(r=>c.toBlob(r,'image/jpeg',.92))}
 function hello(){send({t:'hello',label:(track&&track.label)||'Phone',caps:caps(),settings:settings(),photo:photoSize,photoSrc:ic?'photo':'video',ua:navigator.userAgent})}
 function send(o){if(dc&&dc.readyState==='open')dc.send(typeof o==='string'?o:JSON.stringify(o))}
 async function wakeOn(){if(wake||!navigator.wakeLock)return;try{wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>{wake=null})}catch(e){}}
@@ -127,11 +127,15 @@ async function onData(e){if(typeof e.data!=='string')return;let m;try{m=JSON.par
   else if(m.t==='bye')stopAll('Holdframe closed the connection. Tap Connect to use this phone again.')}
 async function shoot(id,src){
   const t0=performance.now();
-  try{let blob;
-    if(src==='frame')blob=await grabFrame();
-    else if(ic&&photoSize){blob=await ic.takePhoto({imageWidth:photoSize.w,imageHeight:photoSize.h})}
-    else if(ic){blob=await ic.takePhoto()}
-    else{const v=$('#v'),c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.95))}
+  try{let blob=null;
+    if(src!=='frame'&&ic){
+      try{blob=photoSize?await ic.takePhoto({imageWidth:photoSize.w,imageHeight:photoSize.h}):await ic.takePhoto()}
+      catch(x){/* some phones (iPhone Safari) cannot take full photos from a web page: switch to video frames for good */
+        noPhoto=true;ic=null;photoSize=null;msg('This phone cannot take full photos from the browser ('+(x.message||x.name)+'). Video frames are used instead.');
+        if(!track||track.readyState==='ended'){await getCam(devs[devIdx]&&devs[devIdx].deviceId);const q=pc&&pc.getSenders().find(z=>z.track&&z.track.kind==='video');if(q)await q.replaceTrack(track);await tuneSender()}
+        hello()}}
+    if(!blob)blob=await grabFrame();
+    if(!blob)throw new Error('could not read a frame from the camera');
     $('#flash').style.transition='none';$('#flash').style.opacity=.8;requestAnimationFrame(()=>{$('#flash').style.transition='opacity .25s';$('#flash').style.opacity=0});
     const buf=await blob.arrayBuffer();send({t:'photo',id,size:buf.byteLength,mime:blob.type||'image/jpeg',ms:Math.round(performance.now()-t0)});
     const CH=64*1024;dc.bufferedAmountLowThreshold=1<<20;
