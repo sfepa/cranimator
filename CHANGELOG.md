@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.1 — 2026-12-09
+
+Phone camera reconnects by itself after a dropped Wi-Fi link or a reload, with the same QR code every time; changing the resolution no longer drops the camera; Reset to defaults for the camera settings
+
 ## 0.10.0 — 2026-12-08
 
 Phone as a camera through the browser: pair any phone (Android or iPhone) by QR code, live picture over Wi-Fi, full-resolution photos on Capture, phone exposure, focus and white balance controlled from the Camera tab
