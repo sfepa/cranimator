@@ -15,7 +15,7 @@ async function capture(){
     if(PH.connected&&SET.phonePhoto!==false){$('#count').textContent='…';$('#count').classList.add('show');
       try{const blob=await phoneShoot();photo=await createImageBitmap(blob,{imageOrientation:'from-image'})}finally{$('#count').classList.remove('show')}
       const lv=video.videoWidth>=video.videoHeight,lp=photo.width>=photo.height;if(video.videoWidth&&lv!==lp)toast('The phone photo is turned differently from the live view — hold the phone sideways and switch on auto-rotate',6000)}
-    const w=photo?photo.width:video.videoWidth,h=photo?photo.height:video.videoHeight;
+    const {w,h}=photo?camDims(photo):camDims();
     const c=document.createElement('canvas');c.width=w;c.height=h;const cx=c.getContext('2d',{willReadFrequently:SET.avg>1});
     if(photo){drawVideoTo(cx,w,h,photo);photo.close()}
     else if(SET.avg>1){const acc=new Float32Array(w*h*4);

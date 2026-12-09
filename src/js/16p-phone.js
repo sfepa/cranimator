@@ -1,5 +1,5 @@
 /* ---------- phone as a camera: browser page on the phone, WebRTC link, full photos on Capture ---------- */
-const SIG_DEFAULT='wss://0.peerjs.com/peerjs',PHONE_DEFAULT='https://holdframe-camera.netlify.app/';
+const SIG_DEFAULT='wss://0.peerjs.com/peerjs',PHONE_DEFAULT='https://cranimator-camera.netlify.app/';
 const phoneBase=()=>(SET.phoneUrl||'').trim()||PHONE_DEFAULT;
 const PH={sig:null,pc:null,dc:null,id:null,connected:false,info:null,caps:{},settings:{},photo:null,label:'',waiters:new Map(),rx:null,pendingIce:[],retry:1000,dropT:null,lost:false};
 class Signal{
