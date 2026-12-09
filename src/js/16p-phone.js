@@ -1,5 +1,6 @@
 /* ---------- phone as a camera: browser page on the phone, WebRTC link, full photos on Capture ---------- */
-const SIG_DEFAULT='wss://0.peerjs.com/peerjs';
+const SIG_DEFAULT='wss://0.peerjs.com/peerjs',PHONE_DEFAULT='https://holdframe-camera.netlify.app/';
+const phoneBase=()=>(SET.phoneUrl||'').trim()||PHONE_DEFAULT;
 const PH={sig:null,pc:null,dc:null,id:null,connected:false,info:null,caps:{},settings:{},photo:null,label:'',waiters:new Map(),rx:null,pendingIce:[],retry:1000,dropT:null,lost:false};
 class Signal{
   constructor(url,id,onmsg){this.url=url;this.id=id;this.onmsg=onmsg;this.onlost=null;this.closed=false}
@@ -17,7 +18,7 @@ class Signal{
 }
 const sigUrl=()=>(SET.sigUrl||'').trim()||SIG_DEFAULT;
 const newHostId=()=>'hf-'+Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
-function phoneLink(){const base=(SET.phoneUrl||'').trim();if(!base||!SET.phoneHost)return'';
+function phoneLink(){const base=phoneBase();if(!SET.phoneHost)return'';
   return base+(base.includes('#')?'&':'#')+'h='+SET.phoneHost+((SET.sigUrl||'').trim()?'&s='+encodeURIComponent(SET.sigUrl.trim()):'')}
 function phoneStatus(t,cls){const el=$('#phStat');if(el){el.textContent=t;el.className='hint'+(cls?' '+cls:'')}}
 function drawPhoneQR(){const box=$('#phQR');box.textContent='';const link=phoneLink();$('#phLink').textContent=link;$('#phLink').href=link||'#';
@@ -25,7 +26,7 @@ function drawPhoneQR(){const box=$('#phQR');box.textContent='';const link=phoneL
   try{const c=QR.canvas(link,5);c.style.width=c.style.height='220px';c.style.imageRendering='pixelated';box.append(c)}catch(e){box.textContent=e.message}}
 /* listen for the phone all the time (same code every time), so the phone can come back by itself */
 function phoneListen(){
-  if(!(SET.phoneUrl||'').trim()||PH.sig)return;
+  if(PH.sig)return;
   if(!SET.phoneHost){SET.phoneHost=newHostId();saveSet()}
   PH.id=SET.phoneHost;const sig=new Signal(sigUrl(),PH.id,onSignal);PH.sig=sig;
   const again=()=>{if(PH.sig!==sig)return;PH.sig=null;const d=PH.retry;PH.retry=Math.min(PH.retry*2,30000);setTimeout(phoneListen,d)};
@@ -34,8 +35,7 @@ function phoneListen(){
   sig.open().then(()=>{if(PH.sig!==sig)return;PH.retry=1000;if(!PH.connected)phoneStatus(PH.lost?'Waiting for the phone to come back… (keep the phone page open)':'Scan the code with the phone camera, then tap “Connect” on the phone.')})
     .catch(e=>{if(PH.sig!==sig)return;if(!PH.connected)phoneStatus('Pairing server unavailable: '+e.message+'. Trying again…','bad');again()});
 }
-function phoneWait(){if(!SET.phoneHost&&(SET.phoneUrl||'').trim()){SET.phoneHost=newHostId();saveSet()}drawPhoneQR();
-  if(!(SET.phoneUrl||'').trim()){phoneStatus('Set the phone page address first.');return}
+function phoneWait(){if(!SET.phoneHost){SET.phoneHost=newHostId();saveSet()}drawPhoneQR();
   if(PH.connected)phoneStatus(`Connected: ${PH.label}`,'ok');
   phoneListen();
 }
@@ -105,10 +105,11 @@ $('#phSig').addEventListener('change',e=>{SET.sigUrl=e.target.value.trim();saveS
 $('#phNew').addEventListener('click',()=>{if(PH.connected){phoneSend({t:'bye'});phoneLost('user')}SET.phoneHost=newHostId();saveSet();phoneReset();phoneWait();toast('New code: the old link no longer works')});
 $('#phOff').addEventListener('click',()=>{if(PH.connected||PH.pc){phoneSend({t:'bye'});phoneLost('user')}PH.lost=false;phoneWait()});
 $('#phCopy').addEventListener('click',async()=>{const l=phoneLink();if(!l)return;try{await navigator.clipboard.writeText(l);toast('Link copied')}catch(e){toast(l,8000)}});
+$('#phUrl').placeholder=PHONE_DEFAULT+' (default)';
 function openPhone(){$('#phUrl').value=SET.phoneUrl||'';$('#phSig').value=SET.sigUrl||'';$('#phPhoto').checked=SET.phonePhoto!==false;$('#dPhone').showModal();phoneWait()}
 $('#phPhoto').addEventListener('change',e=>{SET.phonePhoto=e.target.checked;saveSet();if(PH.connected&&!e.target.checked)applyRes()});
 $('#bCamRe').insertAdjacentHTML('afterend','<button id="bPhoneC" title="Use a phone as the camera">Phone…</button>');
-$('#bCamStart').insertAdjacentHTML('afterend','<button id="bPhoneN" style="margin-left:8px">Use a phone…</button>');
+$('#bCamStart').insertAdjacentHTML('afterend','<button id="bPhoneN">Use a phone…</button>');
 $('#bPhoneC').addEventListener('click',openPhone);$('#bPhoneN').addEventListener('click',openPhone);
 $('#projMenu').addEventListener('click',e=>{if(e.target.closest('[data-pm=phone]')){e.stopImmediatePropagation();closeMenus();openPhone()}},true);
-if(SET.phoneHost&&(SET.phoneUrl||'').trim())phoneListen();
+if(SET.phoneHost)phoneListen();

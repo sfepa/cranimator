@@ -33,6 +33,19 @@ async function applyRes(){
   await restartCam();
 }
 const camDefs={};
+/* resolution lists: what the camera can give; larger sizes stay selectable but are marked as scaled */
+const RES_STD=[['640x480','640×480'],['1280x720','1280×720 (HD)'],['1920x1080','1920×1080 (Full HD)'],['2560x1440','2560×1440'],['3840x2160','3840×2160 (4K)']];
+function camMax(){let c=null;if(PH.connected)c=PH.caps;else if(track&&track.getCapabilities)try{c=track.getCapabilities()}catch(e){}
+  if(!c||!c.width||!c.height||!c.width.max||!c.height.max)return null;return{w:c.width.max,h:c.height.max}}
+function updResLists(){const mx=camMax(),big=mx?Math.max(mx.w,mx.h):0,small=mx?Math.min(mx.w,mx.h):0;
+  let list=RES_STD.map(([v,t])=>[v,t]);
+  if(mx){const nat=`${big}x${small}`;if(!list.some(([v])=>v===nat))list.push([nat,`${big}×${small} (camera max)`]);
+    list.sort((a,b)=>{const [aw,ah]=a[0].split('x').map(Number),[bw,bh]=b[0].split('x').map(Number);return aw*ah-bw*bh})}
+  for(const sel of [$('[data-set=res]'),$('#psRes')]){if(!sel)continue;const cur=SET.res;sel.textContent='';
+    for(const [v,t] of list){const [w,h]=v.split('x').map(Number),fits=!mx||(Math.max(w,h)<=big&&Math.min(w,h)<=small);
+      const o=document.createElement('option');o.value=v;o.textContent=t+(fits?'':' · scaled');if(!fits)o.title='The camera cannot give this size: frames are shot smaller and scaled up on export';sel.append(o)}
+    if(sel.id==='psRes'&&PR)sel.value=PR.res||cur;else sel.value=cur;
+    if(sel.selectedIndex<0){const [w,h]=cur.split('x').map(Number),o=document.createElement('option');o.value=cur;o.textContent=`${w}×${h}`;sel.append(o);sel.value=cur}}}
 function camKey(){return PH.connected?'phone:'+(PH.label||''):((track&&track.getSettings&&track.getSettings().deviceId)||'cam')}
 function stopCam(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;track=null;video.srcObject=null}
 async function listCams(){
@@ -49,7 +62,7 @@ async function listCams(){
   return ds.length;
 }
 function updCam(){
-  const ok=!!stream;
+  updResLists();const ok=!!stream;
   $('#nocam').classList.toggle('hide',ok);
   const s=track&&track.getSettings();
   if(PH.connected){const cs=$('#camsel');let po=cs.querySelector('option[value="__phone"]');if(!po){po=document.createElement('option');po.value='__phone';cs.prepend(po)}po.textContent='Phone: '+(PH.label||'phone');cs.value='__phone';
