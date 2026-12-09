@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.3 — 2026-12-09
+
+Save project as… makes a full copy under a new name (the Save button is gone: frames are kept automatically); phone capture modes: full photo, fast full-size video frame or live picture, with the time of the last shot shown on the Camera tab
+
 ## 0.10.2 — 2026-12-09
 
 Save button next to Project that turns amber after 10 min and red after 30 min of unsaved changes; resolution lists show what the connected camera can give and mark larger sizes as scaled; messages appear at the top, clear of the buttons; the phone page address is built in (holdframe-camera.netlify.app); equal start buttons

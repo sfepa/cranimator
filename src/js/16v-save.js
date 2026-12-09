@@ -1,20 +1,19 @@
-/* ---------- Save button in the top bar: turns amber, then red, while the project file stays unsaved ---------- */
-document.querySelector('#i-logo').parentNode.insertAdjacentHTML('beforeend','<symbol id="i-save" viewBox="0 0 24 24"><path d="M5 4h11l3 3v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></symbol>');
-$('#bProjMenu').parentNode.insertAdjacentHTML('afterend','<button id="bSave" class="savebtn">Save</button>');
-const bSave=$('#bSave');setBtn(bSave,'save','Save');
-const SV={quiet:0,
-  all(){try{return JSON.parse(localStorage.getItem('hf.saved')||'{}')}catch(e){return{}}},
-  rec(){return PR?(SV.all()[PR.id]||{}):{}},
-  put(r){if(!PR)return;const a=SV.all();a[PR.id]=r;try{localStorage.setItem('hf.saved',JSON.stringify(a))}catch(e){}}};
-const durTxt=ms=>{const m=Math.floor(ms/60000);return m<1?'less than a minute':m<60?m+' min':Math.floor(m/60)+' h '+(m%60)+' min'};
-function markDirty(){if(!PR||Date.now()<SV.quiet)return;const r=SV.rec();if(!r.d){r.d=Date.now();SV.put(r);updSave()}}
-function markSaved(){if(!PR)return;SV.quiet=Date.now()+2500;SV.put({s:Date.now()});updSave()}
-function updSave(){const r=SV.rec(),now=Date.now(),age=r.d?now-r.d:0;
-  bSave.disabled=!PR;bSave.classList.toggle('dirty',!!r.d);
-  bSave.classList.toggle('warn',!!r.d&&age>=10*60000&&age<30*60000);bSave.classList.toggle('alert',!!r.d&&age>=30*60000);
-  const t=(r.d?'Unsaved changes for '+durTxt(age):'No unsaved changes')+' · '+(r.s?'project file saved '+durTxt(now-r.s)+' ago':'project file not saved yet')+' (Ctrl+S)';
-  bSave.dataset.tt=t;bSave.title=t;bSave.setAttribute('aria-label','Save — '+t)}
-bSave.addEventListener('click',()=>exportProject());
-{const put0=DB.put.bind(DB);DB.put=(s,v,k)=>{if(s!=='projects')markDirty();return put0(s,v,k)}}
-{const op=openProject;openProject=async function(p){SV.quiet=Date.now()+60000;try{return await op(p)}finally{SV.quiet=Date.now()+1500;updSave()}}}
-setInterval(updSave,5000);updSave();
+/* ---------- Save project as…: a full copy under a new name (in Recent projects and as a .hfproj file) ---------- */
+{const b=$('[data-pm=save]');if(b){b.textContent='Save project as…';b.title='Make a copy of the project under a new name and save it as a file'}}
+$('#projMenu').addEventListener('click',e=>{if(e.target.closest('[data-pm=save]')){e.stopImmediatePropagation();closeMenus();saveProjectAs()}},true);
+async function saveProjectAs(){
+  if(!PR)return;
+  const o=await ask('Save project as',[{name:'name',label:'Name of the copy',value:uniqName(PR.name+' copy')},
+    {type:'note',text:'The whole project (all scenes, frames, audio, drawings and references) is copied under the new name. The copy appears in Recent projects, is saved as a .hfproj file, and you continue working in the copy. The original stays as it was.'}],'Save copy');
+  if(!o)return;const name=(o.name||'').trim();if(!name)return toast('Enter a name');
+  if(projects.some(p=>p.name===name))return toast(`A project called “${name}” already exists`);
+  await flushSave();const src=projScenes(),np={...newProjObj(name,PR.res,PR.fps,PR.dir),lastScene:null};
+  try{
+    for(let i=0;i<src.length;i++){const a=src[i],s=JSON.parse(JSON.stringify(a));setBusy(`Copying scene ${i+1} of ${src.length}`,i/src.length);
+      s.id=uid();s.projectId=np.id;s.created=a.created;if(PR.lastScene===a.id)np.lastScene=s.id;
+      for(const k of ['audio:','draw:']){const r=await DB.get('blobs',k+a.id);if(r)await DB.put('blobs',r,k+s.id)}
+      for(const l of s.refs||[]){if(l.kind==='seq')for(let j=0;j<(l.count||0);j++){const r=await DB.get('blobs',`rs:${a.id}:${l.id}:${j}`);if(r)await DB.put('blobs',r,`rs:${s.id}:${l.id}:${j}`)}else{const r=await DB.get('blobs',`rv:${a.id}:${l.id}`);if(r)await DB.put('blobs',r,`rv:${s.id}:${l.id}`)}}
+      scenes.push(s);await DB.put('scenes',s)}
+    projects.push(np);await DB.put('projects',np);hideBusy();await openProject(np);await exportProject();
+  }catch(e){hideBusy();toast('Could not copy the project: '+e.message)}
+}
