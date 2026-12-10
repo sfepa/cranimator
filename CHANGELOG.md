@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.0 — 2026-12-10
+
+Desktop app: each project lives in its own folder (shots in sc01_cap, sc02_cap …, the project file Name.cranim, sound and references in sc01_media), saved as you work, opened from any computer; Open project folder; Clear history in Recent projects. Reduce flicker (view and export). Shutter sounds to choose from. Arrows and Play work along a reference past the shot frames, even with no frames yet. Simpler Capture tab and Project menu
+
 ## 0.12.0 — 2026-12-09
 
 Rotate the camera picture by 90° either way (or 180°) on the Camera tab, for upright shots; frames are saved turned; the phone page moves to cranimator-camera.netlify.app; desktop app for Windows (portable or installer) and Linux (AppImage or .deb) with its own storage and a portable mode
