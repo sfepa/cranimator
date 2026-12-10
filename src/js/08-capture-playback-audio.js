@@ -1,7 +1,18 @@
 /* ---------- capture ---------- */
 let capturing=false,dirH=null;
 const nextVFrame=()=>video.requestVideoFrameCallback?new Promise(r=>video.requestVideoFrameCallback(()=>r())):sleep(45);
-function shutter(){if(!SET.shutter)return;try{const c=actx(),n=Math.floor(c.sampleRate*.06),b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);
+/* shutter sounds, made on the spot (no sound files): pick one on the Capture tab to hear it */
+function noiseHit(c,t,dur,f,q,vol){const n=Math.max(1,Math.floor(c.sampleRate*dur)),b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,4);
+  const s=c.createBufferSource();s.buffer=b;const bp=c.createBiquadFilter();bp.type='bandpass';bp.frequency.value=f;bp.Q.value=q;const g=c.createGain();g.gain.value=vol;s.connect(bp);bp.connect(g);g.connect(c.destination);s.start(t)}
+function tone(c,t,dur,f,vol,type='sine'){const o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+dur+.02)}
+function playShutter(kind){if(!kind||kind==='off')return;try{const c=actx(),t=c.currentTime+.005;
+  if(kind==='mirror'){noiseHit(c,t,.035,2400,1.2,1.6);noiseHit(c,t+.07,.05,1300,1,1.8);noiseHit(c,t+.075,.02,5000,2,.6)}
+  else if(kind==='film'){noiseHit(c,t,.04,2000,1,1.5);for(let k=0;k<9;k++)noiseHit(c,t+.16+k*.028,.018,3200-k*80,6,.35)}
+  else if(kind==='tick')noiseHit(c,t,.012,4500,3,.9);
+  else if(kind==='beep')tone(c,t,.09,1760,.18,'sine');
+  else noiseHit(c,t,.06,2600,.7,1.4)}catch(e){}}
+function shutter(){playShutter(SET.shutterSnd)}
+function oldShutter(){if(!SET.shutter)return;try{const c=actx(),n=Math.floor(c.sampleRate*.06),b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);
   for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3)*.5;const s=c.createBufferSource();s.buffer=b;s.connect(c.destination);s.start()}catch(e){}}
 async function capture(){
   if(capturing)return;
@@ -26,7 +37,7 @@ async function capture(){
     shutter();$('#stage').classList.add('flash');setTimeout(()=>$('#stage').classList.remove('flash'),110);
     if(SC.w&&(SC.w!==w||SC.h!==h))toast(`Warning: the camera gives ${w}×${h}, but this scene's frames are ${SC.w}×${SC.h}`);
     const png=await toBlob(c,'image/png');
-    const id=await storeFrame(png,c,w,h);
+    const id=await storeFrame(png,c,w,h,'cap');
     if(!SC.w){SC.w=w;SC.h=h;ensureDrawSize()}
     pushUndo();
     const at=insIdx(),nf={id,hold:SET.expo,note:'',at:Date.now(),src:photo?(phoneShot()==='frame'||PH.photoSrc==='video'?'phone · video frame':'phone · full photo'):PH.connected?'phone · live picture':'camera'};SC.frames.splice(at,0,nf);
@@ -34,7 +45,7 @@ async function capture(){
     if(SET.insert)S.insAt=at+1;
     S.pos=len();S.sel.clear();S.scrubEx=null;SC.capCount=(SC.capCount||0)+1;
     saveScene();renderTL();renderXS();
-    if(PR&&PR.dir)writeBackup(png,SC.capCount);
+    if(PR&&PR.dir&&!PR.path)writeBackup(png,SC.capCount);
     persistOnce();
   }catch(e){toast('Capture error: '+e.message);console.error(e)}
   finally{capturing=false;$('#cap').disabled=false;$('#black').classList.remove('show');$('#count').classList.remove('show')}
@@ -44,13 +55,12 @@ async function dirPerm(d){try{if(!d.queryPermission)return true;if((await d.quer
 async function writeBackup(png,n){
   const d=PR&&PR.dir;if(!d)return;
   try{if(!await dirPerm(d))throw new Error('no permission to write');
-    const sub=await d.getDirectoryHandle(safeName(SC.name),{create:true});
-    const fh=await sub.getFileHandle(`${safeName(SC.name)}_cap_${String(n).padStart(5,'0')}.png`,{create:true});
+    const sp=shotPath('cap',n),sub=await d.getDirectoryHandle(sp.dir,{create:true});
+    const fh=await sub.getFileHandle(sp.name,{create:true});
     const w=await fh.createWritable();await w.write(png);await w.close();
   }catch(e){toast('Project folder: '+e.message)}
 }
-$('#bDir').addEventListener('click',()=>openProjSettings());
-function updDir(){$('#dirName').textContent=PR&&PR.dir?'Project folder: '+PR.dir.name:'This project has no folder on disk (browser storage only).'}
+function updDir(){const el=$('#dirName');if(el)el.textContent=PR&&PR.dir?'Project folder: '+PR.dir.name:'This project has no folder on disk (browser storage only).'}
 
 let ivT=null,ivLeft=0;
 function toggleIv(){
@@ -66,7 +76,12 @@ $('#bIv').addEventListener('click',toggleIv);
 const P={playing:false,seq:[],total:0,t0:0,cur:null,cycle:-1,a:0,ping:false};
 function togglePlay(short,rev){if(P.playing){stopPlay();return}startPlay(short,rev)}
 async function startPlay(short,rev=false){
-  const fr=SC.frames;if(!fr.length)return toast('No frames yet');
+  const fr=SC.frames,refEnd=refLenEx();
+  /* past the shot frames (or with none shot yet): play the reference on its own, from where the playhead is */
+  if(!short&&!rev&&(!fr.length||S.scrubEx!=null)){const e0=S.scrubEx!=null?S.scrubEx:exAt(fr.length);
+    if(refEnd>e0){const seq=[{type:'tail',ex0:e0,ex:e0,dur:(refEnd-e0)/SC.fps,t:0}];let t=seq[0].dur;if(SET.black){seq.push({type:'black',dur:1,t});t+=1}
+      S.scrubEx=null;Object.assign(P,{seq,total:t,a:0,aEx:e0,playing:true,t0:performance.now(),cycle:-1,cur:seq[0],ping:false,selPlay:false,rev:false});setBtn($('#bPlay'),'stop','Stop');return}
+    if(!fr.length)return toast('No frames yet')}
   const selIdx=[...S.sel].filter(i=>i<fr.length).sort((x,y)=>x-y);let idxs,selPlay=false,tail=false;
   if(!short&&selIdx.length>1){idxs=rev?selIdx.slice().reverse():selIdx;selPlay=true}
   else{let a=0,b=fr.length-1;
@@ -83,7 +98,7 @@ async function startPlay(short,rev=false){
   let t=0;for(const s of seq){s.t=t;t+=s.dur}
   await preload(seq.filter(s=>s.type==='frame').map(s=>fr[s.idx].id));
   S.scrubEx=null;
-  Object.assign(P,{seq,total:t,a:idxs[0],playing:true,t0:performance.now(),cycle:-1,cur:seq[0],ping:SET.ping,selPlay,rev});
+  Object.assign(P,{seq,total:t,a:idxs[0],aEx:null,playing:true,t0:performance.now(),cycle:-1,cur:seq[0],ping:SET.ping,selPlay,rev});
   setBtn($(rev?'#bRev':'#bPlay'),'stop','Stop');
 }
 function stopPlay(){if(!P.playing)return;P.playing=false;P.cur=null;stopAudio();setBtn($('#bPlay'),'play','Play');setBtn($('#bRev'),'rplay','Reverse')}
@@ -91,7 +106,7 @@ function tickPlay(now){
   const el=(now-P.t0)/1000;
   if(!SET.loop&&el>=P.total){stopPlay();return}
   const cyc=Math.floor(el/P.total),t=el-cyc*P.total;
-  if(cyc!==P.cycle){P.cycle=cyc;if(!P.rev)playAudio(exAt(P.a)/SC.fps,P.ping?P.seq.filter(s=>!s.rev&&s.type==='frame').reduce((x,s)=>x+s.dur,0):null)}
+  if(cyc!==P.cycle){P.cycle=cyc;if(!P.rev)playAudio((P.aEx!=null?P.aEx:exAt(P.a))/SC.fps,P.ping?P.seq.filter(s=>!s.rev&&s.type==='frame').reduce((x,s)=>x+s.dur,0):null)}
   let i=0;while(i<P.seq.length-1&&P.seq[i+1].t<=t)i++;
   P.cur=P.seq[i];P.local=t;if(P.cur.type==='tail')P.cur.ex=P.cur.ex0+(t-P.cur.t)*SC.fps;
   for(let k=1;k<=12;k++){const s=P.seq[(i+k)%P.seq.length];if(s.type==='frame')getBmp(SC.frames[s.idx].id)}

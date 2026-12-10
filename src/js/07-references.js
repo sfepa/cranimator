@@ -42,9 +42,9 @@ function renderRefTracks(){
     if(l.kind==='seq'){const st=Math.max(1,l.step),n=l.count;
       if(n===1)c=`<div data-r="0" style="left:0;width:${W}px;background-size:auto 100%;background-repeat:repeat-x"></div>`;
       else{const cnt=l.loop?Math.ceil((sceneEx()+off)/st)+1:n;
-        for(let k=0;k<cnt&&k<20000;k++){const i=l.loop?k%n:k,e=k*st-off;if(e+st<=0)continue;const x=xOf(Math.max(0,e)),x2=xEnd(e+st);if(x>W)break;c+=`<div data-r="${i}" style="left:${x}px;width:${x2-x}px"></div>`}}}
+        for(let k=0;k<cnt&&k<20000;k++){const i=l.loop?k%n:k,e=k*st-off;if(e+st<=0)continue;const e1=Math.max(0,e),x=e1===liveEx()?e1*CW:xOf(e1),x2=xEnd(e+st);if(x>W)break;c+=`<div data-r="${i}" style="left:${x}px;width:${x2-x}px"></div>`}}}
     else if(l.dur&&isFinite(l.dur)){const N=Math.min(3000,Math.ceil(l.dur*SC.fps));
-      for(let k=0;k<N;k++){const e=k-off;if(e<0)continue;const x=xOf(e),x2=xEnd(e+1);if(x>W)break;c+=`<div data-v="${k}" style="left:${x}px;width:${x2-x}px"></div>`}}
+      for(let k=0;k<N;k++){const e=k-off;if(e<0)continue;const x=e===liveEx()?e*CW:xOf(e),x2=xEnd(e+1);if(x>W)break;c+=`<div data-v="${k}" style="left:${x}px;width:${x2-x}px"></div>`}}
     th+=`<div class="rtrack${l.min?' min':''}${l.on?'':' off'}${l.id===SC.refSel?' rsel':''}" data-l="${l.id}" style="width:${W}px"><div class="rtCells">${c}</div></div>`;
     hh+=`<button class="lh hRef${l.min?' min':''}" data-l="${l.id}" title="${esc(l.name)} — click to minimize or maximize"><svg class="li"><use href="#i-${l.kind==='video'?'film':'image'}"/></svg><span class="chev">▾</span></button>`;
   }
@@ -138,7 +138,7 @@ async function setRefImages(files){
   }catch(e){toast('Could not load reference: '+e.message)}finally{hideBusy()}
 }
 async function setRefVideo(file){
-  const lid=uid();await DB.put('blobs',{blob:file},`rv:${SC.id}:${lid}`);
+  const lid=uid();await DB.put('blobs',{blob:file,name:file.name},`rv:${SC.id}:${lid}`);
   addLayer({...REFDEF,id:lid,kind:'video',count:0,name:file.name,min:false});toast('Reference video added');
 }
 $('#bRefImg').addEventListener('click',()=>$('#fRefImg').click());
