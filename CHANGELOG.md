@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.14.0 — 2026-12-10
+
+Cranimator Camera, an app for Android phones: works on a Wi-Fi without internet or on the phone’s hotspot, type the address the phone shows once and it reconnects by itself; real exposure, focus and white balance locks against flicker. Capture from the phone: a Capture button in the app and on the browser phone page, and in the app also the volume buttons or a Bluetooth selfie remote
+
 ## 0.13.0 — 2026-12-10
 
 Desktop app: each project lives in its own folder (shots in sc01_cap, sc02_cap …, the project file Name.cranim, sound and references in sc01_media), saved as you work, opened from any computer; Open project folder; Clear history in Recent projects. Reduce flicker (view and export). Shutter sounds to choose from. Phone shots appear at once and Capture is free again as soon as the phone has taken the photo; the full photo follows in the background. New Correct tab (registration-mark stabilizer and Reduce flicker) in place of the X-Sheet. Arrows and Play work along a reference past the shot frames, even with no frames yet. Simpler Capture tab and Project menu; older archive formats (.hfproj, .holdframe.zip) are no longer read

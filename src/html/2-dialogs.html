@@ -19,7 +19,13 @@
 <menu><button value="ok">Close</button></menu></form></dialog>
 
 <dialog id="dPhone" class="pd"><form method="dialog"><h3>Phone as a camera</h3>
-<p class="hint">Any phone with a browser — Android (Chrome) or iPhone (Safari), no app to install. Keep the phone and this computer on the same Wi-Fi. The live picture comes over the network; on Capture the phone takes a full photo and sends it here.</p>
+<p class="hint">Two ways: the <b>browser page</b> — any phone, Android (Chrome) or iPhone (Safari), nothing to install, needs internet for pairing; or the <b>Cranimator Camera app</b> for Android — faster, works on a Wi-Fi without internet or on the phone’s hotspot. The live picture comes over the network; on Capture the phone takes a full photo and sends it here. Both have a Capture button on the phone.</p>
+<div class="phapp"><h4>Cranimator Camera app (Android)</h4>
+  <p class="hint">Open the app on the phone and type the address it shows. Next time it connects by itself.</p>
+  <div class="row"><input type="text" id="phAddr" placeholder="192.168.1.23" spellcheck="false" autocomplete="off"><button type="button" id="phAppGo">Connect</button><button type="button" id="phAppOff">Disconnect</button></div>
+  <p id="phAppStat" class="hint"></p>
+</div>
+<h4>Browser page</h4>
 <div class="phgrid"><div id="phQR"></div><div class="phside">
   <p id="phStat" class="hint"></p>
   <ol class="hint phsteps"><li>Scan the code with the phone camera and open the link.</li><li>Tap <b>Connect to Cranimator</b> and allow the camera.</li><li>Put the phone on a tripod, sideways.</li></ol>
