@@ -54,6 +54,8 @@ if(window.crDesktop){
   frameStoreHook=async(id,png,kind)=>{if(!PR||!PR.path||!SC)return false;
     const n=kind==='import'?(SC.impCount=(SC.impCount||0)+1):(SC.capCount||0)+1,sp=shotPath(kind,n),rel=join(sp.dir,sp.name);
     try{await write(PR.path,rel,await png.arrayBuffer());(SC.ff||(SC.ff={}))[id]=rel;return true}catch(e){toast('Could not write the shot to the project folder: '+e.message,6000);return false}};
+  frameReplaceHook=async(id,png,sc)=>{const p=projOf(sc),rel=sc&&sc.ff&&sc.ff[id];if(!p||!p.path||!rel)return false;
+    try{await write(p.path,rel,await png.arrayBuffer());return true}catch(e){toast('Could not write the photo to the project folder: '+e.message,6000);return false}};
   frameFileHook=async(id,sc)=>{const tries=[];const p=projOf(sc);if(p&&p.path&&sc.ff&&sc.ff[id])tries.push([p.path,sc.ff[id]]);
     for(const s of scenes){const q=projOf(s);if(s!==sc&&s.ff&&s.ff[id]&&q&&q.path)tries.push([q.path,s.ff[id]])}
     for(const [b,r] of tries){const a=await D.fs('read',b,r);if(a)return new Blob([a],{type:'image/png'})}return null};
@@ -119,14 +121,14 @@ if(window.crDesktop){
   $('#npName').addEventListener('input',()=>updNpDir());
   $('#npDirBtn').textContent='Choose where…';
   $('#npDirBtn').addEventListener('click',async e=>{e.stopImmediatePropagation();const par=await D.pickFolder('Where should the project folder go?',defParent());if(par){DK.npParent=par;updNpDir()}},true);
-  {const s0=showSplash;showSplash=function(){s0();$('#npDirBtn').disabled=false;$('#npNote').textContent='The project gets its own folder: every shot and the project file are saved there as you work. Move or copy that folder to take the project to another computer.';updNpDir();const h=$('.sprec .hint');if(h)h.textContent='Open a project with the .cranim file in its folder. Older .cranim, .hfproj and .holdframe.zip archives open too: they are unpacked into a folder you choose.'}}
+  {const s0=showSplash;showSplash=function(){s0();$('#npDirBtn').disabled=false;$('#npNote').textContent='The project gets its own folder: every shot and the project file are saved there as you work. Move or copy that folder to take the project to another computer.';updNpDir();const h=$('.sprec .hint');if(h)h.textContent='Open a project with the .cranim file in its folder. A .cranim archive saved by the browser version opens too: it is unpacked into a folder you choose.'}}
   createProject=async function(){
     const name=$('#npName').value.trim()||'Untitled',fps=clamp(Math.round(+$('#npFps').value)||12,1,60),res=$('#npRes').value;
     let dir;try{await D.fs('mkdir',defParent(),'');dir=await freeDir(defParent(),name);await D.fs('mkdir',dir,'')}catch(e){return toast('Could not make the project folder: '+e.message,6000)}
     const p=newProjObj(name,res,fps,null);p.path=dir;projects.push(p);await DB.put('projects',p);await openProject(p);toast(`Project “${name}” created in ${dir}`,5000)};
   $('#npCreate').addEventListener('click',e=>{e.stopImmediatePropagation();createProject()},true);
 
-  /* ---- Open project…: a project file in its folder, or an archive (.cranim, .hfproj, .zip) ---- */
+  /* ---- Open project…: a project file in its folder, or a .cranim archive from the browser version ---- */
   async function openFile(){const f=await D.pickProject(PR&&PR.path?PR.path:defParent());if(!f)return;
     const a=await D.readFile(f);if(!a)return toast('Could not read '+f,6000);const u=new Uint8Array(a);
     if(u[0]===0x7b){try{const data=JSON.parse(new TextDecoder().decode(u));if(data.format!=='folder')throw new Error('unknown project file');
