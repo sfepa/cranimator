@@ -40,7 +40,7 @@ function phoneWait(){if(!SET.phoneHost){SET.phoneHost=newHostId();saveSet()}draw
   phoneListen();
 }
 function phoneReset(){if(PH.sig)PH.sig.close();PH.sig=null;PH.id=null;PH.retry=1000}
-function phoneDropPc(){const old=PH.pc;PH.pc=null;if(PH.dc){PH.dc.onclose=null;PH.dc.onmessage=null}PH.dc=null;clearTimeout(PH.dropT);if(old)try{old.close()}catch(e){}}
+function phoneDropPc(){if(PH.app){const a=PH.app;PH.app=null;a.dc.readyState='closed';try{a.ws.close()}catch(e){}}const old=PH.pc;PH.pc=null;if(PH.dc){PH.dc.onclose=null;PH.dc.onmessage=null}PH.dc=null;clearTimeout(PH.dropT);if(old)try{old.close()}catch(e){}}
 async function onSignal(m){
   const p=m.payload||{};
   if(m.type==='OFFER'){
@@ -73,7 +73,7 @@ function phoneLost(why){{const po=$('#camsel option[value="__phone"]');if(po)po.
   if(stream&&video.srcObject===stream){stream=null;track=null;video.srcObject=null}
   PH.lost=was&&why!=='user';
   updCam();buildCamCtl();
-  if(PH.lost){toast('Phone connection lost — it will come back by itself while the phone page stays open',6000);phoneStatus('Waiting for the phone to come back… (keep the phone page open)');phoneListen()}
+  if(PH.lost){toast(PH.app||PH.appWant?'Phone connection lost — reconnecting…':'Phone connection lost — it will come back by itself while the phone page stays open',6000);phoneStatus('Waiting for the phone to come back… (keep the phone page open)');phoneListen()}
 }
 function phoneChannel(dc){
   PH.dc=dc;dc.binaryType='arraybuffer';
@@ -89,6 +89,8 @@ function phoneChannel(dc){
     else if(m.t==='photo-end'){const rx=PH.rx;PH.rx=null;const w=PH.waiters.get(m.id);if(!w)return;PH.waiters.delete(m.id);
       if(!rx||rx.id!==m.id||rx.got!==rx.size)w.rej(new Error('photo arrived incomplete'));else{PH.last={total:performance.now()-w.t0,phone:rx.ms,size:rx.size};w.res(new Blob(rx.parts,{type:rx.mime||'image/jpeg'}));setTimeout(updCam,50)}}
     else if(m.t==='photo-error'){const w=PH.waiters.get(m.id);if(w){PH.waiters.delete(m.id);w.rej(new Error(m.msg||'the phone could not take the photo'))}}
+    else if(m.t==='taken'){const w=PH.waiters.get(m.id);if(w&&w.taken)w.taken()}
+    else if(m.t==='capture'){if(!capturing)capture()}
   };
   dc.onclose=()=>{if(PH.dc===dc)phoneLost('closed')};
 }
@@ -104,12 +106,12 @@ function syncPhoneCtl(){const box=$('#camctl');if(!box||!PH.connected)return;
 /* dialog */
 $('#phUrl').addEventListener('change',e=>{SET.phoneUrl=e.target.value.trim();saveSet();phoneReset();phoneWait()});
 $('#phSig').addEventListener('change',e=>{SET.sigUrl=e.target.value.trim();saveSet();phoneReset();phoneWait()});
-$('#phNew').addEventListener('click',()=>{if(PH.connected){phoneSend({t:'bye'});phoneLost('user')}SET.phoneHost=newHostId();saveSet();phoneReset();phoneWait();toast('New code: the old link no longer works')});
-$('#phOff').addEventListener('click',()=>{if(PH.connected||PH.pc){phoneSend({t:'bye'});phoneLost('user')}PH.lost=false;phoneWait()});
+$('#phNew').addEventListener('click',()=>{if(PH.app)return toast('The app is connected: the code is for the browser page');if(PH.connected){phoneSend({t:'bye'});phoneLost('user')}SET.phoneHost=newHostId();saveSet();phoneReset();phoneWait();toast('New code: the old link no longer works')});
+$('#phOff').addEventListener('click',()=>{appStop();if(PH.connected||PH.pc){phoneSend({t:'bye'});phoneLost('user')}PH.lost=false;phoneWait()});
 $('#phCopy').addEventListener('click',async()=>{const l=phoneLink();if(!l)return;try{await navigator.clipboard.writeText(l);toast('Link copied')}catch(e){toast(l,8000)}});
 $('#phUrl').placeholder=PHONE_DEFAULT+' (default)';
 const phoneShot=()=>SET.phonePhoto===false?'live':SET.phoneFrame?'frame':'photo';
-function openPhone(){$('#phUrl').value=SET.phoneUrl||'';$('#phSig').value=SET.sigUrl||'';$('#phShot').value=phoneShot();$('#dPhone').showModal();phoneWait()}
+function openPhone(){$('#phAddr').value=SET.appAddr||'';if(PH.app&&PH.connected)appStatus('Connected: '+(PH.label||'phone'),'ok');$('#phUrl').value=SET.phoneUrl||'';$('#phSig').value=SET.sigUrl||'';$('#phShot').value=phoneShot();$('#dPhone').showModal();phoneWait()}
 $('#phShot').addEventListener('change',e=>{const v=e.target.value;SET.phonePhoto=v!=='live';SET.phoneFrame=v==='frame';saveSet();
   if(PH.connected){phoneSend({t:'hires',on:v==='frame'});if(v==='live')applyRes()}updCam()});
 $('#bCamRe').insertAdjacentHTML('afterend','<button id="bPhoneC" title="Use a phone as the camera">Phone…</button>');
@@ -117,3 +119,43 @@ $('#bCamStart').insertAdjacentHTML('afterend','<button id="bPhoneN">Use a phone�
 $('#bPhoneC').addEventListener('click',openPhone);$('#bPhoneN').addEventListener('click',openPhone);
 $('#projMenu').addEventListener('click',e=>{if(e.target.closest('[data-pm=phone]')){e.stopImmediatePropagation();closeMenus();openPhone()}},true);
 if(SET.phoneHost)phoneListen();
+/* ---------- the Android app Cranimator Camera: the phone listens, Cranimator connects to ws://<address>:8765 ----------
+   text = the same JSON messages as the browser page; binary = 1 byte kind (1 live JPEG, 2 piece of a photo) + data */
+const APP_PORT=8765;let appTries=0;
+function appUrl(a){a=(a||'').trim().replace(/^wss?:\/\//,'').replace(/^https?:\/\//,'').replace(/\/.*$/,'');if(!a)return'';return'ws://'+(/:\d+$/.test(a)?a:a+':'+APP_PORT)}
+function appStatus(t,cls){const el=$('#phAppStat');if(el){el.textContent=t;el.className='hint'+(cls?' '+cls:'')}}
+function appFrame(A,buf){if(A.busy){A.next=buf;return}A.busy=true;
+  createImageBitmap(new Blob([buf],{type:'image/jpeg'})).then(b=>{if(PH.app===A){if(A.cv.width!==b.width||A.cv.height!==b.height){A.cv.width=b.width;A.cv.height=b.height}A.cx.drawImage(b,0,0);
+      if(!A.gotFrame){A.gotFrame=true;appStatus('Connected: '+(PH.label||'phone'),'ok')}}b.close()})
+    .catch(()=>{}).finally(()=>{A.busy=false;if(A.next&&PH.app===A){const n=A.next;A.next=null;appFrame(A,n)}})}
+function appConnect(){
+  clearTimeout(PH.appT);const url=appUrl(SET.appAddr);if(!url||!PH.appWant)return;
+  if(PH.app&&PH.app.ws.readyState<2)return;
+  if(location.protocol==='https:'){appStatus('This page is opened from a secure web address and cannot reach the app. Open Cranimator from the file or use the desktop app.','bad');return}
+  if(PH.connected&&!PH.app){phoneSend({t:'bye'});phoneLost('user')}
+  let ws;try{ws=new WebSocket(url)}catch(e){appStatus('Wrong address: '+e.message,'bad');return}
+  ws.binaryType='arraybuffer';
+  const dc={readyState:'connecting',binaryType:'arraybuffer',onmessage:null,onclose:null,send:t=>{if(ws.readyState===1)ws.send(t)}};
+  const A={ws,dc,cv:null,cx:null,busy:false,next:null,gotFrame:false};PH.app=A;
+  if(!PH.connected)appStatus('Connecting to '+url.slice(5)+'…');
+  ws.onopen=()=>{if(PH.app!==A)return;appTries=0;dc.readyState='open';
+    A.cv=document.createElement('canvas');A.cv.width=1280;A.cv.height=960;A.cx=A.cv.getContext('2d');A.cx.fillStyle='#000';A.cx.fillRect(0,0,1280,960);
+    const ms=A.cv.captureStream();phoneChannel(dc);phoneTrack(ms,ms.getVideoTracks()[0]);appStatus('Connected — waiting for the picture…','ok')};
+  ws.onmessage=e=>{if(PH.app!==A)return;
+    if(typeof e.data==='string'){if(dc.onmessage)dc.onmessage({data:e.data});return}
+    const u=new Uint8Array(e.data,0,1);if(!u.length)return;
+    if(u[0]===1)appFrame(A,e.data.slice(1));else if(u[0]===2&&dc.onmessage)dc.onmessage({data:e.data.slice(1)})};
+  ws.onclose=()=>{if(PH.app!==A)return;const was=dc.readyState==='open';dc.readyState='closed';
+    if(was&&dc.onclose)dc.onclose();PH.app=null;
+    if(!PH.appWant)return;
+    const d=was?1000:Math.min(2000*(++appTries),10000);
+    appStatus(was?'Connection lost — reconnecting…':'The phone does not answer at '+url.slice(5)+'. Is the app open, and are both on the same Wi-Fi? Trying again…','bad');
+    PH.appT=setTimeout(appConnect,d)};
+}
+function appStop(){PH.appWant=false;clearTimeout(PH.appT);if(SET.appOn){SET.appOn=false;saveSet()}
+  if(PH.app){if(PH.connected){phoneSend({t:'bye'});phoneLost('user')}else phoneDropPc()}appStatus('')}
+$('#phAppGo').addEventListener('click',()=>{const a=$('#phAddr').value.trim();if(!appUrl(a))return toast('Type the address shown in the app');
+  SET.appAddr=a;SET.appOn=true;saveSet();if(PH.app){PH.appWant=false;if(PH.connected)phoneLost('user');else phoneDropPc()}PH.appWant=true;appTries=0;appConnect()});
+$('#phAddr').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#phAppGo').click()}});
+$('#phAppOff').addEventListener('click',appStop);
+if(SET.appOn&&SET.appAddr){PH.appWant=true;appConnect()}
