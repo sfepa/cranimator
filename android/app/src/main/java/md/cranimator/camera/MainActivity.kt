@@ -1,0 +1,678 @@
+package md.cranimator.camera
+
+import android.Manifest
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.Color
+import android.graphics.Matrix
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.hardware.camera2.CameraCaptureSession
+import android.hardware.camera2.CameraCharacteristics
+import android.hardware.camera2.CaptureRequest
+import android.hardware.camera2.CaptureResult
+import android.hardware.camera2.TotalCaptureResult
+import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import android.util.Range
+import android.util.Size
+import android.view.Gravity
+import android.view.KeyEvent
+import android.view.Surface
+import android.view.View
+import android.view.ViewGroup
+import android.view.WindowInsets
+import android.view.WindowInsetsController
+import android.view.WindowManager
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.TextView
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.camera.camera2.interop.Camera2CameraControl
+import androidx.camera.camera2.interop.Camera2CameraInfo
+import androidx.camera.camera2.interop.Camera2Interop
+import androidx.camera.camera2.interop.CaptureRequestOptions
+import androidx.camera.camera2.interop.ExperimentalCamera2Interop
+import androidx.camera.core.Camera
+import androidx.camera.core.CameraSelector
+import androidx.camera.core.ImageAnalysis
+import androidx.camera.core.ImageCapture
+import androidx.camera.core.ImageCaptureException
+import androidx.camera.core.ImageProxy
+import androidx.camera.core.Preview
+import androidx.camera.core.resolutionselector.AspectRatioStrategy
+import androidx.camera.core.resolutionselector.ResolutionSelector
+import androidx.camera.core.resolutionselector.ResolutionStrategy
+import androidx.camera.lifecycle.ProcessCameraProvider
+import androidx.camera.view.PreviewView
+import androidx.core.content.ContextCompat
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.ByteArrayOutputStream
+import java.net.Inet4Address
+import java.net.NetworkInterface
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
+
+@androidx.annotation.OptIn(ExperimentalCamera2Interop::class)
+class MainActivity : ComponentActivity(), CamServer.Host {
+
+    companion object {
+        const val PORT = 8765
+        const val GREEN = 0xFF30D158.toInt()
+        const val RED = 0xFFFF3B30.toInt()
+        const val MUTE = 0xFF9A9EA8.toInt()
+    }
+
+    private lateinit var previewView: PreviewView
+    private lateinit var addrText: TextView
+    private lateinit var otherText: TextView
+    private lateinit var statusText: TextView
+    private lateinit var countText: TextView
+    private lateinit var addrBox: LinearLayout
+    private lateinit var capBtn: View
+    private lateinit var flash: View
+
+    private val main = Handler(Looper.getMainLooper())
+    private val frameExec = Executors.newSingleThreadExecutor()
+    private val shotExec = Executors.newSingleThreadExecutor()
+
+    private var server: CamServer? = null
+    private var serverError: String? = null
+    private var clientAddr = ""
+
+    private var camera: Camera? = null
+    private var imageCapture: ImageCapture? = null
+    private var fallbackFrames = false
+    private var photoW = 0
+    private var photoH = 0
+
+    // exposure, focus and white balance: "manual" freezes the values the camera uses right now
+    private var aeManual = false
+    private var afManual = false
+    private var awbManual = false
+    private var expNs = 0L
+    private var iso = 0
+    private var focus = 0f
+    @Volatile private var curExp = 0L
+    @Volatile private var curIso = 0
+    @Volatile private var curFocus = 0f
+    private var manualSensor = false
+    private var expRange: Range<Long>? = null
+    private var isoRange: Range<Int>? = null
+    private var minFocus = 0f
+
+    private val pending = AtomicInteger(0)
+    @Volatile private var lastFrameAt = 0L
+    private var shots = 0
+    private var lastTrigger = 0L
+
+    private val askCamera = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        if (ok) startCamera()
+        else setStatus("Camera access is needed. Allow it in Settings → Apps → Cranimator Camera → Permissions.", RED)
+    }
+
+    // ---------------------------------------------------------------- life cycle
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        buildUi()
+        hideBars()
+        startServer()
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) startCamera()
+        else askCamera.launch(Manifest.permission.CAMERA)
+        main.post(addrTick)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        hideBars()
+    }
+
+    override fun onDestroy() {
+        main.removeCallbacksAndMessages(null)
+        try { server?.stop(500) } catch (_: Exception) {}
+        server = null
+        frameExec.shutdown()
+        shotExec.shutdown()
+        super.onDestroy()
+    }
+
+    private fun hideBars() {
+        if (Build.VERSION.SDK_INT >= 30) {
+            window.insetsController?.let {
+                it.hide(WindowInsets.Type.systemBars())
+                it.systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            }
+        } else {
+            @Suppress("DEPRECATION")
+            window.decorView.systemUiVisibility = (View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or View.SYSTEM_UI_FLAG_FULLSCREEN
+                or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_LAYOUT_STABLE)
+        }
+    }
+
+    // ---------------------------------------------------------------- screen
+
+    private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
+
+    private fun label(size: Float, color: Int, bold: Boolean = false): TextView = TextView(this).apply {
+        textSize = size
+        setTextColor(color)
+        if (bold) typeface = Typeface.DEFAULT_BOLD
+    }
+
+    private fun buildUi() {
+        val root = FrameLayout(this)
+        root.setBackgroundColor(Color.BLACK)
+
+        previewView = PreviewView(this).apply {
+            scaleType = PreviewView.ScaleType.FIT_CENTER
+            implementationMode = PreviewView.ImplementationMode.COMPATIBLE
+        }
+        root.addView(previewView, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+
+        // information panel, top left; tap it to fold the address away
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), dp(10), dp(14), dp(12))
+            background = GradientDrawable().apply { cornerRadius = dp(12).toFloat(); setColor(0xCC16171B.toInt()) }
+        }
+        val title = label(14f, Color.WHITE, true).apply { text = "cranimator camera" }
+        addrBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val addrHint = label(12f, MUTE).apply { text = "Phone address — type it into Cranimator:" }
+        addrText = label(34f, Color.WHITE, true).apply { typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD); text = "…" }
+        otherText = label(12f, MUTE)
+        addrBox.addView(addrHint)
+        addrBox.addView(addrText)
+        addrBox.addView(otherText)
+        statusText = label(14f, MUTE).apply { setPadding(0, dp(6), 0, 0); maxWidth = dp(360) }
+        countText = label(12f, MUTE)
+        panel.addView(title)
+        panel.addView(addrBox)
+        panel.addView(statusText)
+        panel.addView(countText)
+        panel.setOnClickListener { addrBox.visibility = if (addrBox.visibility == View.VISIBLE) View.GONE else View.VISIBLE }
+        root.addView(panel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+            Gravity.TOP or Gravity.START).apply { setMargins(dp(12), dp(12), 0, 0) })
+
+        // Capture button, right side
+        val side = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
+        capBtn = View(this).apply {
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(RED)
+                setStroke(dp(5), Color.WHITE)
+            }
+            isClickable = true
+            contentDescription = "Capture"
+            setOnClickListener { trigger() }
+        }
+        side.addView(capBtn, LinearLayout.LayoutParams(dp(92), dp(92)))
+        side.addView(label(13f, Color.WHITE, true).apply { text = "Capture"; gravity = Gravity.CENTER; setPadding(0, dp(6), 0, 0) })
+        side.addView(label(11f, MUTE).apply { text = "or a volume button"; gravity = Gravity.CENTER })
+        root.addView(side, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+            Gravity.END or Gravity.CENTER_VERTICAL).apply { setMargins(0, 0, dp(24), 0) })
+
+        flash = View(this).apply { setBackgroundColor(Color.WHITE); alpha = 0f; isClickable = false }
+        root.addView(flash, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+
+        setContentView(root)
+        updateStatus()
+    }
+
+    private fun setStatus(t: String, color: Int) {
+        statusText.text = t
+        statusText.setTextColor(color)
+    }
+
+    private fun updateStatus() {
+        val err = serverError
+        when {
+            err != null -> setStatus("Cannot wait for Cranimator: $err", RED)
+            server?.connected == true -> setStatus("Connected to Cranimator" + (if (clientAddr.isNotEmpty()) " ($clientAddr)" else ""), GREEN)
+            else -> setStatus("Waiting for Cranimator… In Cranimator open Project → Phone as a camera and enter this address. The phone and the computer must be on the same Wi-Fi.", MUTE)
+        }
+    }
+
+    private fun addresses(): List<String> = try {
+        NetworkInterface.getNetworkInterfaces().toList()
+            .filter { it.isUp && !it.isLoopback && !it.name.startsWith("rmnet") && !it.name.startsWith("ccmni") && !it.name.startsWith("dummy") && !it.name.startsWith("tun") }
+            .sortedBy { if (it.name.startsWith("wlan") || it.name.startsWith("swlan") || it.name.startsWith("ap")) 0 else 1 }
+            .flatMap { ni -> ni.inetAddresses.toList().filterIsInstance<Inet4Address>().mapNotNull { it.hostAddress } }
+            .distinct()
+    } catch (_: Exception) {
+        emptyList()
+    }
+
+    private val addrTick = object : Runnable {
+        override fun run() {
+            val a = addresses()
+            addrText.text = a.firstOrNull() ?: "no Wi-Fi"
+            otherText.text = if (a.size > 1) "also: " + a.drop(1).joinToString("  ") else if (a.isEmpty()) "Connect the phone to Wi-Fi or switch on its hotspot." else ""
+            main.postDelayed(this, 3000)
+        }
+    }
+
+    // ---------------------------------------------------------------- remote capture
+
+    private fun trigger() {
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastTrigger < 400) return
+        lastTrigger = now
+        val s = server
+        if (s == null || !s.connected) {
+            Toast.makeText(this, "Not connected to Cranimator", Toast.LENGTH_SHORT).show()
+            return
+        }
+        s.sendText("{\"t\":\"capture\"}")
+        capBtn.animate().scaleX(0.85f).scaleY(0.85f).setDuration(80).withEndAction {
+            capBtn.animate().scaleX(1f).scaleY(1f).setDuration(120).start()
+        }.start()
+    }
+
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        when (keyCode) {
+            KeyEvent.KEYCODE_VOLUME_UP, KeyEvent.KEYCODE_VOLUME_DOWN, KeyEvent.KEYCODE_CAMERA,
+            KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_SPACE, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE,
+            KeyEvent.KEYCODE_HEADSETHOOK -> {
+                if (event.repeatCount == 0) trigger()
+                return true
+            }
+        }
+        return super.onKeyDown(keyCode, event)
+    }
+
+    override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
+        if (keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) return true
+        return super.onKeyUp(keyCode, event)
+    }
+
+    // ---------------------------------------------------------------- connection
+
+    private fun startServer() {
+        try {
+            server = CamServer(PORT, this).also { it.start() }
+        } catch (e: Exception) {
+            serverError = e.message ?: e.toString()
+        }
+    }
+
+    override fun onClient(address: String) {
+        main.post {
+            clientAddr = address
+            updateStatus()
+            sendHello()
+        }
+    }
+
+    override fun onClientGone() {
+        main.post { updateStatus() }
+    }
+
+    override fun onServerError(e: Exception) {
+        main.post {
+            serverError = e.message ?: e.toString()
+            updateStatus()
+        }
+    }
+
+    override fun onText(message: String) {
+        main.post { handle(message) }
+    }
+
+    private fun handle(message: String) {
+        val m = try { JSONObject(message) } catch (_: Exception) { return }
+        when (m.optString("t")) {
+            "shoot" -> shoot(m.optString("id"))
+            "set" -> {
+                val c = m.optJSONObject("c") ?: return
+                val err = applySet(c)
+                sendSettings(err)
+                main.postDelayed({ sendSettings(null) }, 500)
+            }
+            "reset" -> {
+                aeManual = false; afManual = false; awbManual = false
+                camera?.cameraControl?.setZoomRatio(1f)
+                camera?.cameraControl?.setExposureCompensationIndex(0)
+                apply3A()
+                main.postDelayed({ sendHello() }, 400)
+            }
+            "bye" -> try { server?.client?.close(1000, "bye") } catch (_: Exception) {}
+        }
+    }
+
+    private fun versionName(): String = try {
+        packageManager.getPackageInfo(packageName, 0).versionName ?: ""
+    } catch (_: Exception) {
+        ""
+    }
+
+    private fun sendHello() {
+        val s = server ?: return
+        if (!s.connected || camera == null) return
+        val o = JSONObject()
+            .put("t", "hello")
+            .put("label", "${Build.MANUFACTURER} ${Build.MODEL} (app)")
+            .put("app", "android")
+            .put("version", versionName())
+            .put("caps", capsJson())
+            .put("settings", settingsJson())
+            .put("photoSrc", "photo")
+        if (photoW > 0) o.put("photo", JSONObject().put("w", photoW).put("h", photoH))
+        s.sendText(o.toString())
+    }
+
+    private fun sendSettings(err: String?) {
+        val o = JSONObject().put("t", "settings").put("settings", settingsJson())
+        if (err != null) o.put("err", err)
+        server?.sendText(o.toString())
+    }
+
+    // ---------------------------------------------------------------- camera
+
+    private fun displayRotation(): Int = try {
+        @Suppress("DEPRECATION")
+        (getSystemService(WINDOW_SERVICE) as WindowManager).defaultDisplay.rotation
+    } catch (_: Exception) {
+        Surface.ROTATION_90
+    }
+
+    private fun startCamera() {
+        val future = ProcessCameraProvider.getInstance(this)
+        future.addListener({
+            val provider = try { future.get() } catch (e: Exception) {
+                setStatus("Camera error: ${e.message}", RED); return@addListener
+            }
+            val rot = displayRotation()
+            val ratio = AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY
+
+            val previewBuilder = Preview.Builder()
+                .setResolutionSelector(ResolutionSelector.Builder().setAspectRatioStrategy(ratio).build())
+                .setTargetRotation(rot)
+            // read what the automatic exposure and focus are doing, so "lock" can freeze exactly these values
+            Camera2Interop.Extender(previewBuilder).setSessionCaptureCallback(object : CameraCaptureSession.CaptureCallback() {
+                override fun onCaptureCompleted(session: CameraCaptureSession, request: CaptureRequest, result: TotalCaptureResult) {
+                    result.get(CaptureResult.SENSOR_EXPOSURE_TIME)?.let { curExp = it }
+                    result.get(CaptureResult.SENSOR_SENSITIVITY)?.let { curIso = it }
+                    result.get(CaptureResult.LENS_FOCUS_DISTANCE)?.let { curFocus = it }
+                }
+            })
+            val preview = previewBuilder.build()
+            preview.setSurfaceProvider(previewView.surfaceProvider)
+
+            val ic = ImageCapture.Builder()
+                .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
+                .setResolutionSelector(ResolutionSelector.Builder()
+                    .setAspectRatioStrategy(ratio)
+                    .setResolutionStrategy(ResolutionStrategy.HIGHEST_AVAILABLE_STRATEGY)
+                    .build())
+                .setTargetRotation(rot)
+                .setJpegQuality(95)
+                .build()
+
+            val analysis = ImageAnalysis.Builder()
+                .setResolutionSelector(ResolutionSelector.Builder()
+                    .setAspectRatioStrategy(ratio)
+                    .setResolutionStrategy(ResolutionStrategy(Size(1280, 960), ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER))
+                    .build())
+                .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+                .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)
+                .setTargetRotation(rot)
+                .build()
+            analysis.setAnalyzer(frameExec) { img -> liveFrame(img) }
+
+            provider.unbindAll()
+            val cam = try {
+                fallbackFrames = false
+                provider.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, preview, ic, analysis)
+            } catch (e: Exception) {
+                // some phones cannot run three camera streams at once: send the on-screen picture instead
+                try {
+                    provider.unbindAll()
+                    fallbackFrames = true
+                    provider.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, preview, ic)
+                } catch (e2: Exception) {
+                    setStatus("Cannot open the camera: ${e2.message}", RED); return@addListener
+                }
+            }
+            camera = cam
+            imageCapture = ic
+            readCharacteristics(cam)
+            ic.resolutionInfo?.let {
+                val r = it.resolution
+                if (it.rotationDegrees % 180 == 0) { photoW = r.width; photoH = r.height } else { photoW = r.height; photoH = r.width }
+            }
+            apply3A()
+            if (fallbackFrames) main.post(screenFrames)
+            sendHello()
+        }, ContextCompat.getMainExecutor(this))
+    }
+
+    private fun readCharacteristics(cam: Camera) {
+        try {
+            val info = Camera2CameraInfo.from(cam.cameraInfo)
+            val caps = info.getCameraCharacteristic(CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES)
+            manualSensor = caps?.contains(CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES_MANUAL_SENSOR) == true
+            expRange = info.getCameraCharacteristic(CameraCharacteristics.SENSOR_INFO_EXPOSURE_TIME_RANGE)
+            isoRange = info.getCameraCharacteristic(CameraCharacteristics.SENSOR_INFO_SENSITIVITY_RANGE)
+            minFocus = info.getCameraCharacteristic(CameraCharacteristics.LENS_INFO_MINIMUM_FOCUS_DISTANCE) ?: 0f
+        } catch (_: Exception) {
+            manualSensor = false
+        }
+    }
+
+    private fun rng(min: Double, max: Double, step: Double): JSONObject =
+        JSONObject().put("min", min).put("max", max).put("step", step)
+
+    /** the same shape as a browser camera's getCapabilities(), so Cranimator builds its usual controls */
+    private fun capsJson(): JSONObject {
+        val c = JSONObject()
+        val cam = camera ?: return c
+        val modes = JSONArray().put("continuous").put("manual")
+        c.put("exposureMode", modes)
+        val er = expRange
+        val ir = isoRange
+        if (manualSensor && er != null && ir != null) {
+            // exposure time in units of 100 µs, as browsers report it; at most 1/10 s
+            c.put("exposureTime", rng(er.lower / 100_000.0, minOf(er.upper, 100_000_000L) / 100_000.0, 0.1))
+            c.put("iso", rng(ir.lower.toDouble(), minOf(ir.upper, 3200).toDouble(), 1.0))
+        }
+        val es = cam.cameraInfo.exposureState
+        if (es.isExposureCompensationSupported) {
+            val st = es.exposureCompensationStep.toDouble()
+            c.put("exposureCompensation", rng(es.exposureCompensationRange.lower * st, es.exposureCompensationRange.upper * st, st))
+        }
+        if (minFocus > 0f) {
+            c.put("focusMode", JSONArray().put("continuous").put("manual"))
+            c.put("focusDistance", rng(0.0, minFocus.toDouble(), 0.01))
+        }
+        c.put("whiteBalanceMode", JSONArray().put("continuous").put("manual"))
+        cam.cameraInfo.zoomState.value?.let {
+            if (it.maxZoomRatio > it.minZoomRatio) c.put("zoom", rng(it.minZoomRatio.toDouble(), it.maxZoomRatio.toDouble(), 0.1))
+        }
+        return c
+    }
+
+    private fun settingsJson(): JSONObject {
+        val o = JSONObject()
+        o.put("exposureMode", if (aeManual) "manual" else "continuous")
+        o.put("focusMode", if (afManual) "manual" else "continuous")
+        o.put("whiteBalanceMode", if (awbManual) "manual" else "continuous")
+        camera?.let { cam ->
+            cam.cameraInfo.zoomState.value?.let { o.put("zoom", it.zoomRatio.toDouble()) }
+            val es = cam.cameraInfo.exposureState
+            if (es.isExposureCompensationSupported) o.put("exposureCompensation", es.exposureCompensationIndex * es.exposureCompensationStep.toDouble())
+        }
+        val e = if (aeManual && expNs > 0) expNs else curExp
+        if (e > 0) o.put("exposureTime", e / 100_000.0)
+        val i = if (aeManual && iso > 0) iso else curIso
+        if (i > 0) o.put("iso", i)
+        o.put("focusDistance", (if (afManual) focus else curFocus).toDouble())
+        if (photoW > 0) { o.put("width", photoW); o.put("height", photoH) }
+        return o
+    }
+
+    private fun applySet(c: JSONObject): String? {
+        val cam = camera ?: return "the camera is not ready"
+        var err: String? = null
+        c.optString("exposureMode").takeIf { it.isNotEmpty() }?.let {
+            aeManual = it == "manual"
+            if (aeManual) { expNs = curExp; iso = curIso }
+        }
+        c.optString("focusMode").takeIf { it.isNotEmpty() }?.let {
+            afManual = it == "manual"
+            if (afManual) focus = curFocus
+        }
+        c.optString("whiteBalanceMode").takeIf { it.isNotEmpty() }?.let { awbManual = it == "manual" }
+        if (c.has("exposureTime")) {
+            expNs = (c.getDouble("exposureTime") * 100_000).toLong()
+            if (iso <= 0) iso = curIso
+            aeManual = true
+        }
+        if (c.has("iso")) {
+            iso = c.getDouble("iso").toInt()
+            if (expNs <= 0) expNs = curExp
+            aeManual = true
+        }
+        if ((c.has("exposureTime") || c.has("iso")) && !manualSensor) err = "this phone does not allow setting exposure time or ISO; exposure is locked instead"
+        if (c.has("focusDistance")) {
+            focus = c.getDouble("focusDistance").toFloat()
+            afManual = true
+        }
+        if (c.has("zoom")) cam.cameraControl.setZoomRatio(c.getDouble("zoom").toFloat())
+        if (c.has("exposureCompensation")) {
+            val st = cam.cameraInfo.exposureState.exposureCompensationStep.toDouble()
+            if (st > 0) cam.cameraControl.setExposureCompensationIndex(Math.round(c.getDouble("exposureCompensation") / st).toInt())
+        }
+        apply3A()
+        return err
+    }
+
+    private fun apply3A() {
+        val cam = camera ?: return
+        val b = CaptureRequestOptions.Builder()
+        if (aeManual) {
+            if (manualSensor && expNs > 0 && iso > 0) {
+                b.setCaptureRequestOption(CaptureRequest.CONTROL_AE_MODE, CaptureRequest.CONTROL_AE_MODE_OFF)
+                b.setCaptureRequestOption(CaptureRequest.SENSOR_EXPOSURE_TIME, expNs)
+                b.setCaptureRequestOption(CaptureRequest.SENSOR_SENSITIVITY, iso)
+            } else {
+                b.setCaptureRequestOption(CaptureRequest.CONTROL_AE_LOCK, true)
+            }
+        }
+        if (afManual) {
+            b.setCaptureRequestOption(CaptureRequest.CONTROL_AF_MODE, CaptureRequest.CONTROL_AF_MODE_OFF)
+            b.setCaptureRequestOption(CaptureRequest.LENS_FOCUS_DISTANCE, focus)
+        }
+        if (awbManual) b.setCaptureRequestOption(CaptureRequest.CONTROL_AWB_LOCK, true)
+        try {
+            Camera2CameraControl.from(cam.cameraControl).setCaptureRequestOptions(b.build())
+        } catch (_: Exception) {}
+    }
+
+    // ---------------------------------------------------------------- pictures
+
+    /** live picture for Cranimator: small JPEGs, ~15 per second, skipped while a photo is on its way */
+    private fun liveFrame(img: ImageProxy) {
+        try {
+            val s = server ?: return
+            val now = SystemClock.elapsedRealtime()
+            if (!s.connected || pending.get() > 0 || now - lastFrameAt < 66 || s.busy()) return
+            lastFrameAt = now
+            var bmp = img.toBitmap()
+            val r = img.imageInfo.rotationDegrees
+            if (r != 0) {
+                val m = Matrix()
+                m.postRotate(r.toFloat())
+                bmp = Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, m, true)
+            }
+            sendJpeg(s, bmp)
+        } catch (_: Exception) {
+        } finally {
+            img.close()
+        }
+    }
+
+    private fun sendJpeg(s: CamServer, bmp: Bitmap) {
+        val out = ByteArrayOutputStream(150_000)
+        bmp.compress(Bitmap.CompressFormat.JPEG, 72, out)
+        s.sendBin(1, out.toByteArray())
+    }
+
+    /** used only when the phone cannot run the separate live stream */
+    private val screenFrames = object : Runnable {
+        override fun run() {
+            val s = server
+            if (s != null && s.connected && pending.get() == 0 && !s.busy()) {
+                val b = previewView.bitmap
+                if (b != null) frameExec.execute {
+                    try {
+                        val k = 1280f / maxOf(b.width, b.height)
+                        val small = if (k < 1f) Bitmap.createScaledBitmap(b, (b.width * k).toInt(), (b.height * k).toInt(), true) else b
+                        sendJpeg(s, small)
+                    } catch (_: Exception) {}
+                }
+            }
+            main.postDelayed(this, 100)
+        }
+    }
+
+    private fun shoot(id: String) {
+        val ic = imageCapture
+        if (ic == null) {
+            server?.sendText(JSONObject().put("t", "photo-error").put("id", id).put("msg", "the camera is not ready").toString())
+            return
+        }
+        pending.incrementAndGet()
+        val t0 = SystemClock.elapsedRealtime()
+        val buf = ByteArrayOutputStream(8_000_000)
+        val opts = ImageCapture.OutputFileOptions.Builder(buf).build()
+        ic.takePicture(opts, shotExec, object : ImageCapture.OnImageSavedCallback {
+            override fun onCaptureStarted() {
+                // the picture is being exposed now: Cranimator may let the animator move the puppet
+                server?.sendText(JSONObject().put("t", "taken").put("id", id).toString())
+                main.post { blink() }
+            }
+
+            override fun onImageSaved(output: ImageCapture.OutputFileResults) {
+                val bytes = buf.toByteArray()
+                sendPhoto(id, bytes, SystemClock.elapsedRealtime() - t0)
+                pending.decrementAndGet()
+            }
+
+            override fun onError(exception: ImageCaptureException) {
+                pending.decrementAndGet()
+                server?.sendText(JSONObject().put("t", "photo-error").put("id", id).put("msg", exception.message ?: "the photo failed").toString())
+            }
+        })
+    }
+
+    private fun sendPhoto(id: String, b: ByteArray, ms: Long) {
+        val s = server ?: return
+        s.sendText(JSONObject().put("t", "photo").put("id", id).put("size", b.size).put("mime", "image/jpeg").put("ms", ms).toString())
+        val chunk = 256 * 1024
+        var o = 0
+        while (o < b.size) {
+            val n = minOf(chunk, b.size - o)
+            if (!s.sendBin(2, b, o, n)) break
+            o += n
+        }
+        s.sendText(JSONObject().put("t", "photo-end").put("id", id).toString())
+        main.post {
+            shots++
+            countText.text = "Photos sent: $shots · last ${"%.1f".format(b.size / 1048576.0)} MB"
+        }
+    }
+
+    private fun blink() {
+        flash.animate().cancel()
+        flash.alpha = 0.7f
+        flash.animate().alpha(0f).setDuration(250).start()
+    }
+}
