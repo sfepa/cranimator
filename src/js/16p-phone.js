@@ -20,10 +20,10 @@ const sigUrl=()=>(SET.sigUrl||'').trim()||SIG_DEFAULT;
 const newHostId=()=>'hf-'+Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
 function phoneLink(){const base=phoneBase();if(!SET.phoneHost)return'';
   return base+(base.includes('#')?'&':'#')+'h='+SET.phoneHost+((SET.sigUrl||'').trim()?'&s='+encodeURIComponent(SET.sigUrl.trim()):'')}
-function phoneStatus(t,cls){const el=$('#phStat');if(el){el.textContent=t;el.className='hint'+(cls?' '+cls:'')}}
+function phoneStatus(t,cls){if(PH.app||PH.appWant){t='Not in use: the app is connected.';cls=''}const el=$('#phStat');if(el){el.textContent=t;el.className='hint'+(cls?' '+cls:'')}}
 function drawPhoneQR(){const box=$('#phQR');box.textContent='';const link=phoneLink();$('#phLink').textContent=link;$('#phLink').href=link||'#';
   if(!link){box.innerHTML='<p class="hint">Enter the address of the phone page in Connection settings below.</p>';return}
-  try{const c=QR.canvas(link,5);c.style.width=c.style.height='220px';c.style.imageRendering='pixelated';box.append(c)}catch(e){box.textContent=e.message}}
+  try{const c=QR.canvas(link,5);c.style.width=c.style.height='150px';c.style.imageRendering='pixelated';box.append(c)}catch(e){box.textContent=e.message}}
 /* listen for the phone all the time (same code every time), so the phone can come back by itself */
 function phoneListen(){
   if(PH.sig)return;
@@ -107,7 +107,7 @@ function syncPhoneCtl(){const box=$('#camctl');if(!box||!PH.connected)return;
 $('#phUrl').addEventListener('change',e=>{SET.phoneUrl=e.target.value.trim();saveSet();phoneReset();phoneWait()});
 $('#phSig').addEventListener('change',e=>{SET.sigUrl=e.target.value.trim();saveSet();phoneReset();phoneWait()});
 $('#phNew').addEventListener('click',()=>{if(PH.app)return toast('The app is connected: the code is for the browser page');if(PH.connected){phoneSend({t:'bye'});phoneLost('user')}SET.phoneHost=newHostId();saveSet();phoneReset();phoneWait();toast('New code: the old link no longer works')});
-$('#phOff').addEventListener('click',()=>{appStop();if(PH.connected||PH.pc){phoneSend({t:'bye'});phoneLost('user')}PH.lost=false;phoneWait()});
+$('#phOff').addEventListener('click',()=>{if(!PH.app&&(PH.connected||PH.pc)){phoneSend({t:'bye'});phoneLost('user')}PH.lost=false;phoneWait()});
 $('#phCopy').addEventListener('click',async()=>{const l=phoneLink();if(!l)return;try{await navigator.clipboard.writeText(l);toast('Link copied')}catch(e){toast(l,8000)}});
 $('#phUrl').placeholder=PHONE_DEFAULT+' (default)';
 const phoneShot=()=>SET.phonePhoto===false?'live':SET.phoneFrame?'frame':'photo';
@@ -136,12 +136,14 @@ function appConnect(){
   let ws;try{ws=new WebSocket(url)}catch(e){appStatus('Wrong address: '+e.message,'bad');return}
   ws.binaryType='arraybuffer';
   const dc={readyState:'connecting',binaryType:'arraybuffer',onmessage:null,onclose:null,send:t=>{if(ws.readyState===1)ws.send(t)}};
-  const A={ws,dc,cv:null,cx:null,busy:false,next:null,gotFrame:false};PH.app=A;
+  const A={ws,dc,cv:null,cx:null,busy:false,next:null,gotFrame:false,last:performance.now()};PH.app=A;
+  /* Wi-Fi that drops quietly leaves the socket hanging: no word from the phone for 6 s = gone */
+  A.dog=setInterval(()=>{if(PH.app!==A){clearInterval(A.dog);return}if(dc.readyState==='open'&&performance.now()-A.last>6000){const h=ws.onclose;ws.onclose=null;ws.onmessage=null;try{ws.close()}catch(e){}clearInterval(A.dog);h&&h()}},1000);
   if(!PH.connected)appStatus('Connecting to '+url.slice(5)+'…');
   ws.onopen=()=>{if(PH.app!==A)return;appTries=0;dc.readyState='open';
     A.cv=document.createElement('canvas');A.cv.width=1280;A.cv.height=960;A.cx=A.cv.getContext('2d');A.cx.fillStyle='#000';A.cx.fillRect(0,0,1280,960);
     const ms=A.cv.captureStream();phoneChannel(dc);phoneTrack(ms,ms.getVideoTracks()[0]);appStatus('Connected — waiting for the picture…','ok')};
-  ws.onmessage=e=>{if(PH.app!==A)return;
+  ws.onmessage=e=>{if(PH.app!==A)return;A.last=performance.now();
     if(typeof e.data==='string'){if(dc.onmessage)dc.onmessage({data:e.data});return}
     const u=new Uint8Array(e.data,0,1);if(!u.length)return;
     if(u[0]===1)appFrame(A,e.data.slice(1));else if(u[0]===2&&dc.onmessage)dc.onmessage({data:e.data.slice(1)})};
@@ -153,7 +155,7 @@ function appConnect(){
     PH.appT=setTimeout(appConnect,d)};
 }
 function appStop(){PH.appWant=false;clearTimeout(PH.appT);if(SET.appOn){SET.appOn=false;saveSet()}
-  if(PH.app){if(PH.connected){phoneSend({t:'bye'});phoneLost('user')}else phoneDropPc()}appStatus('')}
+  if(PH.app){if(PH.connected){phoneSend({t:'bye'});phoneLost('user')}else phoneDropPc()}appStatus('');if($('#dPhone').open)phoneWait()}
 $('#phAppGo').addEventListener('click',()=>{const a=$('#phAddr').value.trim();if(!appUrl(a))return toast('Type the address shown in the app');
   SET.appAddr=a;SET.appOn=true;saveSet();if(PH.app){PH.appWant=false;if(PH.connected)phoneLost('user');else phoneDropPc()}PH.appWant=true;appTries=0;appConnect()});
 $('#phAddr').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#phAppGo').click()}});
