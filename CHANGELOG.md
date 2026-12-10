@@ -2,7 +2,7 @@
 
 ## 0.14.0 — 2026-12-10
 
-Cranimator Camera, an app for Android phones: works on a Wi-Fi without internet or on the phone’s hotspot, type the address the phone shows once and it reconnects by itself; real exposure, focus and white balance locks against flicker. Capture from the phone: a Capture button in the app and on the browser phone page, and in the app also the volume buttons or a Bluetooth selfie remote
+Cranimator Camera, an app for Android phones: works on a Wi-Fi without internet or on the phone’s hotspot, type the address the phone shows once and it reconnects by itself; real exposure, focus and white balance locks against flicker. Capture from the phone: a Capture button in the app and on the browser phone page, and in the app also the volume buttons or a Bluetooth selfie remote. The Phone as a camera window shows the app and the browser page side by side, each with its own settings; a phone link that goes quiet (Wi-Fi dropped) is noticed within seconds and reconnects by itself
 
 ## 0.13.0 — 2026-12-10
 

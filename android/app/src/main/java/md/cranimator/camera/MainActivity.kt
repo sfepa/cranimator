@@ -128,6 +128,7 @@ class MainActivity : ComponentActivity(), CamServer.Host {
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) startCamera()
         else askCamera.launch(Manifest.permission.CAMERA)
         main.post(addrTick)
+        main.post(pingTick)
     }
 
     override fun onResume() {
@@ -256,6 +257,14 @@ class MainActivity : ComponentActivity(), CamServer.Host {
             addrText.text = a.firstOrNull() ?: "no Wi-Fi"
             otherText.text = if (a.size > 1) "also: " + a.drop(1).joinToString("  ") else if (a.isEmpty()) "Connect the phone to Wi-Fi or switch on its hotspot." else ""
             main.postDelayed(this, 3000)
+        }
+    }
+
+    /** a sign of life every 2 s, so Cranimator can tell a quiet link from a dead one */
+    private val pingTick = object : Runnable {
+        override fun run() {
+            server?.let { if (it.connected) it.sendText("{\"t\":\"ping\"}") }
+            main.postDelayed(this, 2000)
         }
     }
 
