@@ -98,11 +98,11 @@ ipcMain.handle('cr:pickFolder', async (e, title, def) => {
 });
 ipcMain.handle('cr:pickProject', async (e, def) => {
   const t = testAnswer(); if (t !== undefined) return t;
-  const r = await dialog.showOpenDialog(win, { title: 'Open project', defaultPath: def, properties: ['openFile'], filters: [{ name: 'Cranimator project', extensions: ['cranim', 'hfproj', 'zip'] }] });
+  const r = await dialog.showOpenDialog(win, { title: 'Open project', defaultPath: def, properties: ['openFile'], filters: [{ name: 'Cranimator project', extensions: ['cranim', 'zip'] }] });
   return r.canceled ? null : r.filePaths[0];
 });
 ipcMain.handle('cr:readFile', async (e, p) => {
-  if (typeof p !== 'string' || !path.isAbsolute(p) || !/\.(cranim|hfproj|zip)$/i.test(p)) return null;
+  if (typeof p !== 'string' || !path.isAbsolute(p) || !/\.(cranim|zip)$/i.test(p)) return null;
   try { const b = await fsp.readFile(p); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); } catch (err) { return null; }
 });
 

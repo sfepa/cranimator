@@ -32,10 +32,11 @@ Copy or move the folder to take the project to another computer, and open the `.
 ## Main features
 
 - Live camera view, capture with exposures ×1 ×2 ×3, onion skin, playback forwards and backwards
-- Timeline with zoom, holds, In/Out, star marks with comments, X-Sheet
+- Timeline with zoom, holds, In/Out, star marks with comments
 - Reference layers (image sequences and video), audio track
 - Guides: grids, masks, drawing layer with Bézier curves, Motion path with easing
 - Keying soft proof, histogram
+- Correct: stabilizer by registration marks, reduce flicker
 - Export to PNG sequence, MP4 and MOV (with sound)
 - Double-click a frame to see it at full resolution
 - A phone can be the camera (scan a QR code; see `phone/`)
