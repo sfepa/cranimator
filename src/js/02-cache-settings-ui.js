@@ -23,6 +23,10 @@ function scaled(src,sw,sh,maxW){const k=Math.min(1,maxW/sw);const c=document.cre
 async function derivs(src,w,h){return{prev:await toBlob(scaled(src,w,h,960),'image/jpeg',.88),thumb:await toBlob(scaled(src,w,h,220),'image/jpeg',.8)}}
 /* frames: the browser keeps the full PNG in its storage; the desktop app keeps it as a file in the project folder (hooks set in 16d) */
 let frameStoreHook=null,frameFileHook=null;
+let frameReplaceHook=null;
+async function replaceFrame(id,png,src,w,h,sc=SC){const d=await derivs(src,w,h),rec={png,...d,w,h};if(frameReplaceHook&&await frameReplaceHook(id,png,sc))delete rec.png;await DB.put('blobs',rec,id);
+  const b=cache.get(id);if(b){cache.delete(id);if(b!==lastBmp&&b.close)b.close()}if(full.id===id){if(full.bmp)full.bmp.close();full.bmp=null;full.id=null}
+  const u=thumbs.get(id);if(u)URL.revokeObjectURL(u);thumbs.set(id,URL.createObjectURL(d.thumb));FLK.means.delete(id)}
 async function frameRec(id,sc=SC){const r=await DB.get('blobs',id);if(!r||r.png||!frameFileHook)return r;const b=await frameFileHook(id,sc);return b?{...r,png:b}:r}
 async function storeFrame(png,src,w,h,kind){const id=uid();const d=await derivs(src,w,h),rec={png,...d,w,h};if(frameStoreHook&&await frameStoreHook(id,png,kind))delete rec.png;await DB.put('blobs',rec,id);thumbs.set(id,URL.createObjectURL(d.thumb));return id}
 
@@ -66,6 +70,6 @@ document.addEventListener('change',e=>{if(e.target.type==='range'||e.target.type
 
 function showTab(t){if(!$('#p-'+t))t='shoot';SET.tab=t;saveSet();$$('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));$$('.pane').forEach(p=>p.classList.toggle('show',p.id==='p-'+t));
   if(t==='cam')listCams();
-  if(!SC)return;if(t==='layers')updMP();if(t==='xs')renderXS();if(t==='proj')projInfo()}
+  if(!SC)return;if(t==='layers')updMP();if(t==='proj')projInfo()}
 $$('.tabs button').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
 

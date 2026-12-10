@@ -22,10 +22,8 @@ async function capture(){
   try{
     if(SET.delay>0){for(let s=SET.delay;s>0;s--){$('#count').textContent=s;$('#count').classList.add('show');await sleep(1000)}$('#count').classList.remove('show')}
     if(SET.blackout){$('#black').classList.add('show');await sleep(150);await nextVFrame()}
+    if(PH.connected&&SET.phonePhoto!==false){await phoneCapture();return}
     let photo=null;
-    if(PH.connected&&SET.phonePhoto!==false){$('#count').textContent='…';$('#count').classList.add('show');
-      try{const blob=await phoneShoot();photo=await createImageBitmap(blob,{imageOrientation:'from-image'})}finally{$('#count').classList.remove('show')}
-      const lv=video.videoWidth>=video.videoHeight,lp=photo.width>=photo.height;if(video.videoWidth&&lv!==lp)toast('The phone photo is turned differently from the live view — hold the phone sideways and switch on auto-rotate',6000)}
     const {w,h}=photo?camDims(photo):camDims();
     const c=document.createElement('canvas');c.width=w;c.height=h;const cx=c.getContext('2d',{willReadFrequently:SET.avg>1});
     if(photo){drawVideoTo(cx,w,h,photo);photo.close()}
@@ -49,6 +47,31 @@ async function capture(){
     persistOnce();
   }catch(e){toast('Capture error: '+e.message);console.error(e)}
   finally{capturing=false;$('#cap').disabled=false;$('#black').classList.remove('show');$('#count').classList.remove('show')}
+}
+/* phone: the shot goes on the timeline at once from the live picture; the full photo replaces it when it has arrived.
+   Capture is free again as soon as the phone has taken the photo, so the puppet can be moved while the photo travels. */
+async function phoneCapture(){
+  $('#count').textContent='…';$('#count').classList.add('show');
+  if(PH.busy)await PH.busy;
+  const sc=SC,p=PR,n=(sc.capCount||0)+1,job=phoneShoot();
+  const {w,h}=camDims(),c=document.createElement('canvas');c.width=w;c.height=h;drawVideoTo(c.getContext('2d'),w,h);
+  $('#black').classList.remove('show');shutter();$('#stage').classList.add('flash');setTimeout(()=>$('#stage').classList.remove('flash'),110);
+  const id=await storeFrame(await toBlob(c,'image/png'),c,w,h,'cap');
+  if(!sc.w){sc.w=w;sc.h=h;ensureDrawSize()}
+  pushUndo();const at=insIdx(),nf={id,hold:SET.expo,note:'',at:Date.now(),src:'phone · live picture',pend:true};sc.frames.splice(at,0,nf);
+  if(SET.insert)S.insAt=at+1;S.pos=len();S.sel.clear();S.scrubEx=null;sc.capCount=n;saveScene();renderTL();persistOnce();
+  PH.busy=(async()=>{try{
+      const photo=await createImageBitmap(await job,{imageOrientation:'from-image'});
+      if(video.videoWidth&&(video.videoWidth>=video.videoHeight)!==(photo.width>=photo.height))toast('The phone photo is turned differently from the live view — hold the phone sideways and switch on auto-rotate',6000);
+      const d=camDims(photo),fc=document.createElement('canvas');fc.width=d.w;fc.height=d.h;drawVideoTo(fc.getContext('2d'),d.w,d.h,photo);photo.close();
+      const png=await toBlob(fc,'image/png');await replaceFrame(id,png,fc,d.w,d.h,sc);
+      if(sc.w===w&&sc.h===h&&(d.w!==w||d.h!==h)){sc.w=d.w;sc.h=d.h}
+      nf.src=phoneShot()==='frame'||PH.photoSrc==='video'?'phone · video frame':'phone · full photo';delete nf.pend;
+      if(sc===SC&&stabReady())try{await stabFrame(nf,fc)}catch(e){}
+      if(p&&p.dir&&!p.path)writeBackup(png,n);
+    }catch(e){delete nf.pend;toast(`The full photo did not arrive (${e.message}) — the live picture is kept for this frame`,6000)}
+    if(sc===SC){saveScene();renderTL()}else await DB.put('scenes',sc)})();
+  await job.taken;$('#count').classList.remove('show');
 }
 let persisted=false;function persistOnce(){if(persisted)return;persisted=true;try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}}
 async function dirPerm(d){try{if(!d.queryPermission)return true;if((await d.queryPermission({mode:'readwrite'}))==='granted')return true;return(await d.requestPermission({mode:'readwrite'}))==='granted'}catch(e){return false}}

@@ -59,7 +59,7 @@ const IC=[['#bHome','first','First'],['#bPrev','prev','Back'],['#bRev','rplay','
   ['#bProjMenu','folder','Project ▾'],['#bSceneMenu','scene','Scene ▾'],['#bImport','import','Import frames'],['#bExport','export','Export…'],['#bFull','full','Full screen'],['#bHelp','keys','Shortcuts'],
   ['#bPanel','panel','Tools'],['[data-tog=onionOn]','onion','Onion skin'],['#bPick','pick','Pick from view'],['[data-tool=curve]','curve','Curve'],
   ['[data-tab=shoot]','camera','Capture'],['[data-tab=onion]','onion','Onion'],['[data-tab=cam]','sliders','Camera'],['[data-tab=layers]','grid','Guides'],['[data-tab=ref]','image','Reference'],
-  ['[data-tab=audio]','audio','Audio'],['[data-tab=xs]','sheet','X-Sheet'],['[data-tab=play]','playback','Playback'],['[data-tab=key]','proof','Key'],['[data-tab=proj]','folder','Project'],['[data-tab=phone]','phone','Phone']];
+  ['[data-tab=audio]','audio','Audio'],['[data-tab=fix]','stab','Correct'],['[data-tab=play]','playback','Playback'],['[data-tab=key]','proof','Key'],['[data-tab=proj]','folder','Project'],['[data-tab=phone]','phone','Phone']];
 function setBtn(b,ic,txt){b.classList.add('ib');b.innerHTML=`<svg class="i" aria-hidden="true"><use href="#i-${ic}"/></svg><span class="t"></span>`;b.querySelector('.t').textContent=txt;
   if(!b.dataset.tt)b.dataset.tt=b.title||'';b.title=b.dataset.tt?(b.dataset.tt.toLowerCase().startsWith(txt.toLowerCase())?b.dataset.tt:txt+' — '+b.dataset.tt):txt;b.setAttribute('aria-label',txt)}
 for(const [sel,ic,txt] of IC)for(const b of $$(sel))setBtn(b,ic,txt);
