@@ -32,7 +32,7 @@ function ncc(I,T){
   return{x:bx+sx,y:by+sy,score:best}}
 async function stTemplates(){
   const s=SC.stab,key=s.refId+'|'+JSON.stringify(s.marks);if(tplCache.key===key)return tplCache.t;
-  const r=await DB.get('blobs',s.refId);if(!r)return null;const bmp=await createImageBitmap(r.png),fw=bmp.width;
+  const r=await frameRec(s.refId);if(!r)return null;const bmp=await createImageBitmap(r.png),fw=bmp.width;
   const t=s.marks.map(m=>{const X=m.x*fw,Y=m.y*fw,BW=m.w*fw,BH=m.h*fw,f=Math.max(1,Math.round(Math.min(BW,BH)/36));
     return{full:normTpl(grayOf(bmp,X,Y,BW,BH,1)),coarse:normTpl(grayOf(bmp,X,Y,BW,BH,f)),f}});
   bmp.close();tplCache={key,t};return t}
@@ -56,7 +56,7 @@ async function stCompute(src,fw){
   return{a,tx:qc.x-(c*pc.x-sn*pc.y),ty:qc.y-(sn*pc.x+c*pc.y),s:minS,ok:minS>=STAB_MIN&&scaleOk&&P.length===s.marks.length,v:s.ver}}
 async function stabFrame(f,src){
   if(!stabReady())return;if(f.st&&f.st.man&&f.st.v===SC.stab.ver)return;
-  let bmp=src;if(!bmp){const r=await DB.get('blobs',f.id);if(!r)return;bmp=await createImageBitmap(r.png)}
+  let bmp=src;if(!bmp){const r=await frameRec(f.id);if(!r)return;bmp=await createImageBitmap(r.png)}
   try{const st=f.id===SC.stab.refId?{a:0,tx:0,ty:0,s:1,ok:true,v:SC.stab.ver}:await stCompute(bmp,bmp.width);if(st)f.st=st}finally{if(!src)bmp.close()}}
 async function stAnalyze(all){
   if(!stabReady()||stRunning)return;stRunning=true;const fr=SC.frames,seen=new Set();let k=0;
@@ -114,6 +114,7 @@ function stNudge(e){
   switch(e.key){case'ArrowLeft':st.tx-=k/fw;break;case'ArrowRight':st.tx+=k/fw;break;case'ArrowUp':st.ty-=k/fw;break;case'ArrowDown':st.ty+=k/fw;break;
     case'[':st.a-=(e.shiftKey?1:.1)*Math.PI/180;break;case']':st.a+=(e.shiftKey?1:.1)*Math.PI/180;break;default:return false}
   pushUndo();st.man=true;st.ok=true;st.s=1;for(const g of SC.frames)if(g.id===f.id)g.st=st;if(!SET.stabOn)setOpt('stabOn',true);saveScene();renderTL();stInfo();return true}
-async function stRender(id,st){const r=await DB.get('blobs',id),bmp=await createImageBitmap(r.png),c=document.createElement('canvas');c.width=bmp.width;c.height=bmp.height;
-  const g=c.getContext('2d');stApply(g,0,0,bmp.width,st);g.drawImage(bmp,0,0);bmp.close();return toBlob(c,'image/png')}
+async function stRender(id,st,gn){const r=await frameRec(id),bmp=await createImageBitmap(r.png),c=document.createElement('canvas');c.width=bmp.width;c.height=bmp.height;
+  const g=c.getContext('2d');if(st)stApply(g,0,0,bmp.width,st);g.drawImage(bmp,0,0);bmp.close();
+  if(gn){const im=g.getImageData(0,0,c.width,c.height);applyGain(im.data,gn);g.putImageData(im,0,0)}return toBlob(c,'image/png')}
 

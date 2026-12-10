@@ -5,7 +5,7 @@
     <div class="menu" id="projMenu" hidden>
       <button data-pm="new">New project…</button><button data-pm="open">Open project…</button><button data-pm="import">Import frames…</button><button data-pm="save">Save project <kbd>Ctrl+S</kbd></button><button data-pm="settings">Project settings…</button>
       <hr><div class="sub"><button data-pm="ui">Buttons <span>▸</span></button><div class="menu submenu" id="uiMenu" hidden><button data-pm="ui-text">Text</button><button data-pm="ui-icons">Icons</button><button data-pm="ui-both">Icons + text</button></div></div><button data-pm="hints">Show descriptions</button>
-      <hr><button data-pm="timeline">Timeline scale…</button><button data-pm="phone">Phone as a camera…</button><button data-pm="keys">Keyboard shortcuts <kbd>?</kbd></button>
+      <hr><button data-pm="phone">Phone as a camera…</button><button data-pm="keys">Keyboard shortcuts <kbd>?</kbd></button>
       <hr><button data-pm="help">Help</button><button data-pm="about">About Cranimator</button>
     </div></div>
   <div class="mwrap"><button id="bSceneMenu" aria-haspopup="true">Scene ▾</button>
@@ -48,7 +48,7 @@
       <label>Frame averaging (noise reduction) <select data-set="avg"><option value="1">off</option><option value="2">2 frames</option><option value="4">4 frames</option><option value="8">8 frames</option></select></label>
       <label>Capture delay, s <input type="number" data-set="delay" min="0" max="30"></label>
       <label><input type="checkbox" data-set="blackout"> Black out the screen during capture</label>
-      <label><input type="checkbox" data-set="shutter"> Shutter sound</label>
+      <label>Shutter sound <select data-set="shutterSnd"><option value="off">off</option><option value="click">click</option><option value="mirror">DSLR mirror</option><option value="film">film camera</option><option value="tick">soft tick</option><option value="beep">beep</option></select></label>
       <h4>Stabilize by registration marks</h4>
       <p class="hint">For drawings with registration crosses that shift a little from sheet to sheet. Set the marks once on a shot frame; every frame is then aligned to it. The original shots are not changed.</p>
       <div class="row"><button id="stMarks" title="Drag a box around each cross on a shot frame (1–3 marks; 2 also fix rotation)">Set marks</button><button id="stClear">Clear marks</button></div>
@@ -58,15 +58,9 @@
       <label><input type="checkbox" data-set="stabMarks"> Show mark boxes</label>
       <div class="row"><button id="stRun">Analyze all frames</button><span id="stInfo" class="hint"></span></div>
       <p class="hint">Use two marks far apart to also correct rotation. Keep only one cross inside each dashed search area. Frames where the marks were not found get “!” on the timeline: view one and use Alt + arrows to nudge it (Shift = 10 px), Alt + [ / ] to rotate. Gaps at the edges are hidden later by a mask.</p>
-      <h4>Shooting between frames</h4>
-      <p class="hint">Unlock the LIVE frame on the timeline (padlock in its corner) and drag it between existing frames — new shots are then inserted there. Lock it again to return LIVE to the end. Use ×1 ×2 ×3 next to Capture to shoot on ones, twos or threes.</p>
       <h4>Time-lapse</h4>
       <div class="row"><label>every <input type="number" data-set="ivSec" min="1" max="3600"> s</label><label>frames <input type="number" data-set="ivCount" min="1" max="99999"></label></div>
       <div class="row"><button id="bIv">Start time-lapse</button><span id="ivStat" class="hint"></span></div>
-      <h4>Project folder</h4>
-      <p class="hint">If the project has a folder on disk, every shot is also written there as a PNG (in a sub-folder per scene), and Save project writes the project file there. Chrome and Edge.</p>
-      <span id="dirName" class="hint"></span>
-      <div class="row"><button id="bDir">Project settings…</button></div>
     </div>
 
     <div class="pane" id="p-onion">
@@ -86,6 +80,9 @@
       <label>Contrast <input type="range" data-set="contrast" min="40" max="250"><output data-out="contrast"></output></label>
       <div class="row"><button id="bLvReset">Reset levels</button></div>
       <label><input type="checkbox" data-set="hires"> Show full-resolution PNG when stopped (Hi-Res)</label>
+      <h4>Reduce flicker</h4>
+      <label><input type="checkbox" data-set="deflick"> Even out brightness between shots</label>
+      <p class="hint">For light that changes a little from shot to shot (daylight, mains-powered lamps, a camera in auto mode). Each frame is brought to the brightness and colour of its neighbours; slow, deliberate changes stay. The shots themselves are not changed: switch it on in Export to apply it to the exported files.</p>
     </div>
 
     <div class="pane" id="p-cam">
