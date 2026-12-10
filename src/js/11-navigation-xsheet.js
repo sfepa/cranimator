@@ -61,19 +61,6 @@ $('#bFull').addEventListener('click',fullscreen);
 function fullscreen(){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{})}
 $('#stage').addEventListener('pointermove',e=>{const b=e.currentTarget.getBoundingClientRect();S.mx=(e.clientX-b.left)/b.width;S.my=(e.clientY-b.top)/b.height});
 
-/* ---------- X-Sheet ---------- */
-function renderXS(){
-  if(!$('#p-xs').classList.contains('show')||!SC)return;
-  const tb=$('#xsb'),frag=document.createDocumentFragment();tb.textContent='';calcCum();
-  SC.frames.forEach((f,i)=>{
-    const tr=document.createElement('tr');if(i===S.pos)tr.className='cur';
-    tr.innerHTML=`<td>${exAt(i)+1}</td><td>${i+1}</td><td>${tc(exAt(i)/SC.fps)}</td><td><input type="number" min="1" max="99"></td><td><input type="text" placeholder="—"></td>`;
-    const [h,nt]=tr.querySelectorAll('input');h.value=f.hold;nt.value=f.note||'';
-    h.addEventListener('change',()=>{pushUndo();f.hold=clamp(Math.round(+h.value)||1,1,99);changed()});
-    nt.addEventListener('change',()=>{pushUndo();f.note=nt.value.slice(0,200);saveScene();renderTL()});
-    for(const td of [...tr.children].slice(0,3))td.addEventListener('click',()=>goTo(i));
-    frag.append(tr);
-  });
-  tb.append(frag);
-}
+/* ---------- X-Sheet: taken out in 0.13.0 (the timeline does the same); the code is in the git history, src/js/11-navigation-xsheet.js of 0.12.0 ---------- */
+function renderXS(){}
 

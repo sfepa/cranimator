@@ -1,11 +1,11 @@
 /* ---------- scenes ---------- */
-const newSceneObj=name=>({id:uid(),projectId:null,name,fps:12,frames:[],inP:null,outP:null,audioOffset:0,capCount:0,w:0,h:0,created:Date.now(),ref:{...REFDEF}});
+const newSceneObj=name=>({id:uid(),projectId:null,name,fps:12,frames:[],inP:null,outP:null,audioOffset:0,capCount:0,w:0,h:0,created:Date.now(),refs:[]});
 let saveT=null;
 function saveScene(){clearTimeout(saveT);const s=SC;saveT=setTimeout(()=>{saveT=null;DB.put('scenes',s).catch(e=>toast('Save error: '+e.message))},250)}
 function flushSave(){if(saveT){clearTimeout(saveT);saveT=null;return DB.put('scenes',SC)}return Promise.resolve()}
 function renderScenes(){const sel=$('#scenesel');sel.textContent='';for(const s of projScenes()){const o=document.createElement('option');o.value=s.id;o.textContent=s.name;sel.append(o)}sel.value=SC.id}
 async function openScene(s){
-  if(SC)await flushSave();stopPlay();SC=s;s.ref={...REFDEF,...(s.ref||{})};
+  if(SC)await flushSave();stopPlay();SC=s;if(!Array.isArray(s.refs))s.refs=[];s.frames.forEach(f=>delete f.pend);
   if(PR){PR.lastScene=s.id;saveProj()}
   S.pos=s.frames.length;S.sel.clear();S.anchor=null;S.insAt=null;SET.insert=false;undoS=[];redoS=[];clearCache();
   $('#fps').value=s.fps;
