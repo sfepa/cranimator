@@ -102,7 +102,7 @@ async function doVideo(o){
   W=Math.max(2,2*Math.round(W/2));H=Math.max(2,2*Math.round(H/2));
   const list=[];for(let i=a;i<=b;i++)for(let r=0;r<SC.frames[i].hold;r++)list.push(SC.frames[i].id);
   const bitrate=Math.round(clamp(W*H*Math.max(fps,12)*(+o.q),1e6,80e6));
-  const cfg=await pickVideoConfig(W,H,fps,bitrate);
+  const cfg=await pickVideoConfig(W,H,fps,bitrate),gains=o.deflick?await flickerGains():null;
   if(!cfg)return toast(`This browser has no H.264 encoder for ${W}×${H}. Try a smaller size or update Chrome/Edge.`,7000);
   const cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');g.imageSmoothingQuality='high';
   const chunks=[];let avcC=null,err=null;
@@ -115,8 +115,8 @@ async function doVideo(o){
     for(let i=0;i<list.length;i++){
       if(cancelFlag)throw new Error('cancelled');if(err)throw err;
       setBusy(`Encoding frame ${i+1} of ${list.length}`,i/list.length*.95,true);
-      if(list[i]!==lastId){const r=await DB.get('blobs',list[i]);const bmp=await createImageBitmap(r.png);g.fillStyle='#000';g.fillRect(0,0,W,H);contain(g,bmp,{x:0,y:0,w:W,h:H},o.stab?stCur(SC.frames.find(f=>f.id===list[i])):null);bmp.close();lastId=list[i];
-        yuv=rgbaToI420(g.getImageData(0,0,W,H).data,W,H,yuv)}
+      if(list[i]!==lastId){const r=await frameRec(list[i]);const bmp=await createImageBitmap(r.png);g.fillStyle='#000';g.fillRect(0,0,W,H);contain(g,bmp,{x:0,y:0,w:W,h:H},o.stab?stCur(SC.frames.find(f=>f.id===list[i])):null);bmp.close();lastId=list[i];
+        {const im=g.getImageData(0,0,W,H);if(gains)applyGain(im.data,gains.get(list[i]));yuv=rgbaToI420(im.data,W,H,yuv)}}
       const vf=new VideoFrame(yuv,{format:'I420',codedWidth:W,codedHeight:H,timestamp:Math.round(i*1e6/fps),duration:Math.round(1e6/fps),
         colorSpace:{primaries:'bt709',transfer:'bt709',matrix:'bt709',fullRange:false}});
       enc.encode(vf,{keyFrame:i%gop===0});vf.close();
@@ -181,6 +181,7 @@ async function exportMenu(){
     {name:'fps',label:'Frame rate',type:'number',value:SC.fps,min:1,max:60,when:V},
     {name:'audio',label:'Include the audio track',type:'checkbox',value:!!A.buf,disabled:!A.buf,when:V},
     ...(stabReady()?[{name:'stab',label:'Apply stabilization (registration marks)',type:'checkbox',value:SET.stabOn}]:[]),
+    {name:'deflick',label:'Reduce flicker (even out brightness between shots)',type:'checkbox',value:!!SET.deflick},
     {type:'note',live:v=>'Result: '+expPreview(v)},
     {type:'note',when:V,text:'Holds are kept: a frame held ×2 lasts two frames. Guides, drawing and reference layers are not included.'+(hasV?'':' Video export needs Chrome or Edge 94+.')}
   ],'Export');

@@ -9,7 +9,7 @@ function renderTL(){
   const live=`<div class="cell live${SET.liveLock?' locked':''}" data-i="live" draggable="${!SET.liveLock}" style="width:${LW}px" title="${SET.liveLock?'LIVE — the next shot goes here. Unlock the padlock to move it between frames':'LIVE — drag it to where the next shots should go; lock to return it to the end'}"><svg class="li"><use href="#i-camera"/></svg><span class="lt">LIVE</span><button class="lock" title="${SET.liveLock?'Unlock to move LIVE':'Lock LIVE at the end'}"><svg class="li"><use href="#i-${SET.liveLock?'lock':'unlock'}"/></svg></button></div>`;
   for(let i=0;i<n;i++){if(i===ins)h+=live;const f=fr[i],u=thumbs.get(f.id);
     let cls='cell';if(io&&(i<a||i>b))cls+=' out';if(SC.inP===i)cls+=' inm';if(SC.outP===i)cls+=' outm';
-    if(f.hold>1)cls+=' held';const mk=f.mark;
+    if(f.hold>1)cls+=' held';if(f.pend)cls+=' pend';const mk=f.mark;
     h+=`<div class="${cls}" data-i="${i}" draggable="true" style="width:${f.hold*CW}px"><span class="th" style="width:${CW}px;${u?`background-image:url(${u})`:''}"></span><em class="rg"></em>${(()=>{const t=stCur(f);return t&&!t.ok?'<span class="stw" title="Registration marks not found — check this frame (Alt + arrows to nudge)">!</span>':t&&t.man?'<span class="stw man" title="Aligned by hand">✋</span>':''})()}<b>${i+1}</b><s class="mk${mk?'':' empty'}" style="${mk?`color:${mk.c}`:''}" title="${mk?'Marked — click to change colour, comment or remove':'Mark this frame'}"><svg class="i"><use href="#i-star"/></svg></s>${f.hold>1?`<i>×${f.hold}</i>`:''}${f.note?'<u></u>':''}</div>`}
   if(ins>=n)h+=live;
   tl.innerHTML=h;tl.classList.toggle('tiny',CW<30);
@@ -22,7 +22,6 @@ function updSel(){
   const n=len();
   for(const c of tl.children){if(c.dataset.i==='live'){c.classList.toggle('cur',S.pos>=n);continue}const i=+c.dataset.i;c.classList.toggle('sel',S.sel.has(i));c.classList.toggle('cur',i===S.pos)}
   const cur=S.pos>=n?tl.querySelector('.cell.live'):tl.querySelector(`.cell[data-i="${S.pos}"]`);if(cur&&!scrubbing)cur.scrollIntoView({block:'nearest',inline:'nearest'});
-  const rows=$('#xsb').children;for(let i=0;i<rows.length;i++)rows[i].classList.toggle('cur',i===S.pos);
 }
 function updStat(){const n=len(),ex=exAt(n),rl=refLenEx();$('#stat').textContent=`Frames: ${n} · exposures: ${ex} · ${tc(ex/SC.fps)} at ${SC.fps} fps`+(rl>ex?` · scene with reference ${tc(rl/SC.fps)}`:'')}
 tl.addEventListener('click',e=>{

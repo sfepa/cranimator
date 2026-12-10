@@ -94,7 +94,8 @@ function render(now){
   vx.save();
   if(z!==1||S.px||S.py){vx.translate(W/2+S.px,H/2+S.py);vx.scale(z,z);vx.translate(-W/2,-H/2)}
   if(S.zoom>1){const cx=S.mx*W,cy=S.my*H;vx.translate(cx,cy);vx.scale(S.zoom,S.zoom);vx.translate(-cx,-cy)}
-  if(SET.bright!==100||SET.contrast!==100)vx.filter=`brightness(${SET.bright}%) contrast(${SET.contrast}%)`;
+  const lb=SET.deflick&&v.type==='frame'&&SC.frames[v.idx]?lumaGain(FLK.gain.get(SC.frames[v.idx].id)):1;
+  if(SET.bright!==100||SET.contrast!==100||lb!==1)vx.filter=`brightness(${SET.bright*lb}%) contrast(${SET.contrast}%)`;
   if(v.type==='black'){vx.fillStyle='#000';vx.fillRect(r.x,r.y,r.w,r.h)}
   else if(v.type==='frame'){const f=SC.frames[v.idx];if(f){let b=(!P.playing&&SET.hires)?getFull(f.id):null;b=b||getBmp(f.id);
       if(b){contain(vx,b,r,frameSt(f));lastBmp=b}else if(lastBmp){try{contain(vx,lastBmp,r)}catch(e){lastBmp=null}}}}

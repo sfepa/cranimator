@@ -12,22 +12,31 @@ Open **Releases** (right side of this page) and take the file for your computer 
 | File | What it is |
 |---|---|
 | `Cranimator-<version>-windows-portable.exe` | Windows, no installation: run it from any folder or a USB stick. Projects are kept in a `Cranimator-data` folder next to it. |
-| `Cranimator-<version>-windows-setup.exe` | Windows installer (Start menu, desktop shortcut). |
 | `Cranimator-<version>-linux-x86_64.AppImage` | Linux, no installation: make it executable (`chmod +x`) and run. |
-| `Cranimator-<version>-linux-amd64.deb` | Linux installer for Ubuntu, Mint, Debian. |
 | `Cranimator-<version>.html` | The browser version: open it in Chrome or Edge. |
 
 Windows shows “Windows protected your PC” the first time, because the program is not signed: click **More info → Run anyway**.
 
-The desktop app saves projects, frames and settings by itself (Project → Open data folder shows where). To make the AppImage or the installed app portable too, create an empty folder named `Cranimator-data` next to the program. **Project → Save project as…** writes a `.cranim` file to move a project to another computer (older `.hfproj` and `.holdframe.zip` files open too).
+In the desktop app every project lives in its own folder, saved as you work:
+
+```
+My film/
+  My film.cranim                 the project file: scenes, timeline, settings
+  sc01_cap/My_film_sc01_cap_0001.png …   every shot of scene 1
+  sc01_import/…                  frames brought in with Import frames
+  sc01_media/…                   sound, drawing layer, references
+```
+
+Copy or move the folder to take the project to another computer, and open the `.cranim` file there (**Project → Open project…**). The app itself keeps only small previews of the frames, to play them back fast. The Windows portable program keeps those previews and its settings in a `Cranimator-data` folder next to it; to do the same with the AppImage, create an empty `Cranimator-data` folder next to it.
 
 ## Main features
 
 - Live camera view, capture with exposures ×1 ×2 ×3, onion skin, playback forwards and backwards
-- Timeline with zoom, holds, In/Out, star marks with comments, X-Sheet
+- Timeline with zoom, holds, In/Out, star marks with comments
 - Reference layers (image sequences and video), audio track
 - Guides: grids, masks, drawing layer with Bézier curves, Motion path with easing
 - Keying soft proof, histogram
+- Correct: stabilizer by registration marks, reduce flicker
 - Export to PNG sequence, MP4 and MOV (with sound)
 - Double-click a frame to see it at full resolution
 - A phone can be the camera (scan a QR code; see `phone/`)

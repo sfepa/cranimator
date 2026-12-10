@@ -7,7 +7,12 @@ function goTo(i){
   updSel();
 }
 function goLive(){if(P.playing)stopPlay();S.scrubEx=null;S.pos=len();S.sel.clear();updSel()}
-function step(d){if(P.playing)stopPlay();const n=len();if(S.pos>=n&&d>0)return;goTo(Math.min(S.pos+d,n))}
+function step(d){if(P.playing)stopPlay();const n=len(),e0=exAt(n),end=sceneEx();
+  /* LIVE and the reference beyond it: arrows move through the reference too */
+  if(S.pos>=n&&!SET.insert){const cur=S.scrubEx!=null?S.scrubEx:e0,t=cur+d;
+    if(d>0){if(cur+1>=end)return;const to=Math.min(end-1,t);goLive();if(to>e0){S.scrubEx=to;playAudio(to/SC.fps,1/SC.fps)}return}
+    if(S.scrubEx!=null){if(t>e0){goLive();S.scrubEx=t;playAudio(t/SC.fps,1/SC.fps);return}goLive();if(t===e0)return;d=t-e0}}
+  if(S.pos>=n&&d>0)return;goTo(Math.min(S.pos+d,n))}
 function targets(){const n=len();if(S.sel.size)return[...S.sel].filter(i=>i<n).sort((a,b)=>a-b);return S.pos<n?[S.pos]:[]}
 const snap=()=>JSON.stringify({f:SC.frames,i:SC.inP,o:SC.outP});
 function pushUndo(){undoS.push(snap());if(undoS.length>300)undoS.shift();redoS=[]}
@@ -56,19 +61,6 @@ $('#bFull').addEventListener('click',fullscreen);
 function fullscreen(){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{})}
 $('#stage').addEventListener('pointermove',e=>{const b=e.currentTarget.getBoundingClientRect();S.mx=(e.clientX-b.left)/b.width;S.my=(e.clientY-b.top)/b.height});
 
-/* ---------- X-Sheet ---------- */
-function renderXS(){
-  if(!$('#p-xs').classList.contains('show')||!SC)return;
-  const tb=$('#xsb'),frag=document.createDocumentFragment();tb.textContent='';calcCum();
-  SC.frames.forEach((f,i)=>{
-    const tr=document.createElement('tr');if(i===S.pos)tr.className='cur';
-    tr.innerHTML=`<td>${exAt(i)+1}</td><td>${i+1}</td><td>${tc(exAt(i)/SC.fps)}</td><td><input type="number" min="1" max="99"></td><td><input type="text" placeholder="—"></td>`;
-    const [h,nt]=tr.querySelectorAll('input');h.value=f.hold;nt.value=f.note||'';
-    h.addEventListener('change',()=>{pushUndo();f.hold=clamp(Math.round(+h.value)||1,1,99);changed()});
-    nt.addEventListener('change',()=>{pushUndo();f.note=nt.value.slice(0,200);saveScene();renderTL()});
-    for(const td of [...tr.children].slice(0,3))td.addEventListener('click',()=>goTo(i));
-    frag.append(tr);
-  });
-  tb.append(frag);
-}
+/* ---------- X-Sheet: taken out in 0.13.0 (the timeline does the same); the code is in the git history, src/js/11-navigation-xsheet.js of 0.12.0 ---------- */
+function renderXS(){}
 

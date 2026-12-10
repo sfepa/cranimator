@@ -7,15 +7,7 @@ function rtOf(l){let r=RT.get(l.id);if(!r){r={cache:new Map(),pend:new Map(),url
 function clearRT(r){if(!r)return;r.tok=-1;for(const u of r.urls.values())URL.revokeObjectURL(u);r.urls.clear();r.vthumbs.forEach(u=>u&&URL.revokeObjectURL(u));r.vthumbs=[];
   for(const b of r.cache.values())b.close&&b.close();r.cache.clear();if(r.vid){r.vid.pause();r.vid.removeAttribute('src');r.vid.load()}r.snap=null;r.snapOk=false;if(r.url)URL.revokeObjectURL(r.url)}
 function clearRefs(){for(const r of RT.values())clearRT(r);RT.clear();lastRef=null}
-async function migrateRefs(sc){
-  if(Array.isArray(sc.refs))return;sc.refs=[];
-  const m=await DB.get('blobs','ref:'+sc.id);
-  if(m){const lid=uid(),l={...REFDEF,...(sc.ref||{}),id:lid,name:m.name||(m.kind==='video'?'video':'images'),kind:m.kind==='video'?'video':'seq',count:m.count||0,min:!!SET.rtMin};
-    if(m.kind==='video'&&m.blob)await DB.put('blobs',{blob:m.blob},`rv:${sc.id}:${lid}`);
-    else for(let i=0;i<(m.count||0);i++){const r=await DB.get('blobs',`rs:${sc.id}:${i}`);if(r)await DB.put('blobs',r,`rs:${sc.id}:${lid}:${i}`);await DB.del('blobs',`rs:${sc.id}:${i}`)}
-    await DB.del('blobs','ref:'+sc.id);sc.refs.push(l);sc.refSel=lid}
-  delete sc.ref;await DB.put('scenes',sc);
-}
+async function migrateRefs(sc){if(!Array.isArray(sc.refs)){sc.refs=[];delete sc.ref}}
 async function loadRefs(){clearRefs();const sid=SC.id;await migrateRefs(SC);if(!SC||SC.id!==sid)return;if(!selLayer()&&layers().length)SC.refSel=layers()[layers().length-1].id;
   for(const l of layers())initLayer(l);syncRef();renderTL()}
 async function initLayer(l){
@@ -42,9 +34,9 @@ function renderRefTracks(){
     if(l.kind==='seq'){const st=Math.max(1,l.step),n=l.count;
       if(n===1)c=`<div data-r="0" style="left:0;width:${W}px;background-size:auto 100%;background-repeat:repeat-x"></div>`;
       else{const cnt=l.loop?Math.ceil((sceneEx()+off)/st)+1:n;
-        for(let k=0;k<cnt&&k<20000;k++){const i=l.loop?k%n:k,e=k*st-off;if(e+st<=0)continue;const x=xOf(Math.max(0,e)),x2=xEnd(e+st);if(x>W)break;c+=`<div data-r="${i}" style="left:${x}px;width:${x2-x}px"></div>`}}}
+        for(let k=0;k<cnt&&k<20000;k++){const i=l.loop?k%n:k,e=k*st-off;if(e+st<=0)continue;const e1=Math.max(0,e),x=e1===liveEx()?e1*CW:xOf(e1),x2=xEnd(e+st);if(x>W)break;c+=`<div data-r="${i}" style="left:${x}px;width:${x2-x}px"></div>`}}}
     else if(l.dur&&isFinite(l.dur)){const N=Math.min(3000,Math.ceil(l.dur*SC.fps));
-      for(let k=0;k<N;k++){const e=k-off;if(e<0)continue;const x=xOf(e),x2=xEnd(e+1);if(x>W)break;c+=`<div data-v="${k}" style="left:${x}px;width:${x2-x}px"></div>`}}
+      for(let k=0;k<N;k++){const e=k-off;if(e<0)continue;const x=e===liveEx()?e*CW:xOf(e),x2=xEnd(e+1);if(x>W)break;c+=`<div data-v="${k}" style="left:${x}px;width:${x2-x}px"></div>`}}
     th+=`<div class="rtrack${l.min?' min':''}${l.on?'':' off'}${l.id===SC.refSel?' rsel':''}" data-l="${l.id}" style="width:${W}px"><div class="rtCells">${c}</div></div>`;
     hh+=`<button class="lh hRef${l.min?' min':''}" data-l="${l.id}" title="${esc(l.name)} — click to minimize or maximize"><svg class="li"><use href="#i-${l.kind==='video'?'film':'image'}"/></svg><span class="chev">▾</span></button>`;
   }
@@ -120,7 +112,7 @@ vc.addEventListener('pointermove',e=>{const l=selLayer();if(!refDrag||!l)return;
 vc.addEventListener('pointerup',()=>{if(refDrag){refDrag=null;saveScene()}});
 vc.addEventListener('wheel',e=>{const l=selLayer();if(!S.refMove||!l||e.ctrlKey||e.metaKey)return;e.preventDefault();l.scale=clamp(Math.round(l.scale*Math.pow(1.0015,-e.deltaY)),10,400);syncRef();saveScene()},{passive:false});
 async function delLayerData(sid,l){if(l.kind==='seq')for(let i=0;i<(l.count||0);i++)await DB.del('blobs',`rs:${sid}:${l.id}:${i}`);await DB.del('blobs',`rv:${sid}:${l.id}`)}
-async function delAllRefs(sc){for(const l of sc.refs||[])await delLayerData(sc.id,l);const m=await DB.get('blobs','ref:'+sc.id);if(m){if(m.kind==='seq')for(let i=0;i<(m.count||0);i++)await DB.del('blobs',`rs:${sc.id}:${i}`);await DB.del('blobs','ref:'+sc.id)}}
+async function delAllRefs(sc){for(const l of sc.refs||[])await delLayerData(sc.id,l);const m=null;if(m){await DB.del('blobs','ref:'+sc.id)}}
 async function zipImages(file){const zr=await readZip(file),names=zr.names.filter(n=>extType(n)&&!n.endsWith('/')).sort(natural),out=[];
   for(const n of names){const b=await zr.get(n);out.push(new File([b],n.split('/').pop(),{type:extType(n)}))}return out}
 function addLayer(l){(SC.refs||(SC.refs=[])).push(l);SC.refSel=l.id;saveScene();initLayer(l);syncRef();renderTL();showTab('ref')}
@@ -138,7 +130,7 @@ async function setRefImages(files){
   }catch(e){toast('Could not load reference: '+e.message)}finally{hideBusy()}
 }
 async function setRefVideo(file){
-  const lid=uid();await DB.put('blobs',{blob:file},`rv:${SC.id}:${lid}`);
+  const lid=uid();await DB.put('blobs',{blob:file,name:file.name},`rv:${SC.id}:${lid}`);
   addLayer({...REFDEF,id:lid,kind:'video',count:0,name:file.name,min:false});toast('Reference video added');
 }
 $('#bRefImg').addEventListener('click',()=>$('#fRefImg').click());

@@ -5,7 +5,7 @@
     <div class="menu" id="projMenu" hidden>
       <button data-pm="new">New project…</button><button data-pm="open">Open project…</button><button data-pm="import">Import frames…</button><button data-pm="save">Save project <kbd>Ctrl+S</kbd></button><button data-pm="settings">Project settings…</button>
       <hr><div class="sub"><button data-pm="ui">Buttons <span>▸</span></button><div class="menu submenu" id="uiMenu" hidden><button data-pm="ui-text">Text</button><button data-pm="ui-icons">Icons</button><button data-pm="ui-both">Icons + text</button></div></div><button data-pm="hints">Show descriptions</button>
-      <hr><button data-pm="timeline">Timeline scale…</button><button data-pm="phone">Phone as a camera…</button><button data-pm="keys">Keyboard shortcuts <kbd>?</kbd></button>
+      <hr><button data-pm="phone">Phone as a camera…</button><button data-pm="keys">Keyboard shortcuts <kbd>?</kbd></button>
       <hr><button data-pm="help">Help</button><button data-pm="about">About Cranimator</button>
     </div></div>
   <div class="mwrap"><button id="bSceneMenu" aria-haspopup="true">Scene ▾</button>
@@ -38,7 +38,7 @@
   <aside class="side">
     <nav class="tabs">
       <button data-tab="shoot">Capture</button><button data-tab="onion">Onion</button><button data-tab="cam">Camera</button><button data-tab="layers">Guides</button><button data-tab="ref">Reference</button>
-      <button data-tab="audio">Audio</button><button data-tab="xs">X-Sheet</button><button data-tab="key">Key</button>
+      <button data-tab="audio">Audio</button><button data-tab="fix">Correct</button><button data-tab="key">Key</button>
     </nav>
 
     <div class="pane" id="p-shoot">
@@ -48,25 +48,10 @@
       <label>Frame averaging (noise reduction) <select data-set="avg"><option value="1">off</option><option value="2">2 frames</option><option value="4">4 frames</option><option value="8">8 frames</option></select></label>
       <label>Capture delay, s <input type="number" data-set="delay" min="0" max="30"></label>
       <label><input type="checkbox" data-set="blackout"> Black out the screen during capture</label>
-      <label><input type="checkbox" data-set="shutter"> Shutter sound</label>
-      <h4>Stabilize by registration marks</h4>
-      <p class="hint">For drawings with registration crosses that shift a little from sheet to sheet. Set the marks once on a shot frame; every frame is then aligned to it. The original shots are not changed.</p>
-      <div class="row"><button id="stMarks" title="Drag a box around each cross on a shot frame (1–3 marks; 2 also fix rotation)">Set marks</button><button id="stClear">Clear marks</button></div>
-      <label>Search area <input type="range" id="stR" min="1" max="15" step="0.5" value="5"><output id="stRo">5.0%</output></label>
-      <label><input type="checkbox" data-set="stabOn"> Show frames aligned (S)</label>
-      <label><input type="checkbox" data-set="stabLive"> Align the live view and show the offset</label>
-      <label><input type="checkbox" data-set="stabMarks"> Show mark boxes</label>
-      <div class="row"><button id="stRun">Analyze all frames</button><span id="stInfo" class="hint"></span></div>
-      <p class="hint">Use two marks far apart to also correct rotation. Keep only one cross inside each dashed search area. Frames where the marks were not found get “!” on the timeline: view one and use Alt + arrows to nudge it (Shift = 10 px), Alt + [ / ] to rotate. Gaps at the edges are hidden later by a mask.</p>
-      <h4>Shooting between frames</h4>
-      <p class="hint">Unlock the LIVE frame on the timeline (padlock in its corner) and drag it between existing frames — new shots are then inserted there. Lock it again to return LIVE to the end. Use ×1 ×2 ×3 next to Capture to shoot on ones, twos or threes.</p>
+      <label>Shutter sound <select data-set="shutterSnd"><option value="off">off</option><option value="click">click</option><option value="mirror">DSLR mirror</option><option value="film">film camera</option><option value="tick">soft tick</option><option value="beep">beep</option></select></label>
       <h4>Time-lapse</h4>
       <div class="row"><label>every <input type="number" data-set="ivSec" min="1" max="3600"> s</label><label>frames <input type="number" data-set="ivCount" min="1" max="99999"></label></div>
       <div class="row"><button id="bIv">Start time-lapse</button><span id="ivStat" class="hint"></span></div>
-      <h4>Project folder</h4>
-      <p class="hint">If the project has a folder on disk, every shot is also written there as a PNG (in a sub-folder per scene), and Save project writes the project file there. Chrome and Edge.</p>
-      <span id="dirName" class="hint"></span>
-      <div class="row"><button id="bDir">Project settings…</button></div>
     </div>
 
     <div class="pane" id="p-onion">
@@ -190,10 +175,20 @@
       <p class="hint">The waveform appears under the timeline, aligned to frames. Stepping plays that frame's slice of sound — handy for lip-sync. Audio is included in video export.</p>
     </div>
 
-    <div class="pane" id="p-xs">
-      <h4>X-Sheet (exposure sheet)</h4>
-      <p class="hint">Exposure, frame, time, hold and notes (phonemes, action). Click a number to jump to the frame.</p>
-      <table id="xs"><thead><tr><th>Exp.</th><th>Frame</th><th>Time</th><th>Hold</th><th>Note</th></tr></thead><tbody id="xsb"></tbody></table>
+    <div class="pane" id="p-fix">
+      <h4>Stabilize by registration marks</h4>
+      <p class="hint">For drawings with registration crosses that shift a little from sheet to sheet. Set the marks once on a shot frame; every frame is then aligned to it. The original shots are not changed.</p>
+      <div class="row"><button id="stMarks" title="Drag a box around each cross on a shot frame (1–3 marks; 2 also fix rotation)">Set marks</button><button id="stClear">Clear marks</button></div>
+      <label>Search area <input type="range" id="stR" min="1" max="15" step="0.5" value="5"><output id="stRo">5.0%</output></label>
+      <label><input type="checkbox" data-set="stabOn"> Show frames aligned (S)</label>
+      <label><input type="checkbox" data-set="stabLive"> Align the live view and show the offset</label>
+      <label><input type="checkbox" data-set="stabMarks"> Show mark boxes</label>
+      <div class="row"><button id="stRun">Analyze all frames</button><span id="stInfo" class="hint"></span></div>
+      <p class="hint">Use two marks far apart to also correct rotation. Keep only one cross inside each dashed search area. Frames where the marks were not found get “!” on the timeline: view one and use Alt + arrows to nudge it (Shift = 10 px), Alt + [ / ] to rotate. Gaps at the edges are hidden later by a mask.</p>
+      <h4>Reduce flicker</h4>
+      <label><input type="checkbox" data-set="deflick"> Even out brightness between shots</label>
+      <p class="hint">For light that changes a little from shot to shot (daylight, mains-powered lamps, a camera in auto mode). Each frame is brought to the brightness and colour of its neighbours; slow, deliberate changes stay. The shots themselves are not changed: tick it in Export to apply it to the exported files.</p>
+
     </div>
 
   </aside>

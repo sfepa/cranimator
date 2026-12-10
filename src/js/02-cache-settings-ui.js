@@ -13,7 +13,7 @@ function clearCache(){for(const b of cache.values())b.close&&b.close();cache.cle
 const full={id:null,bmp:null,loading:null};
 function getFull(id){
   if(full.id===id&&full.bmp)return full.bmp;
-  if(full.loading!==id){full.loading=id;DB.get('blobs',id).then(r=>createImageBitmap(r.png)).then(b=>{if(full.loading===id){full.bmp&&full.bmp.close();full.id=id;full.bmp=b}else b.close()}).catch(()=>{})}
+  if(full.loading!==id){full.loading=id;frameRec(id).then(r=>createImageBitmap(r.png)).then(b=>{if(full.loading===id){full.bmp&&full.bmp.close();full.id=id;full.bmp=b}else b.close()}).catch(()=>{})}
   return null;
 }
 function preload(ids){const ps=[];for(const id of ids.slice(0,CACHE_MAX-20)){if(!cache.has(id)){getBmp(id);const p=pending.get(id);if(p)ps.push(p)}}return Promise.all(ps)}
@@ -21,7 +21,14 @@ function preload(ids){const ps=[];for(const id of ids.slice(0,CACHE_MAX-20)){if(
 const toBlob=(c,t,q)=>new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('could not encode the image')),t,q));
 function scaled(src,sw,sh,maxW){const k=Math.min(1,maxW/sw);const c=document.createElement('canvas');c.width=Math.max(1,Math.round(sw*k));c.height=Math.max(1,Math.round(sh*k));c.getContext('2d').drawImage(src,0,0,c.width,c.height);return c}
 async function derivs(src,w,h){return{prev:await toBlob(scaled(src,w,h,960),'image/jpeg',.88),thumb:await toBlob(scaled(src,w,h,220),'image/jpeg',.8)}}
-async function storeFrame(png,src,w,h){const id=uid();const d=await derivs(src,w,h);await DB.put('blobs',{png,...d,w,h},id);thumbs.set(id,URL.createObjectURL(d.thumb));return id}
+/* frames: the browser keeps the full PNG in its storage; the desktop app keeps it as a file in the project folder (hooks set in 16d) */
+let frameStoreHook=null,frameFileHook=null;
+let frameReplaceHook=null;
+async function replaceFrame(id,png,src,w,h,sc=SC){const d=await derivs(src,w,h),rec={png,...d,w,h};if(frameReplaceHook&&await frameReplaceHook(id,png,sc))delete rec.png;await DB.put('blobs',rec,id);
+  const b=cache.get(id);if(b){cache.delete(id);if(b!==lastBmp&&b.close)b.close()}if(full.id===id){if(full.bmp)full.bmp.close();full.bmp=null;full.id=null}
+  const u=thumbs.get(id);if(u)URL.revokeObjectURL(u);thumbs.set(id,URL.createObjectURL(d.thumb));FLK.means.delete(id)}
+async function frameRec(id,sc=SC){const r=await DB.get('blobs',id);if(!r||r.png||!frameFileHook)return r;const b=await frameFileHook(id,sc);return b?{...r,png:b}:r}
+async function storeFrame(png,src,w,h,kind){const id=uid();const d=await derivs(src,w,h),rec={png,...d,w,h};if(frameStoreHook&&await frameStoreHook(id,png,kind))delete rec.png;await DB.put('blobs',rec,id);thumbs.set(id,URL.createObjectURL(d.thumb));return id}
 
 /* ---------- settings ↔ UI ---------- */
 const PCT=['onion','bright','contrast','maskOp','drawOp','vol'];
@@ -46,6 +53,7 @@ function onSet(k){
   else if(k==='penColor'||k==='penSize'){if(vecOn()&&CVsel>=0&&curves()[CVsel]){const c=curves()[CVsel];curvePush();c.color=SET.penColor;c.size=SET.penSize;drawCurves();saveScene()}else if(!drawTool)setTool('pen')}
   else if(k==='proof'){if(SET.proof!=='off'){SET.proofLast=SET.proof;saveSet()}}
   else if(k==='th'){if(SC)renderTL()}
+  else if(k==='shutterSnd')playShutter(SET.shutterSnd);
   else if(k==='turn'){liveSt=null;tplCache.key='';if(SC&&SC.w&&len()){const d=camDims();if(d.w&&(d.w>d.h)!==(SC.w>SC.h))toast('This scene was shot the other way round. New shots will not match its frames — start a new scene for upright shots.',7000)}}
 }
 $$('[data-set]').forEach(el=>{
@@ -62,6 +70,6 @@ document.addEventListener('change',e=>{if(e.target.type==='range'||e.target.type
 
 function showTab(t){if(!$('#p-'+t))t='shoot';SET.tab=t;saveSet();$$('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));$$('.pane').forEach(p=>p.classList.toggle('show',p.id==='p-'+t));
   if(t==='cam')listCams();
-  if(!SC)return;if(t==='layers')updMP();if(t==='xs')renderXS();if(t==='proj')projInfo()}
+  if(!SC)return;if(t==='layers')updMP();if(t==='proj')projInfo()}
 $$('.tabs button').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
 

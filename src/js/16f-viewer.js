@@ -13,7 +13,7 @@ function fvApply(){if(!FV.w)return;if(FV.fit){FV.z=fvFitZ();FV.x=0;FV.y=0}
 const fmtMB=b=>b>=1048576?(b/1048576).toFixed(1)+' MB':Math.round(b/1024)+' KB';
 async function fvShow(i){
   if(!SC||i<0||i>=SC.frames.length)return;const f=SC.frames[i],my=++FV.seq;FV.i=i;
-  const r=await DB.get('blobs',f.id);if(my!==FV.seq||!r||!r.png)return;
+  const r=await frameRec(f.id);if(my!==FV.seq||!r||!r.png)return;
   if(FV.url)URL.revokeObjectURL(FV.url);FV.url=URL.createObjectURL(r.png);FV.w=r.w;FV.h=r.h;
   fvImg.src=FV.url;FV.fit=true;fvApply();
   const parts=[`Frame ${i+1} of ${SC.frames.length}`,`${r.w}×${r.h}`,fmtMB(r.png.size)+' PNG'];
