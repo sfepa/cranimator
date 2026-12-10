@@ -12,13 +12,18 @@ async function openScene(s){
   renderScenes();renderTL();renderXS();loadThumbs();syncRef();
   await Promise.all([loadAudio(),loadDraw(),loadRefs()]);drawWave();liveSt=null;tplCache.key='';if(S.markTool)setMarkTool(false);stInfo();
 }
-async function newScene(name){const s=newSceneObj(name);s.projectId=PR.id;s.fps=PR.fps||12;scenes.push(s);await DB.put('scenes',s);await openScene(s)}
+/* every scene keeps its number (sc01, sc02 …) for its folders and file names, even when others are deleted */
+function sceneNum(s){if(!s.num){const L=scenes.filter(x=>x.projectId===s.projectId&&x!==s);s.num=Math.max(0,...L.map(x=>x.num||0))+1}return s.num}
+const scTag=s=>'sc'+String(sceneNum(s)).padStart(2,'0');
+const projTag=p=>safeName(p?p.name:'Cranimator').replace(/\s+/g,'_');
+function shotPath(kind,n,sc=SC,p=PR){const t=scTag(sc),k=kind==='import'?'import':'cap';return{dir:`${t}_${k}`,name:`${projTag(p)}_${t}_${k}_${String(n).padStart(4,'0')}.png`}}
+async function newScene(name){const s=newSceneObj(name);s.projectId=PR.id;s.fps=PR.fps||12;sceneNum(s);scenes.push(s);await DB.put('scenes',s);await openScene(s)}
 $('#scenesel').addEventListener('change',e=>{const s=scenes.find(x=>x.id===e.target.value);if(s)openScene(s)});
 async function addScene(){const o=await ask('Add scene',[{name:'name',label:'Name',value:'Scene '+(projScenes().length+1)},{name:'fps',label:'Frames per second',type:'number',value:SC?SC.fps:12,min:1,max:60}],'Create');
-  if(!o)return;const s=newSceneObj(o.name.trim()||'Scene');s.projectId=PR.id;s.fps=clamp(o.fps||12,1,60);scenes.push(s);await DB.put('scenes',s);await openScene(s);toast(`Scene “${s.name}” created`)}
+  if(!o)return;const s=newSceneObj(o.name.trim()||'Scene');s.projectId=PR.id;s.fps=clamp(o.fps||12,1,60);sceneNum(s);scenes.push(s);await DB.put('scenes',s);await openScene(s);toast(`Scene “${s.name}” created`)}
 async function renameScene(){const o=await ask('Rename scene',[{name:'name',label:'Name',value:SC.name}],'Save');if(!o||!o.name.trim())return;SC.name=o.name.trim();saveScene();renderScenes()}
 async function dupScene(){
-  await flushSave();const src=SC,s=JSON.parse(JSON.stringify(src));s.id=uid();s.created=Date.now();s.name=src.name+' copy';
+  await flushSave();const src=SC,s=JSON.parse(JSON.stringify(src));s.id=uid();s.created=Date.now();s.name=src.name+' copy';s.num=0;sceneNum(s);s.capCount=0;s.impCount=0;
   try{setBusy('Duplicating scene…',.2);
     for(const k of ['audio:','draw:']){const r=await DB.get('blobs',k+src.id);if(r)await DB.put('blobs',r,k+s.id)}
     for(const l of s.refs||[]){if(l.kind==='seq')for(let i=0;i<(l.count||0);i++){const r=await DB.get('blobs',`rs:${src.id}:${l.id}:${i}`);if(r)await DB.put('blobs',r,`rs:${s.id}:${l.id}:${i}`)}else{const r=await DB.get('blobs',`rv:${src.id}:${l.id}`);if(r)await DB.put('blobs',r,`rv:${s.id}:${l.id}`)}}
@@ -57,7 +62,7 @@ async function openProject(p){
   if(SC)await flushSave();stopPlay();
   PR=p;p.opened=Date.now();await DB.put('projects',p);
   if(p.res&&SET.res!==p.res){SET.res=p.res;saveSet();syncUI();if(stream)startCam()}
-  SC=null;const list=projScenes();
+  SC=null;const list=projScenes();list.forEach(sceneNum);
   if(!list.length)await newScene('Scene 1');else await openScene(list.find(s=>s.id===p.lastScene)||list[list.length-1]);
   updProjUI();hideSplash();
 }

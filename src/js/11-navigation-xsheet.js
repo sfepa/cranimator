@@ -7,7 +7,12 @@ function goTo(i){
   updSel();
 }
 function goLive(){if(P.playing)stopPlay();S.scrubEx=null;S.pos=len();S.sel.clear();updSel()}
-function step(d){if(P.playing)stopPlay();const n=len();if(S.pos>=n&&d>0)return;goTo(Math.min(S.pos+d,n))}
+function step(d){if(P.playing)stopPlay();const n=len(),e0=exAt(n),end=sceneEx();
+  /* LIVE and the reference beyond it: arrows move through the reference too */
+  if(S.pos>=n&&!SET.insert){const cur=S.scrubEx!=null?S.scrubEx:e0,t=cur+d;
+    if(d>0){if(cur+1>=end)return;const to=Math.min(end-1,t);goLive();if(to>e0){S.scrubEx=to;playAudio(to/SC.fps,1/SC.fps)}return}
+    if(S.scrubEx!=null){if(t>e0){goLive();S.scrubEx=t;playAudio(t/SC.fps,1/SC.fps);return}goLive();if(t===e0)return;d=t-e0}}
+  if(S.pos>=n&&d>0)return;goTo(Math.min(S.pos+d,n))}
 function targets(){const n=len();if(S.sel.size)return[...S.sel].filter(i=>i<n).sort((a,b)=>a-b);return S.pos<n?[S.pos]:[]}
 const snap=()=>JSON.stringify({f:SC.frames,i:SC.inP,o:SC.outP});
 function pushUndo(){undoS.push(snap());if(undoS.length>300)undoS.shift();redoS=[]}

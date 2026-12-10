@@ -9,7 +9,7 @@ async function importImages(files){
     const bmp=await createImageBitmap(f),w=bmp.width,h=bmp.height;let png=f;
     if((f.type||extType(f.name))!=='image/png'){const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(bmp,0,0);png=await toBlob(c,'image/png')}
     else png=new Blob([f],{type:'image/png'});
-    const id=await storeFrame(png,bmp,w,h);bmp.close();
+    const id=await storeFrame(png,bmp,w,h,'import');bmp.close();
     if(!SC.w){SC.w=w;SC.h=h;ensureDrawSize()}
     SC.frames.splice(at++,0,{id,hold:1,note:''});done++;
   }}catch(e){toast('Import error: '+e.message)}
@@ -26,9 +26,9 @@ async function doPNG(o){
   if(!hasFS)o.dest='zip';
   const base=o.prefix+(o.vtag||''),prefix=base,digits=clamp(Math.round(o.pad)||4,1,8);
   let a=0,b=n-1;if(o.range==='io'){a=SC.inP??0;b=SC.outP??n-1}
-  const list=[];let num=Math.max(0,Math.round(o.start)||0);
-  for(let i=a;i<=b;i++){const f=SC.frames[i];for(let r=0;r<(o.expand?f.hold:1);r++)list.push({id:f.id,st:o.stab?stCur(f):null,name:`${prefix}_${String(num++).padStart(digits,'0')}.png`})}
-  const pngCache=new Map(),pngOf=async it=>{if(!it.st||(!it.st.a&&!it.st.tx&&!it.st.ty))return(await DB.get('blobs',it.id)).png;let b=pngCache.get(it.id);if(!b){b=await stRender(it.id,it.st);pngCache.set(it.id,b)}return b};
+  const list=[],gains=o.deflick?await flickerGains():null;let num=Math.max(0,Math.round(o.start)||0);
+  for(let i=a;i<=b;i++){const f=SC.frames[i];for(let r=0;r<(o.expand?f.hold:1);r++)list.push({id:f.id,st:o.stab?stCur(f):null,gn:gains?gains.get(f.id):null,name:`${prefix}_${String(num++).padStart(digits,'0')}.png`})}
+  const pngCache=new Map(),pngOf=async it=>{if((!it.st||(!it.st.a&&!it.st.tx&&!it.st.ty))&&!it.gn)return(await frameRec(it.id)).png;let b=pngCache.get(it.id);if(!b){b=await stRender(it.id,it.st,it.gn);pngCache.set(it.id,b)}return b};
   try{
     if(o.dest==='dir'){
       let dir=await showDirectoryPicker({mode:'readwrite',id:'sf-export'});
@@ -50,9 +50,9 @@ async function doPNG(o){
 async function addBlob(z,name,blob){z.add(name,blob,crc32(new Uint8Array(await blob.arrayBuffer())))}
 async function exportProject(){
   if(!PR)return;await flushSave();const z=new ZipW(),list=projScenes(),meta={app:'Cranimator',version:3,appVersion:VERSION,project:{name:PR.name,res:PR.res,fps:PR.fps},scenes:[]};
-  const ids=[...new Set(list.flatMap(s=>s.frames.map(f=>f.id)))];
+  const ids=[...new Set(list.flatMap(s=>s.frames.map(f=>f.id)))],ownSc=new Map();for(const x of list)for(const f of x.frames)if(!ownSc.has(f.id))ownSc.set(f.id,x);
   try{
-    for(let k=0;k<ids.length;k++){setBusy(`Packing frames ${k+1} of ${ids.length}`,k/ids.length);const r=await DB.get('blobs',ids[k]);if(r)await addBlob(z,`frames/${ids[k]}.png`,r.png)}
+    for(let k=0;k<ids.length;k++){setBusy(`Packing frames ${k+1} of ${ids.length}`,k/ids.length);const r=await frameRec(ids[k],ownSc.get(ids[k]));if(r&&r.png)await addBlob(z,`frames/${ids[k]}.png`,r.png)}
     for(const s of list){const m={scene:s},pre=`scenes/${s.id}/`;
       const au=await DB.get('blobs','audio:'+s.id);if(au){m.audioName=au.name;await addBlob(z,pre+'audio.bin',au.blob)}
       const dr=await DB.get('blobs','draw:'+s.id);if(dr)await addBlob(z,pre+'draw.png',dr.blob);
