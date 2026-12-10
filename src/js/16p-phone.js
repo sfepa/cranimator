@@ -85,7 +85,7 @@ function phoneChannel(dc){
       updCam();buildCamCtl();phoneStatus(`Connected: ${PH.label}`,'ok');
       const [w,h]=SET.res.split('x').map(Number);if(phoneShot()==='frame')phoneSend({t:'hires',on:true});else if(m.photoSrc==='video'||SET.phonePhoto===false)phoneSend({t:'res',w,h})}
     else if(m.t==='settings'){PH.settings=m.settings||PH.settings;if(m.err)toast('Phone rejected the setting: '+m.err);syncPhoneCtl();updCam()}
-    else if(m.t==='photo'){PH.rx={id:m.id,size:m.size,mime:m.mime,parts:[],got:0,ms:m.ms||0}}
+    else if(m.t==='photo'){PH.rx={id:m.id,size:m.size,mime:m.mime,parts:[],got:0,ms:m.ms||0};const w=PH.waiters.get(m.id);if(w&&w.taken)w.taken()}
     else if(m.t==='photo-end'){const rx=PH.rx;PH.rx=null;const w=PH.waiters.get(m.id);if(!w)return;PH.waiters.delete(m.id);
       if(!rx||rx.id!==m.id||rx.got!==rx.size)w.rej(new Error('photo arrived incomplete'));else{PH.last={total:performance.now()-w.t0,phone:rx.ms,size:rx.size};w.res(new Blob(rx.parts,{type:rx.mime||'image/jpeg'}));setTimeout(updCam,50)}}
     else if(m.t==='photo-error'){const w=PH.waiters.get(m.id);if(w){PH.waiters.delete(m.id);w.rej(new Error(m.msg||'the phone could not take the photo'))}}
@@ -93,10 +93,12 @@ function phoneChannel(dc){
   dc.onclose=()=>{if(PH.dc===dc)phoneLost('closed')};
 }
 function phoneSend(o){if(PH.dc&&PH.dc.readyState==='open')PH.dc.send(JSON.stringify(o))}
-function phoneShoot(){return new Promise((res,rej)=>{
-  if(!PH.dc||PH.dc.readyState!=='open')return rej(new Error('phone not connected'));
-  const id=Math.random().toString(36).slice(2);const t=setTimeout(()=>{if(PH.waiters.delete(id))rej(new Error('the phone did not answer in time'))},20000);
-  PH.waiters.set(id,{t0:performance.now(),res:b=>{clearTimeout(t);res(b)},rej:e=>{clearTimeout(t);rej(e)}});phoneSend({t:'shoot',id,src:phoneShot()})})}
+/* one shot: taken = the phone has taken the photo (its header arrives); done = the whole photo is here */
+function phoneShoot(){let tk;const taken=new Promise(r=>tk=r);const done=new Promise((res,rej)=>{
+  if(!PH.dc||PH.dc.readyState!=='open'){tk();return rej(new Error('phone not connected'))}
+  const id=Math.random().toString(36).slice(2);const t=setTimeout(()=>{if(PH.waiters.delete(id)){tk();rej(new Error('the phone did not answer in time'))}},30000);
+  PH.waiters.set(id,{t0:performance.now(),taken:tk,res:b=>{clearTimeout(t);tk();res(b)},rej:e=>{clearTimeout(t);tk();rej(e)}});phoneSend({t:'shoot',id,src:phoneShot()})});
+  done.taken=taken;return done}
 function syncPhoneCtl(){const box=$('#camctl');if(!box||!PH.connected)return;
   box.querySelectorAll('[data-k]').forEach(el=>{const v=PH.settings[el.dataset.k];if(v==null||document.activeElement===el)return;el.value=v;const o=el.parentElement.querySelector('output');if(o)o.textContent=fmtNum(v)})}
 /* dialog */
