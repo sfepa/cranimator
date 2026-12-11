@@ -233,10 +233,12 @@ class MainActivity : ComponentActivity(), CamServer.Host {
     }
 
     private fun updateStatus() {
+        // connected: fold the address away so the panel doesn't cover the picture; lost: show it again
+        addrBox.visibility = if (server?.connected == true && serverError == null) View.GONE else View.VISIBLE
         val err = serverError
         when {
             err != null -> setStatus("Cannot wait for Cranimator: $err", RED)
-            server?.connected == true -> setStatus("Connected to Cranimator" + (if (clientAddr.isNotEmpty()) " ($clientAddr)" else ""), GREEN)
+            server?.connected == true -> setStatus("Connected to Cranimator", GREEN)
             else -> setStatus("Waiting for Cranimator… In Cranimator open Project → Phone as a camera and enter this address. The phone and the computer must be on the same Wi-Fi.", MUTE)
         }
     }

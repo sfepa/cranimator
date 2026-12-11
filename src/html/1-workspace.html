@@ -110,6 +110,7 @@
       <p class="hint"><b>Curve:</b> click to add points, drag while clicking to pull smooth handles, click the first point to close, double-click or Enter to finish. With Curve active, drag any point or handle to edit it (Alt+drag breaks a handle); click a curve’s point to select it and press Delete to remove the curve. Colour and size apply to the selected curve.</p>
       <h4>Motion path</h4>
       <div class="row"><button data-tool="path">Draw path</button><label><input type="checkbox" data-set="pathOn"> Show</label><label><input type="checkbox" data-set="pathNums"> Numbers</label></div>
+      <label>Opacity <input type="range" data-set="pathOp" min="10" max="100"><output data-out="pathOp"></output></label>
       <div id="mpBox" hidden>
         <label>Path <select id="mpSel"></select></label>
         <div class="row"><label>Frames <input type="number" id="mpN" min="2" max="999"></label><label>Starts at frame <input type="number" id="mpStart" min="1"></label><button id="mpHere" title="Start the path at the frame you shoot next">Next shot</button></div>
