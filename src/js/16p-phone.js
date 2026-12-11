@@ -61,7 +61,7 @@ async function onSignal(m){
 function phoneTrack(ms,tr){
   if(stream&&!PH.connected)stopCam();
   stream=ms;track=tr;video.srcObject=ms;video.play().catch(()=>{});
-  const back=PH.lost;PH.connected=true;PH.lost=false;OV.sig='';OV.onion='';PH.lastShotId=null;
+  const back=PH.lost;PH.connected=true;PH.lost=false;OV.sig='';OV.onion='';OV.op=null;PH.lastShotId=null;
   tr.addEventListener('ended',()=>{if(track===tr)phoneLost('ended')});
   setTimeout(()=>{updCam();buildCamCtl()},300);toast(back?'Phone reconnected':'Phone connected as the camera');
   if($('#dPhone').open)setTimeout(()=>{if(PH.connected)$('#dPhone').close()},1500);
@@ -166,7 +166,7 @@ if(SET.appOn&&SET.appAddr){PH.appWant=true;appConnect()}
            insert mode, the playhead moved back, another camera) Cranimator sends that frame as a small JPEG;
    Guides — drawing layer, motion path and the project frame: drawn here, sent as a transparent picture when they change.
    Binary to the phone: 1 byte kind (3 guides, 4 onion frame) + the picture ---------- */
-const OV={sig:'',busy:false,c:null,onion:''};
+const OV={sig:'',busy:false,c:null,onion:'',op:null};
 function phoneBin(kind,u8){const m=new Uint8Array(u8.length+1);m[0]=kind;m.set(u8,1);
   if(PH.app){if(PH.app.ws.readyState!==1)return false;PH.app.ws.send(m);return true}
   if(PH.dc&&PH.dc.readyState==='open'){PH.dc.send(m);return true}return false}
@@ -189,5 +189,5 @@ async function phoneGuides(){
   const blob=await new Promise(r=>c.toBlob(r,'image/png'));if(!blob||!PH.connected)return;
   if(phoneBin(3,new Uint8Array(await blob.arrayBuffer())))OV.sig=sig}
 async function phoneLayers(){if(!PH.connected||OV.busy||!SC||document.hidden)return;OV.busy=true;
-  try{await phoneOnion();await phoneGuides()}catch(e){}finally{OV.busy=false}}
+  try{const op=SET.onionMode==='diff'?50:SET.onion;if(op!==OV.op){phoneSend({t:'onionOp',v:op});OV.op=op}await phoneOnion();await phoneGuides()}catch(e){}finally{OV.busy=false}}
 setInterval(phoneLayers,700);
