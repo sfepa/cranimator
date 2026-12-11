@@ -61,7 +61,7 @@ function updProjUI(){const el=$('#projName');el.textContent=PR?PR.name:'';el.tit
 async function openProject(p){
   if(SC)await flushSave();stopPlay();
   PR=p;p.opened=Date.now();await DB.put('projects',p);
-  if(p.res&&SET.res!==p.res){SET.res=p.res;saveSet();syncUI();if(stream)startCam()}
+  {const cr=p.cam||p.res;if(cr&&SET.res!==cr){SET.res=cr;saveSet();syncUI();if(stream)startCam()}}lastDrawRect='';
   SC=null;const list=projScenes();list.forEach(sceneNum);
   if(!list.length)await newScene('Scene 1');else await openScene(list.find(s=>s.id===p.lastScene)||list[list.length-1]);
   updProjUI();hideSplash();
@@ -70,7 +70,7 @@ const fmtAgo=t=>{const m=(Date.now()-t)/60000;if(m<1)return'just now';if(m<60)re
 function uniqName(base){let n=base,i=2;while(projects.some(p=>p.name===n))n=`${base} ${i++}`;return n}
 function showSplash(){
   $('#spClose').hidden=!PR&&!projects.length;
-  $('#npName').value=uniqName('Project '+(projects.length+1));$('#npRes').value=PR?PR.res:SET.res;$('#npFps').value=PR?PR.fps:12;npDir=null;updNpDir();
+  $('#npName').value=uniqName('Project '+(projects.length+1));$('#npRes').value=PR?PR.res:'1920x1080';$('#npFps').value=PR?PR.fps:12;npDir=null;updNpDir();
   $('#npNote').textContent=window.showDirectoryPicker?'With a folder, every shot is also saved there as a PNG, and Save project writes the project file there. Without one, the project lives in this browser.':'Folders on disk need Chrome or Edge. The project will be kept in this browser — use Save project to keep a copy.';
   $('#npDirBtn').disabled=!window.showDirectoryPicker;
   renderRecent();$('#spVer').textContent='version '+VERSION;$('#splash').hidden=false;closeMenus();setTimeout(()=>{$('#npName').focus();$('#npName').select()},50);
@@ -102,7 +102,7 @@ function openProjSettings(){
 }
 function updPsDir(){$('#psDir').textContent=PR.dir?PR.dir.name:'Browser storage only';$('#psDirOff').hidden=!PR.dir;$('#psDirBtn').disabled=!window.showDirectoryPicker}
 $('#psName').addEventListener('change',()=>{const v=$('#psName').value.trim();if(v){PR.name=v;saveProj();updProjUI()}});
-$('#psRes').addEventListener('change',()=>{setOpt('res',$('#psRes').value)});
+$('#psRes').addEventListener('change',()=>{if(!PR)return;PR.res=$('#psRes').value;saveProj();updProjUI();updResNote();lastDrawRect=''});
 $('#psFps').addEventListener('change',()=>{PR.fps=clamp(Math.round(+$('#psFps').value)||12,1,60);$('#psFps').value=PR.fps;saveProj();updProjUI()});
 $('#psDirBtn').addEventListener('click',async()=>{try{PR.dir=await showDirectoryPicker({mode:'readwrite',id:'sf-project'});saveProj();updPsDir();updProjUI();toast('Shots will also be saved to “'+PR.dir.name+'”')}catch(e){if(e.name!=='AbortError')toast(e.message)}});
 $('#psDirOff').addEventListener('click',()=>{PR.dir=null;saveProj();updPsDir();updProjUI()});

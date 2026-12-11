@@ -114,6 +114,9 @@ function stNudge(e){
   switch(e.key){case'ArrowLeft':st.tx-=k/fw;break;case'ArrowRight':st.tx+=k/fw;break;case'ArrowUp':st.ty-=k/fw;break;case'ArrowDown':st.ty+=k/fw;break;
     case'[':st.a-=(e.shiftKey?1:.1)*Math.PI/180;break;case']':st.a+=(e.shiftKey?1:.1)*Math.PI/180;break;default:return false}
   pushUndo();st.man=true;st.ok=true;st.s=1;for(const g of SC.frames)if(g.id===f.id)g.st=st;if(!SET.stabOn)setOpt('stabOn',true);saveScene();renderTL();stInfo();return true}
+async function projRender(id,st,gn,W,H){const r=await frameRec(id),bmp=await createImageBitmap(r.png),c=document.createElement('canvas');c.width=W;c.height=H;
+  const g=c.getContext('2d');g.imageSmoothingQuality='high';cover(g,bmp,{x:0,y:0,w:W,h:H},st);bmp.close();
+  if(gn){const im=g.getImageData(0,0,W,H);applyGain(im.data,gn);g.putImageData(im,0,0)}return toBlob(c,'image/png')}
 async function stRender(id,st,gn){const r=await frameRec(id),bmp=await createImageBitmap(r.png),c=document.createElement('canvas');c.width=bmp.width;c.height=bmp.height;
   const g=c.getContext('2d');if(st)stApply(g,0,0,bmp.width,st);g.drawImage(bmp,0,0);bmp.close();
   if(gn){const im=g.getImageData(0,0,c.width,c.height);applyGain(im.data,gn);g.putImageData(im,0,0)}return toBlob(c,'image/png')}
