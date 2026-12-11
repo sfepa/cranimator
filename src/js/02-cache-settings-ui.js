@@ -47,7 +47,7 @@ function syncUI(){
 }
 function setOpt(k,v){SET[k]=v;saveSet();syncUI();onSet(k)}
 function onSet(k){
-  if(k==='res'){startCam();if(PR&&PR.cam!==SET.res){PR.cam=SET.res;saveProj()}updResNote();lastDrawRect=''}
+  if(k==='res'){startCam();updResNote();lastDrawRect=''}
   else if(k==='cw'){if(!SC)return;renderTL();tlwrap.scrollLeft=exAt(Math.min(S.pos,len()))*CWe()-tlwrap.clientWidth/2;drawRuler()}
   else if(k==='insert'){S.insAt=SET.insert?(S.pos<len()?S.pos+1:len()):null;updSel()}
   else if(k==='penColor'||k==='penSize'){if(vecOn()&&CVsel>=0&&curves()[CVsel]){const c=curves()[CVsel];curvePush();c.color=SET.penColor;c.size=SET.penSize;drawCurves();saveScene()}else if(!drawTool)setTool('pen')}
