@@ -32,7 +32,6 @@ import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -193,7 +192,7 @@ class MainActivity : ComponentActivity(), CamServer.Host {
         }
         root.addView(previewView, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
 
-        onionView = ImageView(this).apply { scaleType = ImageView.ScaleType.FIT_CENTER; alpha = 0.45f; visibility = View.GONE }
+        onionView = ImageView(this).apply { scaleType = ImageView.ScaleType.FIT_CENTER; alpha = 0.5f; visibility = View.GONE }
         root.addView(onionView, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         guidesView = ImageView(this).apply { scaleType = ImageView.ScaleType.FIT_CENTER; visibility = View.GONE }
         root.addView(guidesView, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
@@ -250,23 +249,12 @@ class MainActivity : ComponentActivity(), CamServer.Host {
             v.text = if (onionOn) "Onion: on" else "Onion: off"
             showOnion()
         }
-        val onionSeek = SeekBar(this).apply {
-            max = 80
-            progress = 35 // 10 + 35 = 45 %
-            contentDescription = "Onion skin opacity"
-            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(sb: SeekBar?, p: Int, fromUser: Boolean) { onionView.alpha = (10 + p) / 100f }
-                override fun onStartTrackingTouch(sb: SeekBar?) {}
-                override fun onStopTrackingTouch(sb: SeekBar?) {}
-            })
-        }
         val guidesBtn = pill("Guides: on") { v ->
             guidesOn = !guidesOn
             v.text = if (guidesOn) "Guides: on" else "Guides: off"
             guidesView.visibility = if (guidesOn && guidesView.drawable != null) View.VISIBLE else View.GONE
         }
         side.addView(onionBtn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(18) })
-        side.addView(onionSeek, LinearLayout.LayoutParams(dp(130), ViewGroup.LayoutParams.WRAP_CONTENT))
         side.addView(guidesBtn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10) })
         root.addView(side, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
             Gravity.END or Gravity.CENTER_VERTICAL).apply { setMargins(0, 0, dp(24), 0) })
@@ -420,6 +408,9 @@ class MainActivity : ComponentActivity(), CamServer.Host {
         val m = try { JSONObject(message) } catch (_: Exception) { return }
         when (m.optString("t")) {
             "shoot" -> shoot(m.optString("id"))
+            "onionOp" -> {
+                onionView.alpha = (m.optDouble("v", 50.0) / 100.0).toFloat().coerceIn(0f, 1f)
+            }
             "onion" -> {
                 onionSrc = m.optString("src", "none")
                 showOnion()

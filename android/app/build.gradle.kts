@@ -11,8 +11,8 @@ android {
         applicationId = "md.cranimator.camera"
         minSdk = 26
         targetSdk = 35
-        versionCode = 5
-        versionName = "1.2.0"
+        versionCode = 6
+        versionName = "1.2.1"
     }
 
     // The same key for every build, so a new version installs over the old one.
