@@ -61,7 +61,7 @@ async function onSignal(m){
 function phoneTrack(ms,tr){
   if(stream&&!PH.connected)stopCam();
   stream=ms;track=tr;video.srcObject=ms;video.play().catch(()=>{});
-  const back=PH.lost;PH.connected=true;PH.lost=false;
+  const back=PH.lost;PH.connected=true;PH.lost=false;OV.sig='';
   tr.addEventListener('ended',()=>{if(track===tr)phoneLost('ended')});
   setTimeout(()=>{updCam();buildCamCtl()},300);toast(back?'Phone reconnected':'Phone connected as the camera');
   if($('#dPhone').open)setTimeout(()=>{if(PH.connected)$('#dPhone').close()},1500);
@@ -83,7 +83,7 @@ function phoneChannel(dc){
     if(m.t==='hello'){PH.label=m.label||'Phone';PH.caps=m.caps||{};PH.settings=m.settings||{};PH.photo=m.photo||null;PH.photoSrc=m.photoSrc||'photo';
       keepCamDefs(camKey(),PH.settings||{});
       updCam();buildCamCtl();phoneStatus(`Connected: ${PH.label}`,'ok');
-      const [w,h]=SET.res.split('x').map(Number);if(phoneShot()==='frame')phoneSend({t:'hires',on:true});else if(m.photoSrc==='video'||SET.phonePhoto===false)phoneSend({t:'res',w,h})}
+      const [w,h]=SET.res.split('x').map(Number);phoneSend({t:'photoRes',w,h});if(phoneShot()==='frame')phoneSend({t:'hires',on:true});else if(m.photoSrc==='video'||SET.phonePhoto===false)phoneSend({t:'res',w,h})}
     else if(m.t==='settings'){PH.settings=m.settings||PH.settings;if(m.err)toast('Phone rejected the setting: '+m.err);syncPhoneCtl();updCam()}
     else if(m.t==='photo'){PH.rx={id:m.id,size:m.size,mime:m.mime,parts:[],got:0,ms:m.ms||0};const w=PH.waiters.get(m.id);if(w&&w.taken)w.taken()}
     else if(m.t==='photo-end'){const rx=PH.rx;PH.rx=null;const w=PH.waiters.get(m.id);if(!w)return;PH.waiters.delete(m.id);
@@ -161,3 +161,22 @@ $('#phAppGo').addEventListener('click',()=>{const a=$('#phAddr').value.trim();if
 $('#phAddr').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#phAppGo').click()}});
 $('#phAppOff').addEventListener('click',appStop);
 if(SET.appOn&&SET.appAddr){PH.appWant=true;appConnect()}
+/* ---------- overlay for the phone: onion skin, drawing, motion path and the project frame as one transparent picture,
+   sent when it changes; the phone shows it over its own camera picture (on/off on the phone) ---------- */
+const OV={sig:'',busy:false,c:null};
+async function phoneOverlay(){
+  if(!PH.connected||OV.busy||!SC||document.hidden)return;
+  const W=960,H=Math.round(W/aspect());if(!OV.c)OV.c=document.createElement('canvas');const c=OV.c;if(c.width!==W||c.height!==H){c.width=W;c.height=H}
+  const g=c.getContext('2d',{willReadFrequently:true});g.clearRect(0,0,W,H);const r={x:0,y:0,w:W,h:H};
+  if(SET.onionOn){const ins=insIdx(),op=SET.onion/100,one=(i,al)=>{const f=SC.frames[i];if(!f)return;const b=getBmp(f.id);if(!b)return;g.globalAlpha=al;contain(g,b,r,frameSt(f));g.globalAlpha=1};
+    if(SET.onionMode==='diff'){if(ins>0)one(ins-1,.5)}else if(op>0)for(let i=SET.onionN;i>=1;i--)if(ins-i>=0)one(ins-i,op*(1-(i-1)/(SET.onionN+.5)))}
+  const lay=(el,on,op)=>{if(on&&el&&el.width&&el.height){g.globalAlpha=op;g.drawImage(el,0,0,W,H);g.globalAlpha=1}};
+  lay($('#draw'),SET.drawOn,SET.drawOp/100);lay($('#curv'),SET.drawOn,SET.drawOp/100);lay($('#mpath'),SET.pathOn,SET.pathOp/100);
+  if(SET.pframe){const b=projBox(W,H);if(b){g.save();g.setLineDash([8,5]);g.strokeStyle='rgba(255,255,255,.85)';g.lineWidth=2;g.strokeRect(b.x+1,b.y+1,b.w-2,b.h-2);g.restore()}}
+  const d=g.getImageData(0,0,W,H).data;let h=0;for(let i=0;i<d.length;i+=2)h=(h*31+d[i])|0;
+  const sig=W+'x'+H+':'+h;if(sig===OV.sig)return;OV.busy=true;
+  try{const blob=await new Promise(res=>c.toBlob(res,'image/webp',.8));if(!blob||!PH.connected)return;const buf=new Uint8Array(await blob.arrayBuffer());if(buf.length>250000)return;
+    if(PH.app){if(PH.app.ws.readyState!==1)return;const m=new Uint8Array(buf.length+1);m[0]=3;m.set(buf,1);PH.app.ws.send(m)}
+    else if(PH.dc&&PH.dc.readyState==='open')PH.dc.send(buf);else return;
+    OV.sig=sig}catch(e){}finally{OV.busy=false}}
+setInterval(phoneOverlay,800);
