@@ -11,7 +11,8 @@ import java.nio.ByteBuffer
  * One computer at a time: a new connection replaces the old one.
  *
  * Text messages are JSON, the same as the browser phone page uses.
- * Binary messages start with one byte: 1 = live preview JPEG, 2 = a piece of a full photo.
+ * Binary messages start with one byte: 1 = live preview JPEG, 2 = a piece of a full photo
+ * (phone → computer); 3 = the overlay picture, WebP with transparency (computer → phone).
  */
 class CamServer(port: Int, private val host: Host) : WebSocketServer(InetSocketAddress(port)) {
 
@@ -19,6 +20,7 @@ class CamServer(port: Int, private val host: Host) : WebSocketServer(InetSocketA
         fun onClient(address: String)
         fun onClientGone()
         fun onText(message: String)
+        fun onBinary(data: ByteBuffer)
         fun onServerError(e: Exception)
     }
 
@@ -51,7 +53,9 @@ class CamServer(port: Int, private val host: Host) : WebSocketServer(InetSocketA
         if (conn === client) host.onText(message)
     }
 
-    override fun onMessage(conn: WebSocket, message: ByteBuffer) {}
+    override fun onMessage(conn: WebSocket, message: ByteBuffer) {
+        if (conn === client) host.onBinary(message)
+    }
 
     override fun onError(conn: WebSocket?, ex: Exception) {
         if (conn == null) host.onServerError(ex)

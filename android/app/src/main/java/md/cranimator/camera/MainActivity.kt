@@ -3,6 +3,7 @@ package md.cranimator.camera
 import android.Manifest
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.Matrix
 import android.graphics.Typeface
@@ -28,6 +29,7 @@ import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.view.WindowManager
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -56,6 +58,7 @@ import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.net.Inet4Address
 import java.net.NetworkInterface
+import java.nio.ByteBuffer
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -77,6 +80,10 @@ class MainActivity : ComponentActivity(), CamServer.Host {
     private lateinit var addrBox: LinearLayout
     private lateinit var capBtn: View
     private lateinit var flash: View
+    private lateinit var overlay: ImageView
+    private lateinit var ovBtn: TextView
+    private var overlayOn = true
+    private var photoTarget: Size? = null
 
     private val main = Handler(Looper.getMainLooper())
     private val frameExec = Executors.newSingleThreadExecutor()
@@ -178,6 +185,10 @@ class MainActivity : ComponentActivity(), CamServer.Host {
         }
         root.addView(previewView, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
 
+        // onion skin, drawing, motion path and project frame, drawn by Cranimator
+        overlay = ImageView(this).apply { scaleType = ImageView.ScaleType.FIT_CENTER; isClickable = false }
+        root.addView(overlay, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+
         // information panel, top left; tap it to fold the address away
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -217,6 +228,20 @@ class MainActivity : ComponentActivity(), CamServer.Host {
         side.addView(capBtn, LinearLayout.LayoutParams(dp(92), dp(92)))
         side.addView(label(13f, Color.WHITE, true).apply { text = "Capture"; gravity = Gravity.CENTER; setPadding(0, dp(6), 0, 0) })
         side.addView(label(11f, MUTE).apply { text = "or a volume button"; gravity = Gravity.CENTER })
+        ovBtn = label(13f, Color.WHITE).apply {
+            text = "Overlay: on"
+            gravity = Gravity.CENTER
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+            background = GradientDrawable().apply { cornerRadius = dp(18).toFloat(); setColor(0xCC16171B.toInt()) }
+            isClickable = true
+            contentDescription = "Show or hide the overlay"
+            setOnClickListener {
+                overlayOn = !overlayOn
+                text = if (overlayOn) "Overlay: on" else "Overlay: off"
+                overlay.visibility = if (overlayOn) View.VISIBLE else View.GONE
+            }
+        }
+        side.addView(ovBtn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(18) })
         root.addView(side, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
             Gravity.END or Gravity.CENTER_VERTICAL).apply { setMargins(0, 0, dp(24), 0) })
 
@@ -323,7 +348,10 @@ class MainActivity : ComponentActivity(), CamServer.Host {
     }
 
     override fun onClientGone() {
-        main.post { updateStatus() }
+        main.post {
+            overlay.setImageDrawable(null)
+            updateStatus()
+        }
     }
 
     override fun onServerError(e: Exception) {
@@ -337,10 +365,33 @@ class MainActivity : ComponentActivity(), CamServer.Host {
         main.post { handle(message) }
     }
 
+    override fun onBinary(data: ByteBuffer) {
+        if (data.remaining() < 2) return
+        val kind = data.get().toInt()
+        if (kind != 3) return
+        val bytes = ByteArray(data.remaining())
+        data.get(bytes)
+        frameExec.execute {
+            val bmp = try { BitmapFactory.decodeByteArray(bytes, 0, bytes.size) } catch (_: Exception) { null }
+            if (bmp != null) main.post { overlay.setImageBitmap(bmp) }
+        }
+    }
+
     private fun handle(message: String) {
         val m = try { JSONObject(message) } catch (_: Exception) { return }
         when (m.optString("t")) {
             "shoot" -> shoot(m.optString("id"))
+            "photoRes" -> {
+                val w = m.optInt("w")
+                val h = m.optInt("h")
+                if (w > 0 && h > 0) {
+                    val t = Size(maxOf(w, h), minOf(w, h))
+                    if (t != photoTarget) {
+                        photoTarget = t
+                        if (camera != null && pending.get() == 0) startCamera()
+                    }
+                }
+            }
             "set" -> {
                 val c = m.optJSONObject("c") ?: return
                 val err = applySet(c)
@@ -421,7 +472,8 @@ class MainActivity : ComponentActivity(), CamServer.Host {
                 .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
                 .setResolutionSelector(ResolutionSelector.Builder()
                     .setAspectRatioStrategy(ratio)
-                    .setResolutionStrategy(ResolutionStrategy.HIGHEST_AVAILABLE_STRATEGY)
+                    .setResolutionStrategy(photoTarget?.let { ResolutionStrategy(it, ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER) }
+                        ?: ResolutionStrategy.HIGHEST_AVAILABLE_STRATEGY)
                     .build())
                 .setTargetRotation(rot)
                 .setJpegQuality(95)
@@ -460,6 +512,7 @@ class MainActivity : ComponentActivity(), CamServer.Host {
                 if (it.rotationDegrees % 180 == 0) { photoW = r.width; photoH = r.height } else { photoW = r.height; photoH = r.width }
             }
             apply3A()
+            main.removeCallbacks(screenFrames)
             if (fallbackFrames) main.post(screenFrames)
             sendHello()
         }, ContextCompat.getMainExecutor(this))
