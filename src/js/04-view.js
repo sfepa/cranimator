@@ -1,4 +1,6 @@
 /* ---------- drawing the view ---------- */
+function cover(ctx,src,r,st){const sw=src.videoWidth||src.width,sh=src.videoHeight||src.height;if(!sw)return;const k=Math.max(r.w/sw,r.h/sh);const w=sw*k,h=sh*k,x=r.x+(r.w-w)/2,y=r.y+(r.h-h)/2;
+  ctx.save();ctx.beginPath();ctx.rect(r.x,r.y,r.w,r.h);ctx.clip();if(st)stApply(ctx,x,y,w,st);ctx.drawImage(src,x,y,w,h);ctx.restore()}
 function contain(ctx,src,r,st){const sw=src.videoWidth||src.width,sh=src.videoHeight||src.height;if(!sw)return;const k=Math.min(r.w/sw,r.h/sh);const w=sw*k,h=sh*k,x=r.x+(r.w-w)/2,y=r.y+(r.h-h)/2;
   if(st){ctx.save();ctx.beginPath();ctx.rect(r.x,r.y,r.w,r.h);ctx.clip();stApply(ctx,x,y,w,st);ctx.drawImage(src,x,y,w,h);ctx.restore()}else ctx.drawImage(src,x,y,w,h)}
 /* camera orientation: turned 0 / 90 / 180 / 270° clockwise, then mirrored / flipped as seen on screen */
@@ -51,12 +53,18 @@ function hud(v){
   if(out!==hudStr){hudStr=out;$('#hud').innerHTML=out}
 }
 function placeDraw(r,d){
-  const dc=$('#draw');const key=`${r.x},${r.y},${r.w},${r.h},${d},${SET.drawOn},${SET.pathOn},${S.zoom}`;if(key===lastDrawRect)return;lastDrawRect=key;
+  const dc=$('#draw');const key=`${r.x},${r.y},${r.w},${r.h},${d},${SET.drawOn},${SET.pathOn},${S.zoom},${SET.pframe},${PR&&PR.res}`;if(key===lastDrawRect)return;lastDrawRect=key;
   dc.style.left=r.x/d+'px';dc.style.top=r.y/d+'px';dc.style.width=r.w/d+'px';dc.style.height=r.h/d+'px';
   dc.style.display=SET.drawOn&&S.zoom===1?'block':'none';
   const cv=$('#curv');cv.style.left=dc.style.left;cv.style.top=dc.style.top;cv.style.width=dc.style.width;cv.style.height=dc.style.height;cv.style.display=dc.style.display;cv.style.opacity=SET.drawOp/100;
   const mp=$('#mpath');mp.style.left=dc.style.left;mp.style.top=dc.style.top;mp.style.width=dc.style.width;mp.style.height=dc.style.height;mp.style.display=SET.pathOn&&S.zoom===1?'block':'none';mpKey='';
+  placeProjFrame(r.x/d,r.y/d,r.w/d,r.h/d);
 }
+function projBox(W,H){if(!PR)return null;const [pw,ph]=resWH(PR.res);if(!pw||!ph)return null;const pa=pw/ph,ca=W/H;if(Math.abs(pa-ca)<.01)return null;
+  return pa>ca?{x:0,y:(H-W/pa)/2,w:W,h:W/pa}:{x:(W-H*pa)/2,y:0,w:H*pa,h:H}}
+function placeProjFrame(x,y,w,h){const wr=$('#pfwrap'),b=SET.pframe&&S.zoom===1?projBox(w,h):null;wr.style.display=b?'block':'none';if(!b)return;
+  Object.assign(wr.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});Object.assign($('#pframe').style,{left:b.x+'px',top:b.y+'px',width:b.w+'px',height:b.h+'px'});
+  $('#pframe span').textContent='Project '+PR.res.replace('x','×')}
 let viewRect={x:0,y:0,w:1,h:1};
 Object.assign(S,{vz:1,px:0,py:0,zmode:'fit',customZ:null});
 function srcW(){return SC&&SC.w?SC.w:camDims().w}

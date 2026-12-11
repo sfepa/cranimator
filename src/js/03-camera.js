@@ -26,7 +26,7 @@ async function restartCam(){
 }
 async function applyRes(){
   const [w,h]=SET.res.split('x').map(Number);
-  if(PH.connected){phoneSend({t:'res',w,h});return}
+  if(PH.connected){phoneSend({t:'res',w,h});phoneSend({t:'photoRes',w,h});updCam();return}
   if(!track||!stream)return;
   {const id=track.getSettings().deviceId;if(id&&SET.cam!==id){SET.cam=id;saveSet()}}
   try{await track.applyConstraints({width:{ideal:w},height:{ideal:h}});await sleep(400);const s=track.getSettings();if(s.width===w&&s.height===h){updCam();toast(`Camera switched to ${w}×${h}`);return}}catch(e){}
@@ -36,18 +36,38 @@ async function applyRes(){
 const camDefs=(()=>{try{return JSON.parse(localStorage.getItem('cr.camdefs')||'{}')}catch(e){return{}}})();
 function keepCamDefs(k,st){if(camDefs[k])return;const o={};for(const x of ['brightness','contrast','saturation','sharpness','zoom','exposureCompensation'])if(st[x]!=null)o[x]=st[x];camDefs[k]=o;try{localStorage.setItem('cr.camdefs',JSON.stringify(camDefs))}catch(e){}}
 /* resolution lists: what the camera can give; larger sizes stay selectable but are marked as scaled */
+const RES_PROJ=[['1280x720','1280×720 (HD)'],['1920x1080','1920×1080 (Full HD)'],['2560x1440','2560×1440'],['3840x2160','3840×2160 (4K)'],['1440x1080','1440×1080 (4:3)'],['2880x2160','2880×2160 (4:3)'],['1080x1080','1080×1080 (square)']];
 const RES_STD=[['640x480','640×480'],['1280x720','1280×720 (HD)'],['1920x1080','1920×1080 (Full HD)'],['2560x1440','2560×1440'],['3840x2160','3840×2160 (4K)']];
 function camMax(){let c=null;if(PH.connected){if(phoneShot()==='photo'&&PH.photo&&PH.photo.w)return{w:PH.photo.w,h:PH.photo.h};c=PH.caps}else if(track&&track.getCapabilities)try{c=track.getCapabilities()}catch(e){}
   if(!c||!c.width||!c.height||!c.width.max||!c.height.max)return null;return{w:c.width.max,h:c.height.max}}
 function updResLists(){const mx=camMax(),big=mx?Math.max(mx.w,mx.h):0,small=mx?Math.min(mx.w,mx.h):0;
   let list=RES_STD.map(([v,t])=>[v,t]);
-  if(mx){const nat=`${big}x${small}`,i=list.findIndex(([v])=>v===nat);if(i<0)list.push([nat,`${big}×${small} (camera max)`]);else list[i]=[nat,list[i][1]+' · camera max'];
+  if(mx){const a=big/small;
+    /* a camera with other proportions (a phone: 4:3) also gets sizes of its own shape */
+    if(Math.abs(a-16/9)>.02)for(const w of [1280,1600,2048,2560,3264]){if(w>=big)break;const h=Math.round(w/a/2)*2,v=`${w}x${h}`;if(!list.some(([x])=>x===v))list.push([v,`${w}×${h}`])}
+    const nat=`${big}x${small}`,i=list.findIndex(([v])=>v===nat);if(i<0)list.push([nat,`${big}×${small} (camera max)`]);else list[i]=[nat,list[i][1]+' · camera max'];
     list.sort((a,b)=>{const [aw,ah]=a[0].split('x').map(Number),[bw,bh]=b[0].split('x').map(Number);return aw*ah-bw*bh})}
-  for(const sel of [$('[data-set=res]'),$('#psRes')]){if(!sel)continue;const cur=SET.res;sel.textContent='';
+  for(const sel of $$('[data-set=res]')){const cur=SET.res;sel.textContent='';
     for(const [v,t] of list){const [w,h]=v.split('x').map(Number),fits=!mx||(Math.max(w,h)<=big&&Math.min(w,h)<=small);
       const o=document.createElement('option');o.value=v;o.textContent=t+(fits?'':' · scaled');if(!fits)o.title='The camera cannot give this size: frames are shot smaller and scaled up on export';sel.append(o)}
-    if(sel.id==='psRes'&&PR)sel.value=PR.res||cur;else sel.value=cur;
-    if(sel.selectedIndex<0){const [w,h]=cur.split('x').map(Number),o=document.createElement('option');o.value=cur;o.textContent=`${w}×${h}`;sel.append(o);sel.value=cur}}}
+    sel.value=cur;
+    if(sel.selectedIndex<0){const [w,h]=cur.split('x').map(Number),o=document.createElement('option');o.value=cur;o.textContent=`${w}×${h}`;sel.append(o);sel.value=cur}}
+  for(const sel of [$('#psRes'),$('#npRes')]){if(!sel)continue;const cur=sel.id==='psRes'?(PR?PR.res:SET.res):(sel.value||SET.res);sel.textContent='';
+    for(const [v,t] of RES_PROJ){const o=document.createElement('option');o.value=v;o.textContent=t;sel.append(o)}
+    sel.value=cur;if(sel.selectedIndex<0){const [w,h]=cur.split('x').map(Number),o=document.createElement('option');o.value=cur;o.textContent=`${w}×${h}`;sel.append(o);sel.value=cur}}
+  updResNote()}
+const resWH=v=>(v||'').split('x').map(Number);
+const ratioName=(w,h)=>{const a=w/h;for(const [x,n] of [[16/9,'16:9'],[4/3,'4:3'],[1,'1:1'],[3/2,'3:2'],[21/9,'21:9']])if(Math.abs(a-x)<.02)return n;return a.toFixed(2)+':1'};
+/* what the camera gives against what the film needs */
+function updResNote(){const els=$$('.resnote');if(!els.length)return;
+  let t='';if(PR){const [pw,ph]=resWH(PR.res),[cw0,ch0]=resWH(SET.res),mx=camMax();let cw=cw0,ch=ch0;if(mx){const big=Math.max(mx.w,mx.h),small=Math.min(mx.w,mx.h);if(cw>big||ch>small){const k=Math.min(big/cw,small/ch);cw=Math.round(cw*k);ch=Math.round(ch*k)}
+      /* a phone keeps its own shape (4:3): the photo covers the chosen size */
+      if(PH.connected){const a=big/small;if(Math.abs(a-cw/ch)>.02){if(a<cw/ch)ch=Math.round(cw/a);else cw=Math.round(ch*a)}}}
+    const pa=pw/ph,ca=cw/ch,fw=pa>ca?cw:Math.round(ch*pa),fh=pa>ca?Math.round(cw/pa):ch;
+    t=`Project ${pw}×${ph} (${ratioName(pw,ph)}) · camera ${cw}×${ch} (${ratioName(cw,ch)})`+(mx?` · camera max ${Math.max(mx.w,mx.h)}×${Math.min(mx.w,mx.h)}`:'')+'. ';
+    if(Math.abs(pa-ca)>.01)t+=`The film uses the part inside the dashed project frame: ${fw}×${fh}. `;
+    t+=fw<pw-1?'That is smaller than the project, so export scales it up — choose a larger camera resolution if the camera allows it.':'Enough for the project.'}
+  els.forEach(e=>e.textContent=t)}
 function camKey(){return PH.connected?'phone:'+(PH.label||''):((track&&track.getSettings&&track.getSettings().deviceId)||'cam')}
 function stopCam(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;track=null;video.srcObject=null}
 async function listCams(){
