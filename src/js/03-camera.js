@@ -37,11 +37,11 @@ const camDefs=(()=>{try{return JSON.parse(localStorage.getItem('cr.camdefs')||'{
 function keepCamDefs(k,st){if(camDefs[k])return;const o={};for(const x of ['brightness','contrast','saturation','sharpness','zoom','exposureCompensation'])if(st[x]!=null)o[x]=st[x];camDefs[k]=o;try{localStorage.setItem('cr.camdefs',JSON.stringify(camDefs))}catch(e){}}
 /* resolution lists: what the camera can give; larger sizes stay selectable but are marked as scaled */
 const RES_STD=[['640x480','640×480'],['1280x720','1280×720 (HD)'],['1920x1080','1920×1080 (Full HD)'],['2560x1440','2560×1440'],['3840x2160','3840×2160 (4K)']];
-function camMax(){let c=null;if(PH.connected)c=PH.caps;else if(track&&track.getCapabilities)try{c=track.getCapabilities()}catch(e){}
+function camMax(){let c=null;if(PH.connected){if(phoneShot()==='photo'&&PH.photo&&PH.photo.w)return{w:PH.photo.w,h:PH.photo.h};c=PH.caps}else if(track&&track.getCapabilities)try{c=track.getCapabilities()}catch(e){}
   if(!c||!c.width||!c.height||!c.width.max||!c.height.max)return null;return{w:c.width.max,h:c.height.max}}
 function updResLists(){const mx=camMax(),big=mx?Math.max(mx.w,mx.h):0,small=mx?Math.min(mx.w,mx.h):0;
   let list=RES_STD.map(([v,t])=>[v,t]);
-  if(mx){const nat=`${big}x${small}`;if(!list.some(([v])=>v===nat))list.push([nat,`${big}×${small} (camera max)`]);
+  if(mx){const nat=`${big}x${small}`,i=list.findIndex(([v])=>v===nat);if(i<0)list.push([nat,`${big}×${small} (camera max)`]);else list[i]=[nat,list[i][1]+' · camera max'];
     list.sort((a,b)=>{const [aw,ah]=a[0].split('x').map(Number),[bw,bh]=b[0].split('x').map(Number);return aw*ah-bw*bh})}
   for(const sel of [$('[data-set=res]'),$('#psRes')]){if(!sel)continue;const cur=SET.res;sel.textContent='';
     for(const [v,t] of list){const [w,h]=v.split('x').map(Number),fits=!mx||(Math.max(w,h)<=big&&Math.min(w,h)<=small);

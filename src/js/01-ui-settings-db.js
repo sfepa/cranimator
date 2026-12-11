@@ -34,7 +34,7 @@ function ask(title,fields,ok='OK'){
 /* ---------- settings ---------- */
 const DEF={phoneUrl:'',sigUrl:'',phonePhoto:true,stabOn:false,stabLive:true,stabMarks:true,pathOn:true,pathNums:true,onion:50,onionN:1,onionNext:false,onionMode:'normal',shortN:12,loop:false,ping:false,black:false,toggleHz:4,avg:1,delay:0,blackout:false,shutter:true,expo:1,insert:false,
   grid:'none',cross:false,safe:false,mask:'none',maskOp:70,mirror:false,flipV:false,rot:false,turn:0,shutterSnd:'click',deflick:false,cam:'',res:'1920x1080',cw:64,bright:100,contrast:100,
-  drawOn:true,drawOp:100,penColor:'#ff3b30',penSize:2,vol:80,mute:false,hires:false,ivSec:5,ivCount:100,tab:'shoot',histMode:'rgb',exp:null,th:76,side:true,ui:'both',v:9,rtMin:false,hints:false,liveLock:true,onionOn:true,onionNextN:0,proof:'off',proofLast:'matte',keyColor:'#00b140',keyTol:30,keySoft:20,spill:true,keyBg:'checker',bwThr:50,bwSoft:8};
+  drawOn:true,drawOp:100,pathOp:100,penColor:'#ff3b30',penSize:2,vol:80,mute:false,hires:false,ivSec:5,ivCount:100,tab:'shoot',histMode:'rgb',exp:null,th:76,side:true,ui:'both',v:9,rtMin:false,hints:false,liveLock:true,onionOn:true,onionNextN:0,proof:'off',proofLast:'matte',keyColor:'#00b140',keyTol:30,keySoft:20,spill:true,keyBg:'checker',bwThr:50,bwSoft:8};
 const SET={...DEF};
 let savedV=0;try{const sv=JSON.parse(localStorage.getItem('sf.set')||'{}');savedV=sv.v||0;Object.assign(SET,sv)}catch(e){}
 const saveSet=()=>{try{localStorage.setItem('sf.set',JSON.stringify(SET))}catch(e){}};
