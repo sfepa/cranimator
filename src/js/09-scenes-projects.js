@@ -56,12 +56,12 @@ pmenu.addEventListener('click',e=>{const b=e.target.closest('[data-pm]');if(!b)r
 let projects=[],PR=null,projSaveT=null,npDir=null;
 const projScenes=()=>scenes.filter(s=>PR&&s.projectId===PR.id).sort((a,b)=>a.created-b.created);
 function saveProj(){if(!PR)return;clearTimeout(projSaveT);const p=PR;projSaveT=setTimeout(()=>{projSaveT=null;DB.put('projects',p).catch(e=>toast('Could not save project settings: '+e.message))},300)}
-const newProjObj=(name,res,fps,dir)=>({id:uid(),name,res,fps,dir:dir||null,created:Date.now(),opened:Date.now(),lastScene:null});
+const newProjObj=(name,res,fps,dir)=>({id:uid(),name,res,cam:'auto',fps,dir:dir||null,created:Date.now(),opened:Date.now(),lastScene:null});
 function updProjUI(){const el=$('#projName');el.textContent=PR?PR.name:'';el.title=PR?`${PR.name} · ${PR.res.replace('x','×')} · ${PR.fps} fps${PR.dir?' · folder: '+PR.dir.name:''}`:'';document.title=PR?`${PR.name} — Cranimator`:'Cranimator';updDir()}
 async function openProject(p){
   if(SC)await flushSave();stopPlay();
   PR=p;p.opened=Date.now();await DB.put('projects',p);
-  {const cr=p.cam||p.res;if(cr&&SET.res!==cr){SET.res=cr;saveSet();syncUI();if(stream)startCam()}}lastDrawRect='';
+  {const cr=p.cam||p.res;SET.camAuto=cr==='auto';const v=SET.camAuto?autoRes():cr;if(v&&SET.res!==v){SET.res=v;saveSet();syncUI();if(stream)startCam()}else saveSet()}lastDrawRect='';updResLists();
   SC=null;const list=projScenes();list.forEach(sceneNum);
   if(!list.length)await newScene('Scene 1');else await openScene(list.find(s=>s.id===p.lastScene)||list[list.length-1]);
   updProjUI();hideSplash();
@@ -102,7 +102,7 @@ function openProjSettings(){
 }
 function updPsDir(){$('#psDir').textContent=PR.dir?PR.dir.name:'Browser storage only';$('#psDirOff').hidden=!PR.dir;$('#psDirBtn').disabled=!window.showDirectoryPicker}
 $('#psName').addEventListener('change',()=>{const v=$('#psName').value.trim();if(v){PR.name=v;saveProj();updProjUI()}});
-$('#psRes').addEventListener('change',()=>{if(!PR)return;PR.res=$('#psRes').value;saveProj();updProjUI();updResNote();lastDrawRect=''});
+$('#psRes').addEventListener('change',()=>{if(!PR)return;PR.res=$('#psRes').value;saveProj();updProjUI();lastDrawRect='';updResLists()});
 $('#psFps').addEventListener('change',()=>{PR.fps=clamp(Math.round(+$('#psFps').value)||12,1,60);$('#psFps').value=PR.fps;saveProj();updProjUI()});
 $('#psDirBtn').addEventListener('click',async()=>{try{PR.dir=await showDirectoryPicker({mode:'readwrite',id:'sf-project'});saveProj();updPsDir();updProjUI();toast('Shots will also be saved to “'+PR.dir.name+'”')}catch(e){if(e.name!=='AbortError')toast(e.message)}});
 $('#psDirOff').addEventListener('click',()=>{PR.dir=null;saveProj();updPsDir();updProjUI()});

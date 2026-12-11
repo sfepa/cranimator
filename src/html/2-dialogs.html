@@ -1,7 +1,7 @@
 <dialog id="dProj" class="pd"><form method="dialog"><h3>Project settings</h3>
 <label class="fld"><span>Name</span><input type="text" id="psName"></label>
 <label class="fld"><span>Project resolution</span><select id="psRes"><option value="1280x720">1280×720 (HD)</option><option value="1920x1080">1920×1080 (Full HD)</option><option value="2560x1440">2560×1440</option><option value="3840x2160">3840×2160 (4K)</option><option value="640x480">640×480</option></select></label>
-<label class="fld"><span>Camera resolution</span><select id="psCam" data-set="res"></select></label>
+<label class="fld"><span>Camera resolution</span><select id="psCam" class="camres"></select></label>
 <p class="hint resnote"></p>
 <label class="fld"><span>Frame rate for new scenes</span><input type="number" id="psFps" min="1" max="60"></label>
 <div class="fld"><span>Folder on disk</span><span id="psDir" class="hint"></span></div>
@@ -63,7 +63,7 @@
 
 <dialog id="dHelpDoc" class="pd"><form method="dialog"><h3>Help</h3><p class="hint">The user guide will be added here.</p><menu><button value="ok">Close</button></menu></form></dialog>
 
-<div id="mkPop" hidden><div class="sw"></div><textarea placeholder="Comment (also shown in the X-Sheet)" maxlength="200"></textarea><div class="row"><button class="del">Remove mark</button><button class="ok">Done</button></div></div>
+<div id="mkPop" hidden><div class="sw"></div><textarea placeholder="Comment (shown on the picture when this frame is on screen)" maxlength="200"></textarea><div class="row"><button class="del">Remove mark</button><button class="ok">Done</button></div></div>
 <dialog id="dAbout" class="pd"><form method="dialog"><h3>About Cranimator</h3>
 <p><span class="logo"><svg aria-hidden="true"><use href="#i-logo"/></svg><span class="lgt"><span class="wm"><i>cr</i>animator</span><small id="abVer"></small><small class="crtag"></small></span></span></p>
 <p class="hint">Stop-motion capture studio.</p>
