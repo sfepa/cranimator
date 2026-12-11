@@ -9,6 +9,7 @@ import android.graphics.Matrix
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.hardware.camera2.CameraCaptureSession
+import android.media.ExifInterface
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CaptureRequest
 import android.hardware.camera2.CaptureResult
@@ -31,6 +32,7 @@ import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -55,6 +57,7 @@ import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.net.Inet4Address
 import java.net.NetworkInterface
@@ -80,9 +83,14 @@ class MainActivity : ComponentActivity(), CamServer.Host {
     private lateinit var addrBox: LinearLayout
     private lateinit var capBtn: View
     private lateinit var flash: View
-    private lateinit var overlay: ImageView
-    private lateinit var ovBtn: TextView
-    private var overlayOn = true
+    // layers from Cranimator: Onion (this phone's own last photo, or a frame Cranimator sends) and Guides
+    private lateinit var onionView: ImageView
+    private lateinit var guidesView: ImageView
+    private var onionOn = true
+    private var guidesOn = true
+    private var onionSrc = "none"
+    private var ownBmp: Bitmap? = null
+    private var imgBmp: Bitmap? = null
     private var photoTarget: Size? = null
 
     private val main = Handler(Looper.getMainLooper())
@@ -185,9 +193,10 @@ class MainActivity : ComponentActivity(), CamServer.Host {
         }
         root.addView(previewView, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
 
-        // onion skin, drawing, motion path and project frame, drawn by Cranimator
-        overlay = ImageView(this).apply { scaleType = ImageView.ScaleType.FIT_CENTER; isClickable = false }
-        root.addView(overlay, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        onionView = ImageView(this).apply { scaleType = ImageView.ScaleType.FIT_CENTER; alpha = 0.45f; visibility = View.GONE }
+        root.addView(onionView, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        guidesView = ImageView(this).apply { scaleType = ImageView.ScaleType.FIT_CENTER; visibility = View.GONE }
+        root.addView(guidesView, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
 
         // information panel, top left; tap it to fold the address away
         val panel = LinearLayout(this).apply {
@@ -228,20 +237,37 @@ class MainActivity : ComponentActivity(), CamServer.Host {
         side.addView(capBtn, LinearLayout.LayoutParams(dp(92), dp(92)))
         side.addView(label(13f, Color.WHITE, true).apply { text = "Capture"; gravity = Gravity.CENTER; setPadding(0, dp(6), 0, 0) })
         side.addView(label(11f, MUTE).apply { text = "or a volume button"; gravity = Gravity.CENTER })
-        ovBtn = label(13f, Color.WHITE).apply {
-            text = "Overlay: on"
+        fun pill(t: String, onTap: (TextView) -> Unit) = label(13f, Color.WHITE).apply {
+            text = t
             gravity = Gravity.CENTER
             setPadding(dp(12), dp(8), dp(12), dp(8))
             background = GradientDrawable().apply { cornerRadius = dp(18).toFloat(); setColor(0xCC16171B.toInt()) }
             isClickable = true
-            contentDescription = "Show or hide the overlay"
-            setOnClickListener {
-                overlayOn = !overlayOn
-                text = if (overlayOn) "Overlay: on" else "Overlay: off"
-                overlay.visibility = if (overlayOn) View.VISIBLE else View.GONE
-            }
+            setOnClickListener { onTap(this) }
         }
-        side.addView(ovBtn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(18) })
+        val onionBtn = pill("Onion: on") { v ->
+            onionOn = !onionOn
+            v.text = if (onionOn) "Onion: on" else "Onion: off"
+            showOnion()
+        }
+        val onionSeek = SeekBar(this).apply {
+            max = 80
+            progress = 35 // 10 + 35 = 45 %
+            contentDescription = "Onion skin opacity"
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(sb: SeekBar?, p: Int, fromUser: Boolean) { onionView.alpha = (10 + p) / 100f }
+                override fun onStartTrackingTouch(sb: SeekBar?) {}
+                override fun onStopTrackingTouch(sb: SeekBar?) {}
+            })
+        }
+        val guidesBtn = pill("Guides: on") { v ->
+            guidesOn = !guidesOn
+            v.text = if (guidesOn) "Guides: on" else "Guides: off"
+            guidesView.visibility = if (guidesOn && guidesView.drawable != null) View.VISIBLE else View.GONE
+        }
+        side.addView(onionBtn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(18) })
+        side.addView(onionSeek, LinearLayout.LayoutParams(dp(130), ViewGroup.LayoutParams.WRAP_CONTENT))
+        side.addView(guidesBtn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10) })
         root.addView(side, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
             Gravity.END or Gravity.CENTER_VERTICAL).apply { setMargins(0, 0, dp(24), 0) })
 
@@ -349,7 +375,11 @@ class MainActivity : ComponentActivity(), CamServer.Host {
 
     override fun onClientGone() {
         main.post {
-            overlay.setImageDrawable(null)
+            guidesView.setImageDrawable(null)
+            guidesView.visibility = View.GONE
+            imgBmp = null
+            onionSrc = "none"
+            showOnion()
             updateStatus()
         }
     }
@@ -368,12 +398,21 @@ class MainActivity : ComponentActivity(), CamServer.Host {
     override fun onBinary(data: ByteBuffer) {
         if (data.remaining() < 2) return
         val kind = data.get().toInt()
-        if (kind != 3) return
+        if (kind != 3 && kind != 4) return
         val bytes = ByteArray(data.remaining())
         data.get(bytes)
         frameExec.execute {
             val bmp = try { BitmapFactory.decodeByteArray(bytes, 0, bytes.size) } catch (_: Exception) { null }
-            if (bmp != null) main.post { overlay.setImageBitmap(bmp) }
+            if (bmp != null) main.post {
+                if (kind == 3) {
+                    guidesView.setImageBitmap(bmp)
+                    guidesView.visibility = if (guidesOn) View.VISIBLE else View.GONE
+                } else {
+                    imgBmp = bmp
+                    onionSrc = "image"
+                    showOnion()
+                }
+            }
         }
     }
 
@@ -381,6 +420,10 @@ class MainActivity : ComponentActivity(), CamServer.Host {
         val m = try { JSONObject(message) } catch (_: Exception) { return }
         when (m.optString("t")) {
             "shoot" -> shoot(m.optString("id"))
+            "onion" -> {
+                onionSrc = m.optString("src", "none")
+                showOnion()
+            }
             "photoRes" -> {
                 val w = m.optInt("w")
                 val h = m.optInt("h")
@@ -708,6 +751,7 @@ class MainActivity : ComponentActivity(), CamServer.Host {
                 val bytes = buf.toByteArray()
                 sendPhoto(id, bytes, SystemClock.elapsedRealtime() - t0)
                 pending.decrementAndGet()
+                keepOwn(bytes)
             }
 
             override fun onError(exception: ImageCaptureException) {
@@ -732,6 +776,40 @@ class MainActivity : ComponentActivity(), CamServer.Host {
             shots++
             countText.text = "Photos sent: $shots · last ${"%.1f".format(b.size / 1048576.0)} MB"
         }
+    }
+
+    private fun showOnion() {
+        val b = when (onionSrc) { "own" -> ownBmp; "image" -> imgBmp; else -> null }
+        if (b != null) onionView.setImageBitmap(b) else onionView.setImageDrawable(null)
+        onionView.visibility = if (onionOn && b != null) View.VISIBLE else View.GONE
+    }
+
+    /** a small copy of the photo just taken, upright, for the onion skin */
+    private fun keepOwn(jpeg: ByteArray) {
+        try {
+            val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size, o)
+            var k = 1
+            while (maxOf(o.outWidth, o.outHeight) / (k * 2) >= 1280) k *= 2
+            var b = BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size, BitmapFactory.Options().apply { inSampleSize = k }) ?: return
+            val deg = when (ExifInterface(ByteArrayInputStream(jpeg)).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
+                ExifInterface.ORIENTATION_ROTATE_90 -> 90
+                ExifInterface.ORIENTATION_ROTATE_180 -> 180
+                ExifInterface.ORIENTATION_ROTATE_270 -> 270
+                else -> 0
+            }
+            if (deg != 0) {
+                val m = Matrix()
+                m.postRotate(deg.toFloat())
+                b = Bitmap.createBitmap(b, 0, 0, b.width, b.height, m, true)
+            }
+            val bmp = b
+            main.post {
+                ownBmp = bmp
+                onionSrc = "own"
+                showOnion()
+            }
+        } catch (_: Exception) {}
     }
 
     private fun blink() {

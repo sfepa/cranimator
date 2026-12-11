@@ -58,7 +58,7 @@ async function phoneCapture(){
   $('#black').classList.remove('show');shutter();$('#stage').classList.add('flash');setTimeout(()=>$('#stage').classList.remove('flash'),110);
   const id=await storeFrame(await toBlob(c,'image/png'),c,w,h,'cap');
   if(!sc.w){sc.w=w;sc.h=h;ensureDrawSize()}
-  pushUndo();const at=insIdx(),nf={id,hold:SET.expo,note:'',at:Date.now(),src:'phone · live picture',pend:true};sc.frames.splice(at,0,nf);
+  pushUndo();const at=insIdx(),nf={id,hold:SET.expo,note:'',at:Date.now(),src:'phone · live picture',pend:true};sc.frames.splice(at,0,nf);PH.lastShotId=id;
   if(SET.insert)S.insAt=at+1;S.pos=len();S.sel.clear();S.scrubEx=null;sc.capCount=n;saveScene();renderTL();persistOnce();
   PH.busy=(async()=>{try{
       const photo=await createImageBitmap(await job,{imageOrientation:'from-image'});
