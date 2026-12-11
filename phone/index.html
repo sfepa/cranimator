@@ -11,7 +11,7 @@
 header{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}header svg{width:28px;height:28px;flex:none}header b{font-size:16px}
 #st{margin-left:auto;font-size:13px;color:var(--mute);text-align:right}#st.ok{color:var(--ok)}#st.bad{color:var(--acc)}
 main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:14px;text-align:center}
-#vbox{position:relative;width:100%}video{width:100%;max-height:60vh;object-fit:contain;background:#000;border-radius:10px;display:block}#vbox img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}#onop{width:110px;vertical-align:middle}
+#vbox{position:relative;width:100%}video{width:100%;max-height:60vh;object-fit:contain;background:#000;border-radius:10px;display:block}#vbox img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
 button{font:inherit;color:var(--text);background:#2c2f37;border:1px solid #3b3f48;border-radius:10px;padding:12px 16px;min-height:48px}
 button.primary{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600;font-size:18px;padding:14px 26px}
 .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}.hint{color:var(--mute);font-size:14px;max-width:520px}
@@ -28,7 +28,7 @@ button.primary{background:var(--acc);border-color:var(--acc);color:#fff;font-wei
 <main>
   <div id="vbox"><video id="v" playsinline muted autoplay hidden></video><img id="onion" alt="" hidden><img id="guides" alt="" hidden></div>
   <div class="row" id="go"><button class="primary" id="start">Connect to Cranimator</button></div>
-  <div class="row" id="tools" hidden><button class="primary" id="capr">Capture</button><button id="onb">Onion: on</button><label class="hint">Opacity <input type="range" id="onop" min="10" max="90" value="45"></label><button id="gdb">Guides: on</button><button id="cam">Switch camera</button><button id="stop">Disconnect</button></div>
+  <div class="row" id="tools" hidden><button class="primary" id="capr">Capture</button><button id="onb">Onion: on</button><button id="gdb">Guides: on</button><button id="cam">Switch camera</button><button id="stop">Disconnect</button></div>
   <span id="count"></span>
   <p class="hint" id="msg">Scan the QR code shown in Cranimator (Project → Phone as a camera), then tap Connect. Keep the phone on a tripod, sideways, and leave this page open — if Wi-Fi drops, it reconnects by itself.</p>
 </main>
@@ -120,10 +120,10 @@ function onSig(m){const p=m.payload||{};
   else if(m.type==='CANDIDATE'&&pc&&p.candidate)pc.addIceCandidate(p.candidate).catch(()=>{});
   else if(m.type==='EXPIRE'){if(want&&!(pc&&pc.connectionState==='connected')){msg('Cranimator is not open or not waiting — trying again…');retry()}}}
 /* layers from Cranimator: Onion = this phone's own last photo, or a frame Cranimator sends; Guides = drawing, motion path, project frame */
-const L={onOn:true,gdOn:true,src:'none',own:null,img:null,gd:null};
+const L={onOn:true,gdOn:true,src:'none',own:null,img:null,gd:null,op:.5};
 const newUrl=(old,b)=>{if(old)URL.revokeObjectURL(old);return URL.createObjectURL(b)};
 function showLayers(){const u=L.src==='own'?L.own:L.src==='image'?L.img:null,o=$('#onion');
-  if(u&&o.getAttribute('src')!==u)o.src=u;o.hidden=!L.onOn||!u;o.style.opacity=$('#onop').value/100;
+  if(u&&o.getAttribute('src')!==u)o.src=u;o.hidden=!L.onOn||!u;o.style.opacity=L.op;
   const g=$('#guides');if(L.gd&&g.getAttribute('src')!==L.gd)g.src=L.gd;g.hidden=!L.gdOn||!L.gd}
 async function onData(e){if(typeof e.data!=='string'){const u=new Uint8Array(e.data);
     if(u[0]===3)L.gd=newUrl(L.gd,new Blob([u.subarray(1)],{type:'image/png'}));else if(u[0]===4){L.img=newUrl(L.img,new Blob([u.subarray(1)],{type:'image/jpeg'}));L.src='image'}
@@ -137,6 +137,7 @@ async function onData(e){if(typeof e.data!=='string'){const u=new Uint8Array(e.d
   else if(m.t==='res'){if(hires)return;let err=null;try{await track.applyConstraints({width:{ideal:m.w},height:{ideal:m.h}})}catch(x){err=x.message||x.name}send({t:'settings',settings:settings(),err})}
   else if(m.t==='shoot')shoot(m.id,m.src);
   else if(m.t==='onion'){L.src=m.src;showLayers()}
+  else if(m.t==='onionOp'){L.op=Math.min(1,Math.max(0,(+m.v||0)/100));showLayers()}
   else if(m.t==='bye')stopAll('Cranimator closed the connection. Tap Connect to use this phone again.')}
 async function shoot(id,src){
   const t0=performance.now();
@@ -158,7 +159,6 @@ async function shoot(id,src){
 $('#start').onclick=start;
 $('#onb').onclick=()=>{L.onOn=!L.onOn;$('#onb').textContent='Onion: '+(L.onOn?'on':'off');showLayers()};
 $('#gdb').onclick=()=>{L.gdOn=!L.gdOn;$('#gdb').textContent='Guides: '+(L.gdOn?'on':'off');showLayers()};
-$('#onop').oninput=showLayers;
 $('#capr').onclick=()=>{if(!dc||dc.readyState!=='open')return;send({t:'capture'});const b=$('#capr');b.disabled=true;setTimeout(()=>b.disabled=false,400)};
 $('#cam').onclick=async()=>{if(devs.length<2)return;devIdx=(devIdx+1)%devs.length;const t=await getCam(devs[devIdx].deviceId);const s=pc&&pc.getSenders().find(x=>x.track&&x.track.kind==='video');if(s)await s.replaceTrack(t);await tuneSender();hello()};
 $('#stop').onclick=()=>{send({t:'bye'});stopAll('Disconnected. Tap Connect to use this phone again.')};
