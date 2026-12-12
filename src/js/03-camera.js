@@ -56,7 +56,7 @@ function updResLists(){const mx=camMax(),list=camSizes();
   if(SET.camAuto){const a=autoRes();if(a!==SET.res){clearTimeout(updResLists.t);updResLists.t=setTimeout(()=>{if(SET.camAuto&&autoRes()!==SET.res)setOpt('res',autoRes())},300)}}
   for(const sel of $$('.camres')){sel.textContent='';const a=autoRes(),add=(v,t,title,dim)=>{const o=document.createElement('option');o.value=v;o.textContent=t;if(title)o.title=title;if(dim)o.style.color='#8d9098';sel.append(o)};
     for(const v of list){const [w,h]=resWH(v),nat=mx&&w===Math.max(mx.w,mx.h)&&h===Math.min(mx.w,mx.h),c=covers(v);
-      add(v,`${w}×${h}`+(nat?' · camera max':'')+(c?'':' · smaller than the project'),c?'':'Frames will be scaled up on export',!c)}
+      add(v,`${w}×${h}`+(nat?' · camera max':'')+(c?'':' (!)'),c?'':'Smaller than the project: frames will be scaled up on export')}
     if(!list.includes(SET.res)){const [w,h]=resWH(SET.res);add(SET.res,`${w}×${h} · the camera cannot give this`,'',true)}
     sel.value=SET.res}
   for(const sel of [$('#psRes'),$('#npRes')]){if(!sel)continue;const cur=sel.id==='psRes'?(PR?PR.res:'1920x1080'):(sel.value||'1920x1080');sel.textContent='';
@@ -124,7 +124,9 @@ function buildCamCtl(){
   const box=$('#camctl');box.textContent='';
   if(!PH.connected&&(!track||!track.getCapabilities)){box.innerHTML='<p class="hint">This browser cannot control camera settings. Use Chrome or Edge.</p>';return}
   const caps=PH.connected?PH.caps:track.getCapabilities(),st=PH.connected?PH.settings:track.getSettings();let any=false;
+  let fdone=false;
   for(const k in CAMP){
+    if((k==='focusMode'||k==='focusDistance')&&Array.isArray(caps.focusMode)&&caps.focusMode.length){if(!fdone){fdone=true;if(focusBlock(box,caps,st))any=true}continue}
     const c=caps[k];if(c==null)continue;
     const row=document.createElement('label');row.className='cc';const name=document.createElement('span');name.textContent=CAMP[k];row.append(name);
     if(Array.isArray(c)){if(!c.length)continue;
@@ -140,19 +142,37 @@ function buildCamCtl(){
     }else continue;
     any=true;box.append(row);
   }
-  if(PH.connected&&PH.app){const row=document.createElement('div');row.className='cc focrow';
-    row.innerHTML='<span>Focus point</span><span class="hint">click the picture, or tap the phone screen</span><button type="button" id="bFocLock" class="ib foclock"></button>';
-    const z=box.querySelector('[data-k="zoom"]');if(z)z.closest('.cc').after(row);else box.append(row);any=true;
-    row.querySelector('#bFocLock').addEventListener('click',()=>{const v=!PH.settings.focusLock;PH.settings.focusLock=v;updFocLock();phoneSend({t:'focusLock',v});toast(v?'Focus locked: it stays where it is until you click or tap a new point':'Focus unlocked: the phone focuses by itself again')});updFocLock()}
   if(!any)box.innerHTML='<p class="hint">This camera reports no manual controls.</p>';
 }
-const LOCK_C='<svg viewBox="0 0 16 16" width="15" height="15"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>',
-  LOCK_O='<svg viewBox="0 0 16 16" width="15" height="15"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.5-.7" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
-function updFocLock(){const b=$('#bFocLock');if(!b)return;const on=!!PH.settings.focusLock;b.innerHTML=on?LOCK_C:LOCK_O;b.classList.toggle('on',on);
-  b.title=on?'Focus is locked — click to let the phone focus by itself again':'Lock the focus: after you click a point it stays there (it does not refocus when hands or puppets move)'}
+/* Focus: Auto / Manual / Lock, the distance slider works in Manual only */
+const FI={auto:'<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M1.5 5V1.5H5M11 1.5h3.5V5M14.5 11v3.5H11M5 14.5H1.5V11"/><path d="M5.6 11 8 4.8 10.4 11M6.5 9h3" stroke-width="1.3"/></svg>',
+  manual:'<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M1.5 5V1.5H5M11 1.5h3.5V5M14.5 11v3.5H11M5 14.5H1.5V11"/><circle cx="8" cy="8" r="2.6"/><circle cx="8" cy="8" r=".6" fill="currentColor"/></svg>',
+  lock:'<svg viewBox="0 0 16 16" width="14" height="14"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>'};
+function focusBlock(box,caps,st){if(!Array.isArray(caps.focusMode)||!caps.focusMode.length)return false;
+  const man=caps.focusMode.includes('manual'),fd=caps.focusDistance&&typeof caps.focusDistance==='object'&&caps.focusDistance.max>caps.focusDistance.min?caps.focusDistance:null;
+  const row=document.createElement('div');row.className='cc focblk';
+  row.innerHTML='<span>Focus</span><div class="fseg">'+[['auto','Auto','The camera focuses by itself all the time'],['manual','Manual','The focus stays where you put it: '+(PH.app&&PH.connected?'click the picture or tap the phone screen, or use the slider':'use the slider')],['lock','Lock','Nothing changes the focus — not a click, a tap or the slider — until you choose Auto or Manual']]
+    .filter(([k])=>k==='auto'||man).map(([k,t,ti])=>`<button type="button" data-f="${k}" title="${ti}">${FI[k]}<span>${t}</span></button>`).join('')+'</div>';
+  if(fd){const r=document.createElement('input');r.type='range';r.id='focDist';r.min=fd.min;r.max=fd.max;r.step=fd.step||((fd.max-fd.min)/200);r.value=st.focusDistance??fd.min;
+    const out=document.createElement('output');out.textContent=fmtNum(r.value);r.dataset.k='focusDistance';
+    r.addEventListener('input',()=>{out.textContent=fmtNum(r.value);applyCam({focusMode:'manual',focusDistance:+r.value})});row.append(r,out)}
+  if(PH.app&&PH.connected){const h=document.createElement('span');h.className='hint fhint';row.append(h)}
+  row.querySelectorAll('[data-f]').forEach(b=>b.addEventListener('click',()=>setFocus(b.dataset.f)));
+  box.append(row);updFocLock();return true}
+const focMode=()=>{const st=PH.connected?PH.settings:(track&&track.getSettings?track.getSettings():{});return st.focusMode==='manual'?(focLocked()?'lock':'manual'):'auto'};
+const focLocked=()=>PH.connected?!!PH.settings.focusLock:!!S.focLock;
+function setFocus(m){
+  if(PH.connected){if(m==='lock'){PH.settings.focusMode='manual';PH.settings.focusLock=true;phoneSend({t:'focusLock',v:true})}
+    else{PH.settings.focusLock=false;PH.settings.focusMode=m==='auto'?'continuous':'manual';phoneSend({t:'focusLock',v:false});applyCam({focusMode:PH.settings.focusMode})}updFocLock();return}
+  S.focLock=m==='lock';applyCam({focusMode:m==='auto'?'continuous':'manual'});camChain.then(()=>updFocLock())}
+function updFocLock(){const row=document.querySelector('#camctl .focblk');if(!row)return;const m=focMode();
+  row.querySelectorAll('[data-f]').forEach(b=>b.classList.toggle('on',b.dataset.f===m||(m==='lock'&&b.dataset.f==='manual')));
+  const r=row.querySelector('#focDist');if(r){r.disabled=m!=='manual';const v=(PH.connected?PH.settings:{}).focusDistance;if(v!=null&&document.activeElement!==r){r.value=v;r.nextElementSibling.textContent=fmtNum(v)}}
+  const h=row.querySelector('.fhint');if(h)h.textContent=m==='auto'?'Click the picture or tap the phone screen to focus on a point (this switches to Manual)':m==='manual'?'Click the picture or tap the phone screen to focus there':'Locked: clicks and taps do not change the focus'}
 /* click on the live picture of the app camera: focus there */
 function focusClick(e){if(!PH.connected||!PH.app||!SC||e.button!==0||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)return;
   if(drawTool||S.refMove||S.markTool||S.picking||S.zoom>1||P.playing||!lastView||lastView.type!=='live'||!viewRect||!camReady())return;
+  if(PH.settings.focusLock)return toast('Focus is locked — choose Manual or Auto on the Camera tab to change it');
   const st=$('#stage'),br=st.getBoundingClientRect(),d=devicePixelRatio||1,mx=(e.clientX-br.left)*d,my=(e.clientY-br.top)*d;
   const {w,h}=camDims();if(!w)return;const R=viewRect,k=Math.min(R.w/w,R.h/h),dw=w*k,dh=h*k;let sx=mx-(R.x+R.w/2),sy=my-(R.y+R.h/2);
   if(Math.abs(sx)>dw/2||Math.abs(sy)>dh/2)return;
