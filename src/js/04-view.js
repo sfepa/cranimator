@@ -44,7 +44,7 @@ function hud(v){
   if(v.type==='live'){s=S.scrubEx!=null?`<span class="lv">● LIVE</span> · ref ${pad(S.scrubEx+1)} / ${pad(n)}<span class="tc">${tc(S.scrubEx/fps)}</span>${dur}`:`<span class="lv">● LIVE</span> ${pad(insIdx()+1)} / ${pad(n)}<span class="tc">${tc(exAt(insIdx())/fps)}</span>${dur}`}
   else if(v.type==='tail'){s=`▶ ref ${pad(Math.floor(v.ex)+1)} / ${pad(n)}<span class="tc">${tc(v.ex/fps)}</span>${dur}`}
   else if(v.type==='frame'){s=`${P.playing?'▶ ':''}${pad(v.idx+1)} / ${pad(n)}<span class="tc">${tc(exAt(v.idx)/fps)}</span>${dur}`;
-    const f=SC.frames[v.idx];if(!P.playing&&f&&f.mark)s+=`<div class="mkc"><svg class="i" style="color:${f.mark.c}"><use href="#i-star"/></svg><span>${f.note?esc(f.note):'Marked frame'}</span></div>`}
+    const f=SC.frames[v.idx];if(!P.playing&&f&&f.mark)s+=`<div class="mkc"><span style="color:${f.mark.c};display:flex">${STAR_OUT}</span><span>${f.note?esc(f.note):'Marked frame'}</span></div>`}
   else s='■ black';
   const fl=[];if(SET.onionOn&&SET.onion>0&&v.type==='live'&&!v.raw)fl.push((SET.onionMode==='diff'?'difference':'onion '+SET.onion+'%'));
   if(P.playing&&P.selPlay)fl.push('selection');if(SET.loop)fl.push('loop');if(SET.ping)fl.push('ping-pong');if(SET.black)fl.push('black');if(S.auto)fl.push('auto-toggle');

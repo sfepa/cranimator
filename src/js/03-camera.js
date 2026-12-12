@@ -38,7 +38,7 @@ function keepCamDefs(k,st){if(camDefs[k])return;const o={};for(const x of ['brig
 /* resolution lists: what the camera can give; larger sizes stay selectable but are marked as scaled */
 const RES_PROJ=[['1280x720','1280×720 (HD)'],['1920x1080','1920×1080 (Full HD)'],['2560x1440','2560×1440 (QHD)'],['3840x2160','3840×2160 (4K UHD)']];
 const RES_STD=[['640x480','640×480'],['1280x720','1280×720 (HD)'],['1920x1080','1920×1080 (Full HD)'],['2560x1440','2560×1440'],['3840x2160','3840×2160 (4K)']];
-function camMax(){let c=null;if(PH.connected){if(phoneShot()==='photo'&&PH.photo&&PH.photo.w)return{w:PH.photo.w,h:PH.photo.h};c=PH.caps}else if(track&&track.getCapabilities)try{c=track.getCapabilities()}catch(e){}
+function camMax(){let c=null;if(PH.connected){const pm=PH.photoMax||PH.photo;if(phoneShot()==='photo'&&pm&&pm.w)return{w:pm.w,h:pm.h};c=PH.caps}else if(track&&track.getCapabilities)try{c=track.getCapabilities()}catch(e){}
   if(!c||!c.width||!c.height||!c.width.max||!c.height.max)return null;return{w:c.width.max,h:c.height.max}}
 /* the sizes this camera really gives (largest known): a phone keeps its own shape (4:3) */
 function camSizes(){const mx=camMax();if(!mx)return RES_STD.map(([v])=>v);const big=Math.max(mx.w,mx.h),small=Math.min(mx.w,mx.h),a=big/small,out=[];
@@ -68,16 +68,13 @@ $$('.camres').forEach(sel=>sel.addEventListener('change',()=>setCamRes(sel.value
 const resWH=v=>(v||'').split('x').map(Number);
 const ratioName=(w,h)=>{const a=w/h;for(const [x,n] of [[16/9,'16:9'],[4/3,'4:3'],[1,'1:1'],[3/2,'3:2'],[21/9,'21:9']])if(Math.abs(a-x)<.02)return n;return a.toFixed(2)+':1'};
 /* what the camera gives against what the film needs */
-function updResNote(){const els=$$('.resnote');if(!els.length)return;
-  let t='';if(PR){const [pw,ph]=resWH(PR.res),[cw0,ch0]=resWH(SET.res),mx=camMax();let cw=cw0,ch=ch0;if(mx){const big=Math.max(mx.w,mx.h),small=Math.min(mx.w,mx.h);if(cw>big||ch>small){const k=Math.min(big/cw,small/ch);cw=Math.round(cw*k);ch=Math.round(ch*k)}
-      /* a phone keeps its own shape (4:3): the photo covers the chosen size */
+function updResNote(){const ws=$$('.reswarn');if(!ws.length)return;let bad=false,t='';
+  if(PR){const [pw,ph]=resWH(PR.res),[cw0,ch0]=resWH(SET.res),mx=camMax();let cw=cw0,ch=ch0;
+    if(mx){const big=Math.max(mx.w,mx.h),small=Math.min(mx.w,mx.h);if(cw>big||ch>small){const k=Math.min(big/cw,small/ch);cw=Math.round(cw*k);ch=Math.round(ch*k)}
       if(PH.connected){const a=big/small;if(Math.abs(a-cw/ch)>.02){if(a<cw/ch)ch=Math.round(cw/a);else cw=Math.round(ch*a)}}}
-    const pa=pw/ph,ca=cw/ch,fw=pa>ca?cw:Math.round(ch*pa),fh=pa>ca?Math.round(cw/pa):ch;
-    t=`Project ${pw}×${ph} (${ratioName(pw,ph)}) · camera ${cw}×${ch} (${ratioName(cw,ch)})`+(mx?` · camera max ${Math.max(mx.w,mx.h)}×${Math.min(mx.w,mx.h)}`:'')+'. ';
-    if(Math.abs(pa-ca)>.01)t+=`The film uses the part inside the dashed project frame: ${fw}×${fh}. `;
-    t+=fw<pw-1?(SET.camAuto?'This camera cannot reach the project size: the film will be scaled up. Choose a smaller project size or another camera.':'That is smaller than the project, so export scales it up — choose Auto or a larger camera resolution.'):'Enough for the project.';
-    els.forEach(e=>e.classList.toggle('bad',fw<pw-1))}
-  els.forEach(e=>e.textContent=t)}
+    const pa=pw/ph,ca=cw/ch,fw=pa>ca?cw:Math.round(ch*pa),fh=pa>ca?Math.round(cw/pa):ch;bad=fw<pw-1;
+    t=`The camera gives ${cw}×${ch}`+(Math.abs(pa-ca)>.01?`; the part inside the project frame is ${fw}×${fh}`:'')+`, smaller than the project ${pw}×${ph}: the film will be scaled up. `+(SET.camAuto?'This camera cannot reach the project size — choose a smaller project size or another camera.':'Choose Auto or a larger camera resolution.')}
+  ws.forEach(w=>{w.hidden=!bad;w.title=t;w.setAttribute('aria-label',t)})}
 function camKey(){return PH.connected?'phone:'+(PH.label||''):((track&&track.getSettings&&track.getSettings().deviceId)||'cam')}
 function stopCam(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;track=null;video.srcObject=null}
 async function listCams(){

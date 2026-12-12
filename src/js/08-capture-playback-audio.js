@@ -22,7 +22,7 @@ async function capture(){
   try{
     if(SET.delay>0){for(let s=SET.delay;s>0;s--){$('#count').textContent=s;$('#count').classList.add('show');await sleep(1000)}$('#count').classList.remove('show')}
     if(SET.blackout){$('#black').classList.add('show');await sleep(150);await nextVFrame()}
-    if(PH.connected&&SET.phonePhoto!==false){await phoneCapture();return}
+    if(PH.connected&&phoneShot()!=='live'){await phoneCapture();return}
     let photo=null;
     const {w,h}=photo?camDims(photo):camDims();
     const c=document.createElement('canvas');c.width=w;c.height=h;const cx=c.getContext('2d',{willReadFrequently:SET.avg>1});
