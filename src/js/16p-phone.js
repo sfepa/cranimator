@@ -84,7 +84,8 @@ function phoneChannel(dc){
       keepCamDefs(camKey(),PH.settings||{});
       updCam();buildCamCtl();phoneStatus(`Connected: ${PH.label}`,'ok');
       const [w,h]=SET.res.split('x').map(Number);phoneSend({t:'photoRes',w,h});if(PH.app)phoneSend({t:'quality',v:appQuality()});if(phoneShot()==='frame')phoneSend({t:'hires',on:true});else if(m.photoSrc==='video'||phoneShot()==='live')phoneSend({t:'res',w,h})}
-    else if(m.t==='settings'){PH.settings=m.settings||PH.settings;if(m.err)toast('Phone rejected the setting: '+m.err);syncPhoneCtl();updCam()}
+    else if(m.t==='settings'){PH.settings=m.settings||PH.settings;if(m.err)toast('Phone rejected the setting: '+m.err);syncPhoneCtl();updFocLock();updCam()}
+    else if(m.t==='focused'){if(S.focusAt)S.focusAt.ok=!!m.ok}
     else if(m.t==='photo'){PH.rx={id:m.id,size:m.size,mime:m.mime,parts:[],got:0,ms:m.ms||0};const w=PH.waiters.get(m.id);if(w&&w.taken)w.taken()}
     else if(m.t==='photo-end'){const rx=PH.rx;PH.rx=null;const w=PH.waiters.get(m.id);if(!w)return;PH.waiters.delete(m.id);
       if(!rx||rx.id!==m.id||rx.got!==rx.size)w.rej(new Error('photo arrived incomplete'));else{PH.last={total:performance.now()-w.t0,phone:rx.ms,size:rx.size};w.res(new Blob(rx.parts,{type:rx.mime||'image/jpeg'}));setTimeout(updCam,50)}}

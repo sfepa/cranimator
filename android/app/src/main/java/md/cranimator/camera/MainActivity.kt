@@ -11,6 +11,7 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.hardware.camera2.CameraCaptureSession
 import android.media.ExifInterface
+import android.media.MediaActionSound
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CaptureRequest
 import android.hardware.camera2.CaptureResult
@@ -24,6 +25,7 @@ import android.util.Range
 import android.util.Size
 import android.view.Gravity
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.Surface
 import android.view.View
 import android.view.ViewGroup
@@ -44,6 +46,7 @@ import androidx.camera.camera2.interop.CaptureRequestOptions
 import androidx.camera.camera2.interop.ExperimentalCamera2Interop
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
+import androidx.camera.core.FocusMeteringAction
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
@@ -63,6 +66,7 @@ import java.net.Inet4Address
 import java.net.NetworkInterface
 import java.nio.ByteBuffer
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
 @androidx.annotation.OptIn(ExperimentalCamera2Interop::class)
@@ -95,6 +99,14 @@ class MainActivity : ComponentActivity(), CamServer.Host {
     private var bestQuality = false
     private var photoMaxW = 0
     private var photoMaxH = 0
+    // focus: tap the screen (or click the picture in Cranimator); the lock comes from Cranimator
+    private var focusLock = false
+    private lateinit var ring: View
+    @Volatile private var frameW = 0
+    @Volatile private var frameH = 0
+    // shutter sound
+    private val sound = MediaActionSound()
+    private var soundOn = true
 
     private val main = Handler(Looper.getMainLooper())
     private val frameExec = Executors.newSingleThreadExecutor()
@@ -147,6 +159,7 @@ class MainActivity : ComponentActivity(), CamServer.Host {
         else askCamera.launch(Manifest.permission.CAMERA)
         main.post(addrTick)
         main.post(pingTick)
+        sound.load(MediaActionSound.SHUTTER_CLICK)
     }
 
     override fun onResume() {
@@ -159,6 +172,7 @@ class MainActivity : ComponentActivity(), CamServer.Host {
         try { server?.stop(500) } catch (_: Exception) {}
         server = null
         frameExec.shutdown()
+        sound.release()
         shotExec.shutdown()
         super.onDestroy()
     }
@@ -195,6 +209,10 @@ class MainActivity : ComponentActivity(), CamServer.Host {
             implementationMode = PreviewView.ImplementationMode.COMPATIBLE
         }
         root.addView(previewView, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        previewView.setOnTouchListener { v, e ->
+            if (e.action == MotionEvent.ACTION_UP) { focusAtView(e.x, e.y); v.performClick() }
+            true
+        }
 
         onionView = ImageView(this).apply { scaleType = ImageView.ScaleType.FIT_CENTER; alpha = 0.5f; visibility = View.GONE }
         root.addView(onionView, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
@@ -260,9 +278,21 @@ class MainActivity : ComponentActivity(), CamServer.Host {
         }
         side.addView(onionBtn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(18) })
         side.addView(guidesBtn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10) })
+        soundOn = getPreferences(MODE_PRIVATE).getBoolean("sound", true)
+        val soundBtn = pill(if (soundOn) "Sound: on" else "Sound: off") { v ->
+            soundOn = !soundOn
+            v.text = if (soundOn) "Sound: on" else "Sound: off"
+            getPreferences(MODE_PRIVATE).edit().putBoolean("sound", soundOn).apply()
+        }
+        side.addView(soundBtn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10) })
         root.addView(side, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
             Gravity.END or Gravity.CENTER_VERTICAL).apply { setMargins(0, 0, dp(24), 0) })
 
+        ring = View(this).apply {
+            background = GradientDrawable().apply { setColor(Color.TRANSPARENT); setStroke(dp(2), Color.WHITE); cornerRadius = dp(6).toFloat() }
+            alpha = 0f; isClickable = false
+        }
+        root.addView(ring, FrameLayout.LayoutParams(dp(70), dp(70)))
         flash = View(this).apply { setBackgroundColor(Color.WHITE); alpha = 0f; isClickable = false }
         root.addView(flash, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
 
@@ -443,8 +473,11 @@ class MainActivity : ComponentActivity(), CamServer.Host {
                 sendSettings(err)
                 main.postDelayed({ sendSettings(null) }, 500)
             }
+            "focus" -> focusAtFrame(m.optDouble("x", 0.5).toFloat(), m.optDouble("y", 0.5).toFloat())
+            "focusLock" -> setFocusLock(m.optBoolean("v"))
             "reset" -> {
-                aeManual = false; afManual = false; awbManual = false
+                aeManual = false; afManual = false; awbManual = false; focusLock = false
+                camera?.cameraControl?.cancelFocusAndMetering()
                 camera?.cameraControl?.setZoomRatio(1f)
                 camera?.cameraControl?.setExposureCompensationIndex(0)
                 apply3A()
@@ -619,6 +652,7 @@ class MainActivity : ComponentActivity(), CamServer.Host {
         val o = JSONObject()
         o.put("exposureMode", if (aeManual) "manual" else "continuous")
         o.put("focusMode", if (afManual) "manual" else "continuous")
+        o.put("focusLock", focusLock)
         o.put("whiteBalanceMode", if (awbManual) "manual" else "continuous")
         camera?.let { cam ->
             cam.cameraInfo.zoomState.value?.let { o.put("zoom", it.zoomRatio.toDouble()) }
@@ -661,6 +695,7 @@ class MainActivity : ComponentActivity(), CamServer.Host {
             focus = c.getDouble("focusDistance").toFloat()
             afManual = true
         }
+        if (c.has("focusMode") || c.has("focusDistance")) focusLock = afManual
         if (c.has("zoom")) cam.cameraControl.setZoomRatio(c.getDouble("zoom").toFloat())
         if (c.has("exposureCompensation")) {
             val st = cam.cameraInfo.exposureState.exposureCompensationStep.toDouble()
@@ -708,6 +743,7 @@ class MainActivity : ComponentActivity(), CamServer.Host {
                 m.postRotate(r.toFloat())
                 bmp = Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, m, true)
             }
+            frameW = bmp.width; frameH = bmp.height
             sendJpeg(s, bmp)
         } catch (_: Exception) {
         } finally {
@@ -731,6 +767,7 @@ class MainActivity : ComponentActivity(), CamServer.Host {
                     try {
                         val k = 1280f / maxOf(b.width, b.height)
                         val small = if (k < 1f) Bitmap.createScaledBitmap(b, (b.width * k).toInt(), (b.height * k).toInt(), true) else b
+                        frameW = small.width; frameH = small.height
                         sendJpeg(s, small)
                     } catch (_: Exception) {}
                 }
@@ -753,6 +790,7 @@ class MainActivity : ComponentActivity(), CamServer.Host {
             override fun onCaptureStarted() {
                 // the picture is being exposed now: Cranimator may let the animator move the puppet
                 server?.sendText(JSONObject().put("t", "taken").put("id", id).toString())
+                if (soundOn) sound.play(MediaActionSound.SHUTTER_CLICK)
                 main.post { blink() }
             }
 
@@ -819,6 +857,62 @@ class MainActivity : ComponentActivity(), CamServer.Host {
                 showOnion()
             }
         } catch (_: Exception) {}
+    }
+
+    // ---------------------------------------------------------------- focus
+
+    /** a point of the picture Cranimator shows (0..1 of the upright live frame) → the same point on screen */
+    private fun focusAtFrame(x: Float, y: Float) {
+        val vw = previewView.width.toFloat()
+        val vh = previewView.height.toFloat()
+        if (vw <= 0f || vh <= 0f) return
+        val fw = if (frameW > 0) frameW.toFloat() else 4f
+        val fh = if (frameH > 0) frameH.toFloat() else 3f
+        val k = minOf(vw / fw, vh / fh)
+        val dw = fw * k
+        val dh = fh * k
+        focusAtView((vw - dw) / 2 + x * dw, (vh - dh) / 2 + y * dh)
+    }
+
+    /** focus on a point of the screen; with the lock on, the focus then stays there */
+    private fun focusAtView(x: Float, y: Float) {
+        val cam = camera ?: return
+        showRing(x, y, Color.WHITE)
+        if (afManual) { afManual = false; apply3A() }   // let the lens move
+        val b = FocusMeteringAction.Builder(previewView.meteringPointFactory.createPoint(x, y), FocusMeteringAction.FLAG_AF)
+        if (focusLock) b.disableAutoCancel() else b.setAutoCancelDuration(4, TimeUnit.SECONDS)
+        val f = try { cam.cameraControl.startFocusAndMetering(b.build()) } catch (_: Exception) { return }
+        f.addListener({
+            val ok = try { f.get().isFocusSuccessful } catch (_: Exception) { false }
+            showRing(x, y, if (ok) GREEN else RED)
+            server?.sendText(JSONObject().put("t", "focused").put("ok", ok).toString())
+            // keep the lens where it has just focused: hands and puppets in the frame will not move it
+            if (focusLock && minFocus > 0f) main.postDelayed({
+                if (focusLock) { focus = curFocus; afManual = true; apply3A(); sendSettings(null) }
+            }, 250)
+        }, ContextCompat.getMainExecutor(this))
+    }
+
+    private fun setFocusLock(on: Boolean) {
+        focusLock = on
+        if (on) {
+            if (minFocus > 0f) { focus = curFocus; afManual = true }
+        } else {
+            afManual = false
+            camera?.cameraControl?.cancelFocusAndMetering()
+        }
+        apply3A()
+        sendSettings(null)
+        main.post { Toast.makeText(this, if (on) "Focus locked" else "Focus unlocked", Toast.LENGTH_SHORT).show() }
+    }
+
+    private fun showRing(x: Float, y: Float, color: Int) {
+        (ring.background as? GradientDrawable)?.setStroke(dp(2), color)
+        ring.x = x - ring.width / 2f
+        ring.y = y - ring.height / 2f
+        ring.animate().cancel()
+        ring.alpha = 1f
+        ring.animate().alpha(0f).setStartDelay(900).setDuration(400).start()
     }
 
     private fun blink() {
