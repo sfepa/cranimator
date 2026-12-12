@@ -112,8 +112,8 @@ $('#phOff').addEventListener('click',()=>{if(!PH.app&&(PH.connected||PH.pc)){pho
 $('#phCopy').addEventListener('click',async()=>{const l=phoneLink();if(!l)return;try{await navigator.clipboard.writeText(l);toast('Link copied')}catch(e){toast(l,8000)}});
 $('#phUrl').placeholder=PHONE_DEFAULT+' (default)';
 const phoneShot=()=>PH.app?(SET.appShot==='live'?'live':'photo'):SET.phonePhoto===false?'live':SET.phoneFrame?'frame':'photo';
-const appQuality=()=>SET.appShot==='best'?'best':'std';
-function openPhone(){$('#phAddr').value=SET.appAddr||'';$('#phAppShot').value=SET.appShot||'std';if(PH.app&&PH.connected)appStatus('Connected: '+(PH.label||'phone'),'ok');$('#phUrl').value=SET.phoneUrl||'';$('#phSig').value=SET.sigUrl||'';$('#phShot').value=SET.phonePhoto===false?'live':SET.phoneFrame?'frame':'photo';$('#dPhone').showModal();phoneWait()}
+const appQuality=()=>SET.appShot==='std'?'std':'best';
+function openPhone(){$('#phAddr').value=SET.appAddr||'';$('#phAppShot').value=SET.appShot||'best';if(PH.app&&PH.connected)appStatus('Connected: '+(PH.label||'phone'),'ok');$('#phUrl').value=SET.phoneUrl||'';$('#phSig').value=SET.sigUrl||'';$('#phShot').value=SET.phonePhoto===false?'live':SET.phoneFrame?'frame':'photo';$('#dPhone').showModal();phoneWait()}
 $('#phShot').addEventListener('change',e=>{const v=e.target.value;SET.phonePhoto=v!=='live';SET.phoneFrame=v==='frame';saveSet();
   if(PH.connected&&!PH.app){phoneSend({t:'hires',on:v==='frame'});if(v==='live')applyRes()}updCam()});
 $('#bCamRe').insertAdjacentHTML('afterend','<button id="bPhoneC" title="Use a phone as the camera">Phone…</button>');
