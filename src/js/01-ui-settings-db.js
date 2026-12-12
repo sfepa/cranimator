@@ -40,7 +40,8 @@ let savedV=0;try{const sv=JSON.parse(localStorage.getItem('sf.set')||'{}');saved
 const saveSet=()=>{try{localStorage.setItem('sf.set',JSON.stringify(SET))}catch(e){}};
 if(savedV<5){SET.ui='both';SET.v=5;saveSet()}
 if(SET.rot){SET.turn=180;SET.rot=false;saveSet()}
-if(SET.shutter===false&&savedV<10){SET.shutterSnd='off'}if(savedV<10){SET.v=10;saveSet()}/* the old Rotate 180° box becomes the Rotate list */
+if(SET.shutter===false&&savedV<10){SET.shutterSnd='off'}if(savedV<10){SET.v=10;saveSet()}
+if(!SET.bestQ){SET.appShot='best';SET.phonePhoto=true;SET.phoneFrame=false;SET.bestQ=1;saveSet()}/* On Capture: best quality by default (once; later choices are kept) *//* the old Rotate 180° box becomes the Rotate list */
 if(savedV<7){SET.hints=false;SET.v=7;saveSet()}
 if(savedV<8){SET.insert=false;SET.liveLock=true;SET.onionOn=true;SET.v=8;saveSet()}
 if(savedV<9){SET.penSize=2;SET.v=9;saveSet()}
