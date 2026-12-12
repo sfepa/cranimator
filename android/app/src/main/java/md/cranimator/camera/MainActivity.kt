@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
+import android.graphics.ImageFormat
 import android.graphics.Matrix
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -91,6 +92,9 @@ class MainActivity : ComponentActivity(), CamServer.Host {
     private var ownBmp: Bitmap? = null
     private var imgBmp: Bitmap? = null
     private var photoTarget: Size? = null
+    private var bestQuality = false
+    private var photoMaxW = 0
+    private var photoMaxH = 0
 
     private val main = Handler(Looper.getMainLooper())
     private val frameExec = Executors.newSingleThreadExecutor()
@@ -415,6 +419,13 @@ class MainActivity : ComponentActivity(), CamServer.Host {
                 onionSrc = m.optString("src", "none")
                 showOnion()
             }
+            "quality" -> {
+                val best = m.optString("v") == "best"
+                if (best != bestQuality) {
+                    bestQuality = best
+                    if (camera != null && pending.get() == 0) startCamera()
+                }
+            }
             "photoRes" -> {
                 val w = m.optInt("w")
                 val h = m.optInt("h")
@@ -461,6 +472,7 @@ class MainActivity : ComponentActivity(), CamServer.Host {
             .put("settings", settingsJson())
             .put("photoSrc", "photo")
         if (photoW > 0) o.put("photo", JSONObject().put("w", photoW).put("h", photoH))
+        if (photoMaxW > 0) o.put("photoMax", JSONObject().put("w", photoMaxW).put("h", photoMaxH))
         s.sendText(o.toString())
     }
 
@@ -503,7 +515,7 @@ class MainActivity : ComponentActivity(), CamServer.Host {
             preview.setSurfaceProvider(previewView.surfaceProvider)
 
             val ic = ImageCapture.Builder()
-                .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
+                .setCaptureMode(if (bestQuality) ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY else ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
                 .setResolutionSelector(ResolutionSelector.Builder()
                     .setAspectRatioStrategy(ratio)
                     .setResolutionStrategy(photoTarget?.let { ResolutionStrategy(it, ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER) }
@@ -560,6 +572,12 @@ class MainActivity : ComponentActivity(), CamServer.Host {
             expRange = info.getCameraCharacteristic(CameraCharacteristics.SENSOR_INFO_EXPOSURE_TIME_RANGE)
             isoRange = info.getCameraCharacteristic(CameraCharacteristics.SENSOR_INFO_SENSITIVITY_RANGE)
             minFocus = info.getCameraCharacteristic(CameraCharacteristics.LENS_INFO_MINIMUM_FOCUS_DISTANCE) ?: 0f
+            val sizes = info.getCameraCharacteristic(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP)?.getOutputSizes(ImageFormat.JPEG)
+            if (sizes != null && sizes.isNotEmpty()) {
+                val four3 = sizes.filter { Math.abs(maxOf(it.width, it.height).toDouble() / minOf(it.width, it.height) - 4.0 / 3.0) < 0.02 }
+                val best = (if (four3.isNotEmpty()) four3 else sizes.toList()).maxByOrNull { it.width.toLong() * it.height }
+                if (best != null) { photoMaxW = maxOf(best.width, best.height); photoMaxH = minOf(best.width, best.height) }
+            }
         } catch (_: Exception) {
             manualSensor = false
         }
