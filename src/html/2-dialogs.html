@@ -1,7 +1,7 @@
 <dialog id="dProj" class="pd"><form method="dialog"><h3>Project settings</h3>
 <label class="fld"><span>Name</span><input type="text" id="psName"></label>
 <label class="fld"><span>Project resolution</span><select id="psRes"><option value="1280x720">1280×720 (HD)</option><option value="1920x1080">1920×1080 (Full HD)</option><option value="2560x1440">2560×1440</option><option value="3840x2160">3840×2160 (4K)</option><option value="640x480">640×480</option></select></label>
-<label class="fld"><span>Camera resolution</span><select id="psCam" class="camres"></select><span class="reswarn" hidden tabindex="0">!</span></label>
+<label class="fld"><span>Camera resolution</span><span class="cwrap"><span class="reswarn" hidden tabindex="0">!</span><select id="psCam" class="camres"></select></span></label>
 
 <label class="fld"><span>Frame rate for new scenes</span><input type="number" id="psFps" min="1" max="60"></label>
 <div class="fld"><span>Folder on disk</span><span id="psDir" class="hint"></span></div>
