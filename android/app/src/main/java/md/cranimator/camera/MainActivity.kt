@@ -127,6 +127,12 @@ class MainActivity : ComponentActivity(), CamServer.Host {
     private var server: CamServer? = null
     private var serverError: String? = null
     private var clientAddr = ""
+    private var clientName = ""
+    // this phone, for Cranimator: so a computer can tell when another phone answers at the same address
+    private val devId: String by lazy {
+        val p = getPreferences(MODE_PRIVATE)
+        p.getString("devId", null) ?: java.util.UUID.randomUUID().toString().also { p.edit().putString("devId", it).apply() }
+    }
 
     private var camera: Camera? = null
     private var imageCapture: ImageCapture? = null
@@ -263,6 +269,14 @@ class MainActivity : ComponentActivity(), CamServer.Host {
         panel.addView(statusText)
         panel.addView(countText)
         panel.setOnClickListener { addrBox.visibility = if (addrBox.visibility == View.VISIBLE) View.GONE else View.VISIBLE }
+        panel.setOnLongClickListener {
+            val s = server
+            if (s != null && s.connected) {
+                s.release()
+                Toast.makeText(this, "Phone released: another computer can connect now", Toast.LENGTH_LONG).show()
+            }
+            true
+        }
         root.addView(panel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
             Gravity.TOP or Gravity.START).apply { setMargins(dp(12), dp(12), 0, 0) })
 
@@ -334,7 +348,7 @@ class MainActivity : ComponentActivity(), CamServer.Host {
         val err = serverError
         when {
             err != null -> setStatus("Cannot wait for Cranimator: $err", RED)
-            server?.connected == true -> setStatus("Connected to Cranimator", GREEN)
+            server?.connected == true -> setStatus("Connected: $clientName\nOther computers are refused. Hold this panel to release the phone.", GREEN)
             else -> setStatus("Waiting for Cranimator… In Cranimator open Project → Phone as a camera and enter this address. The phone and the computer must be on the same Wi-Fi.", MUTE)
         }
     }
@@ -410,11 +424,18 @@ class MainActivity : ComponentActivity(), CamServer.Host {
         }
     }
 
-    override fun onClient(address: String) {
+    override fun onClient(address: String, name: String) {
         main.post {
             clientAddr = address
+            clientName = name
             updateStatus()
             sendHello()
+        }
+    }
+
+    override fun onRefused(name: String) {
+        main.post {
+            Toast.makeText(this, "$name tried to connect — refused: this phone works with $clientName. Hold the panel to release the phone.", Toast.LENGTH_LONG).show()
         }
     }
 
@@ -532,6 +553,7 @@ class MainActivity : ComponentActivity(), CamServer.Host {
             .put("t", "hello")
             .put("label", "${Build.MANUFACTURER} ${Build.MODEL} (app)")
             .put("app", "android")
+            .put("dev", devId)
             .put("version", versionName())
             .put("caps", capsJson())
             .put("settings", settingsJson())

@@ -1,5 +1,7 @@
 package md.cranimator.camera
 
+import android.net.Uri
+import android.os.SystemClock
 import org.java_websocket.WebSocket
 import org.java_websocket.handshake.ClientHandshake
 import org.java_websocket.server.WebSocketServer
@@ -8,7 +10,9 @@ import java.nio.ByteBuffer
 
 /**
  * The phone listens; Cranimator (desktop app or the browser page) connects to ws://<phone address>:8765.
- * One computer at a time: a new connection replaces the old one.
+ * One computer at a time. The computer says who it is (?id=…&name=…). While it is connected and talking,
+ * any other computer is refused (close code 4001 "busy:<name>"); the same computer may come back at any time.
+ * Another one may take over only after 15 s of silence, or when the phone owner releases the phone (4003).
  *
  * Text messages are JSON, the same as the browser phone page uses.
  * Binary messages start with one byte: 1 = live preview JPEG, 2 = a piece of a full photo
@@ -17,7 +21,8 @@ import java.nio.ByteBuffer
 class CamServer(port: Int, private val host: Host) : WebSocketServer(InetSocketAddress(port)) {
 
     interface Host {
-        fun onClient(address: String)
+        fun onClient(address: String, name: String)
+        fun onRefused(name: String)
         fun onClientGone()
         fun onText(message: String)
         fun onBinary(data: ByteBuffer)
@@ -28,18 +33,46 @@ class CamServer(port: Int, private val host: Host) : WebSocketServer(InetSocketA
     var client: WebSocket? = null
         private set
 
+    @Volatile var ownerId = ""
+        private set
+    @Volatile var ownerName = ""
+        private set
+    @Volatile private var lastRx = 0L
+
     init {
         isReuseAddr = true
         connectionLostTimeout = 10
     }
 
+    private fun param(h: ClientHandshake, k: String): String =
+        try { Uri.parse("http://x" + h.resourceDescriptor).getQueryParameter(k) ?: "" } catch (_: Exception) { "" }
+
     override fun onOpen(conn: WebSocket, handshake: ClientHandshake) {
+        val id = param(handshake, "id")
+        val name = param(handshake, "name").ifEmpty { conn.remoteSocketAddress?.address?.hostAddress ?: "a computer" }
         val old = client
-        client = conn
-        if (old != null && old !== conn) {
-            try { old.close(1000, "another computer connected") } catch (_: Exception) {}
+        val alive = old != null && old.isOpen && SystemClock.elapsedRealtime() - lastRx < 15_000
+        if (old != null && old !== conn && alive && (id.isEmpty() || id != ownerId)) {
+            try { conn.close(4001, "busy:$ownerName") } catch (_: Exception) {}
+            host.onRefused(name)
+            return
         }
-        host.onClient(conn.remoteSocketAddress?.address?.hostAddress ?: "")
+        client = conn
+        ownerId = id
+        ownerName = name
+        lastRx = SystemClock.elapsedRealtime()
+        if (old != null && old !== conn) {
+            try { old.close(4002, "the same computer connected again") } catch (_: Exception) {}
+        }
+        host.onClient(conn.remoteSocketAddress?.address?.hostAddress ?: "", name)
+    }
+
+    /** the phone owner lets the computer go: another one may connect now */
+    fun release() {
+        val c = client ?: return
+        ownerId = ""
+        lastRx = 0L
+        try { c.close(4003, "released on the phone") } catch (_: Exception) {}
     }
 
     override fun onClose(conn: WebSocket, code: Int, reason: String?, remote: Boolean) {
@@ -50,11 +83,11 @@ class CamServer(port: Int, private val host: Host) : WebSocketServer(InetSocketA
     }
 
     override fun onMessage(conn: WebSocket, message: String) {
-        if (conn === client) host.onText(message)
+        if (conn === client) { lastRx = SystemClock.elapsedRealtime(); host.onText(message) }
     }
 
     override fun onMessage(conn: WebSocket, message: ByteBuffer) {
-        if (conn === client) host.onBinary(message)
+        if (conn === client) { lastRx = SystemClock.elapsedRealtime(); host.onBinary(message) }
     }
 
     override fun onError(conn: WebSocket?, ex: Exception) {
