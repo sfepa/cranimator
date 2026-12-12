@@ -124,9 +124,10 @@ function buildCamCtl(){
   const box=$('#camctl');box.textContent='';
   if(!PH.connected&&(!track||!track.getCapabilities)){box.innerHTML='<p class="hint">This browser cannot control camera settings. Use Chrome or Edge.</p>';return}
   const caps=PH.connected?PH.caps:track.getCapabilities(),st=PH.connected?PH.settings:track.getSettings();let any=false;
-  let fdone=false;
+  let fdone=false,wdone=false;
   for(const k in CAMP){
     if((k==='focusMode'||k==='focusDistance')&&Array.isArray(caps.focusMode)&&caps.focusMode.length){if(!fdone){fdone=true;if(focusBlock(box,caps,st))any=true}continue}
+    if((k==='whiteBalanceMode'||k==='colorTemperature')&&Array.isArray(caps.whiteBalanceMode)&&caps.whiteBalanceMode.length){if(!wdone){wdone=true;if(wbBlock(box,caps,st))any=true}continue}
     const c=caps[k];if(c==null)continue;
     const row=document.createElement('label');row.className='cc';const name=document.createElement('span');name.textContent=CAMP[k];row.append(name);
     if(Array.isArray(c)){if(!c.length)continue;
@@ -151,7 +152,7 @@ const FI={auto:'<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stro
 function focusBlock(box,caps,st){if(!Array.isArray(caps.focusMode)||!caps.focusMode.length)return false;
   const man=caps.focusMode.includes('manual'),fd=caps.focusDistance&&typeof caps.focusDistance==='object'&&caps.focusDistance.max>caps.focusDistance.min?caps.focusDistance:null;
   const row=document.createElement('div');row.className='cc focblk';
-  row.innerHTML='<span>Focus</span><div class="fseg">'+[['auto','Auto','The camera focuses by itself all the time'],['manual','Manual','The focus stays where you put it: '+(PH.app&&PH.connected?'click the picture or tap the phone screen, or use the slider':'use the slider')],['lock','Lock','Nothing changes the focus — not a click, a tap or the slider — until you choose Auto or Manual']]
+  row.innerHTML='<span>Focus</span><div class="fseg">'+[['auto','Auto','The camera focuses by itself all the time'],['manual','Manual','Press to set the focus yourself: '+(PH.app&&PH.connected?'click the picture, tap the phone screen or use the slider':'use the slider')+'. Press again to go back to Auto'],['lock','Lock','In Manual: nothing changes the focus — not a click, a tap or the slider. Auto and Manual wait until Lock is pressed again']]
     .filter(([k])=>k==='auto'||man).map(([k,t,ti])=>`<button type="button" data-f="${k}" title="${ti}">${FI[k]}<span>${t}</span></button>`).join('')+'</div>';
   if(fd){const r=document.createElement('input');r.type='range';r.id='focDist';r.min=fd.min;r.max=fd.max;r.step=fd.step||((fd.max-fd.min)/200);r.value=st.focusDistance??fd.min;
     const out=document.createElement('output');out.textContent=fmtNum(r.value);r.dataset.k='focusDistance';
@@ -161,23 +162,85 @@ function focusBlock(box,caps,st){if(!Array.isArray(caps.focusMode)||!caps.focusM
   box.append(row);updFocLock();return true}
 const focMode=()=>{const st=PH.connected?PH.settings:(track&&track.getSettings?track.getSettings():{});return st.focusMode==='manual'?(focLocked()?'lock':'manual'):'auto'};
 const focLocked=()=>PH.connected?!!PH.settings.focusLock:!!S.focLock;
-function setFocus(m){
-  if(PH.connected){if(m==='lock'){PH.settings.focusMode='manual';PH.settings.focusLock=true;phoneSend({t:'focusLock',v:true})}
-    else{PH.settings.focusLock=false;PH.settings.focusMode=m==='auto'?'continuous':'manual';phoneSend({t:'focusLock',v:false});applyCam({focusMode:PH.settings.focusMode})}updFocLock();return}
-  S.focLock=m==='lock';applyCam({focusMode:m==='auto'?'continuous':'manual'});camChain.then(()=>updFocLock())}
-function updFocLock(){const row=document.querySelector('#camctl .focblk');if(!row)return;const m=focMode();
-  row.querySelectorAll('[data-f]').forEach(b=>b.classList.toggle('on',b.dataset.f===m||(m==='lock'&&b.dataset.f==='manual')));
+function setFocus(k){const cur=focMode();let m;
+  if(k==='lock'){if(cur==='auto')return;m=cur==='lock'?'manual':'lock'}
+  else{if(cur==='lock')return toast('Focus is locked — press Lock first');m=k==='manual'&&cur==='manual'?'auto':k}
+  if(PH.connected){PH.settings.focusLock=m==='lock';PH.settings.focusMode=m==='auto'?'continuous':'manual';
+    if(m==='lock'||cur==='lock')phoneSend({t:'focusLock',v:m==='lock'});else applyCam({focusMode:PH.settings.focusMode});updFocLock();return}
+  S.focLock=m==='lock';if(m==='lock'||cur==='lock'){updFocLock();return}applyCam({focusMode:m==='auto'?'continuous':'manual'});camChain.then(()=>updFocLock())}
+function updFocLock(){updWB();const row=document.querySelector('#camctl .focblk:not(.wbblk)');if(!row)return;const m=focMode();
+  row.querySelectorAll('[data-f]').forEach(b=>{const f=b.dataset.f;b.classList.toggle('on',f===m||(m==='lock'&&f==='manual'));b.disabled=f==='lock'?m==='auto':m==='lock'});
   const r=row.querySelector('#focDist');if(r){r.disabled=m!=='manual';const v=(PH.connected?PH.settings:{}).focusDistance;if(v!=null&&document.activeElement!==r){r.value=v;r.nextElementSibling.textContent=fmtNum(v)}}
-  const h=row.querySelector('.fhint');if(h)h.textContent=m==='auto'?'Click the picture or tap the phone screen to focus on a point (this switches to Manual)':m==='manual'?'Click the picture or tap the phone screen to focus there':'Locked: clicks and taps do not change the focus'}
+  const h=row.querySelector('.fhint');if(h)h.textContent=m==='auto'?'The phone focuses by itself. Press Manual to choose the point yourself':m==='manual'?'Click the picture or tap the phone screen to focus there; press Manual again for Auto':'Locked: clicks, taps and the slider do not change the focus. Press Lock to unlock'}
+/* ---------- White balance: Auto / Lock / Pick (eyedropper) and light presets ----------
+   Pick: click something white or light grey. A phone app that allows colour gains sets them itself;
+   any other camera locks its own balance and Cranimator corrects the colours of the picture and of every shot. */
+const WBI={auto:'<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="6.3"/><path d="M5.7 11 8 5l2.3 6M6.5 9.2h3" stroke-width="1.3"/></svg>',
+  lock:FI.lock,
+  pick:'<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="m9.2 4.3 2.5 2.5M2.5 13.5l1-3 6-6 2.5 2.5-6 6z"/><path d="M10.4 3.1a1.8 1.8 0 0 1 2.5 2.5l-1.2 1.2-2.5-2.5z" fill="currentColor"/></svg>'};
+const WB_PRESETS={daylight:'Daylight',cloudy:'Cloudy',shade:'Shade',incandescent:'Incandescent (warm lamp)',fluorescent:'Fluorescent','warm-fluorescent':'Warm fluorescent',twilight:'Twilight'};
+document.body.insertAdjacentHTML('beforeend','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="wbFix" color-interpolation-filters="linearRGB"><feColorMatrix id="wbFixM" type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0"/></filter></svg>');
+const wbFixOn=()=>!!(SET.wbFix&&SET.wbFix.cam===camKey());
+function wbFixApply(){const f=SET.wbFix;$('#wbFixM').setAttribute('values',f?`${f.r} 0 0 0 0 0 1 0 0 0 0 0 ${f.b} 0 0 0 0 0 1 0`:'1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0')}
+wbFixApply();
+function wbBlock(box,caps,st){
+  const man=caps.whiteBalanceMode.includes('manual'),ct=caps.colorTemperature&&typeof caps.colorTemperature==='object'&&caps.colorTemperature.max>caps.colorTemperature.min?caps.colorTemperature:null;
+  const pre=PH.connected&&PH.app&&Array.isArray(caps.wbPresets)?caps.wbPresets.filter(k=>WB_PRESETS[k]):[];
+  const row=document.createElement('div');row.className='cc focblk wbblk';
+  row.innerHTML='<span>White balance</span><div class="fseg">'+[['auto','Auto','The camera adjusts the colours to the light by itself — they can drift from frame to frame'],['lock','Lock','Keep the colours exactly as they are now'],['pick','Pick','Click something white or light grey in the picture: the colours are set so it becomes neutral, and stay so']]
+    .filter(([k])=>k!=='lock'||man).map(([k,t,ti])=>`<button type="button" data-w="${k}" title="${ti}">${WBI[k]}<span>${t}</span></button>`).join('')+'</div>';
+  if(pre.length){const sel=document.createElement('select');sel.id='wbPre';sel.innerHTML='<option value="">Light source…</option>'+pre.map(k=>`<option value="${k}">${WB_PRESETS[k]}</option>`).join('');
+    sel.title='Set the colours for this kind of light';sel.addEventListener('change',()=>{if(sel.value)setWB('preset',sel.value)});row.append(sel)}
+  if(ct){const r=document.createElement('input');r.type='range';r.id='wbK';r.min=ct.min;r.max=ct.max;r.step=ct.step||50;r.value=st.colorTemperature??5000;
+    const out=document.createElement('output');out.textContent=fmtNum(r.value)+' K';r.title='Colour temperature of the light, in kelvin (works with Lock)';
+    r.addEventListener('input',()=>{out.textContent=fmtNum(r.value)+' K';applyCam({whiteBalanceMode:'manual',colorTemperature:+r.value})});row.append(r,out)}
+  const h=document.createElement('span');h.className='hint fhint';row.append(h);
+  row.querySelectorAll('[data-w]').forEach(b=>b.addEventListener('click',()=>setWB(b.dataset.w)));
+  box.append(row);updWB();return true}
+function wbMode(){if(wbFixOn())return'pick';
+  if(PH.connected){const st=PH.settings;return st.wb||(st.whiteBalanceMode==='manual'?'lock':'auto')}
+  const st=track&&track.getSettings?track.getSettings():{};return st.whiteBalanceMode==='manual'?'lock':'auto'}
+function wbArm(on){S.wbPick=on;$('#stage').classList.toggle('pick',on||S.picking);if(on)toast('Click something white or light grey in the picture');updWB()}
+function setWB(k,preset){
+  if(k==='pick'){wbArm(!S.wbPick);return}
+  wbArm(false);if(SET.wbFix){SET.wbFix=null;saveSet();wbFixApply()}
+  if(PH.connected&&PH.app){PH.settings.wb=k;PH.settings.wbPreset=preset||'';PH.settings.whiteBalanceMode=k==='auto'?'continuous':'manual';phoneSend({t:'wb',mode:k,preset:preset||''});updWB();return}
+  applyCam({whiteBalanceMode:k==='auto'?'continuous':'manual'});if(PH.connected){PH.settings.whiteBalanceMode=k==='auto'?'continuous':'manual';updWB()}else camChain.then(()=>updWB())}
+function wbPickAt(p){wbArm(false);
+  const vw=video.videoWidth,vh=video.videoHeight;if(!vw)return;const c=document.createElement('canvas');c.width=c.height=9;const g=c.getContext('2d',{willReadFrequently:true});
+  g.drawImage(video,Math.round(p.u*vw)-4,Math.round(p.v*vh)-4,9,9,0,0,9,9);const d=g.getImageData(0,0,9,9).data;let r=0,gg=0,b=0,n=0,hi=0;
+  for(let i=0;i<d.length;i+=4){r+=d[i];gg+=d[i+1];b+=d[i+2];n++;hi=Math.max(hi,d[i],d[i+1],d[i+2])}r/=n;gg/=n;b/=n;
+  if(hi>=252)return toast('That spot is too bright (pure white) — pick a light grey or a less lit part',5000);
+  if(Math.min(r,gg,b)<14)return toast('That spot is too dark — pick something white or light grey',5000);
+  const lin=x=>Math.pow(x/255,2.2),fr=clamp(lin(gg)/lin(r),.25,4),fb=clamp(lin(gg)/lin(b),.25,4);
+  S.focusAt={x:p.mx,y:p.my,t:performance.now(),ok:true};
+  if(PH.connected&&PH.app&&PH.caps.wbGains){if(SET.wbFix){SET.wbFix=null;saveSet();wbFixApply()}phoneSend({t:'wbPick',fr,fb});PH.settings.wb='pick';updWB();toast('White balance set on the phone from the picked point');return}
+  /* this camera cannot take colour gains: keep its own balance still and correct the picture here */
+  if(PH.connected&&PH.app){if(PH.settings.whiteBalanceMode!=='manual')phoneSend({t:'wb',mode:'lock',preset:''});PH.settings.wb='lock';PH.settings.whiteBalanceMode='manual'}
+  else if(!wbFixOn()){const caps=PH.connected?PH.caps:track&&track.getCapabilities?track.getCapabilities():{};if(Array.isArray(caps.whiteBalanceMode)&&caps.whiteBalanceMode.includes('manual'))applyCam({whiteBalanceMode:'manual'})}
+  /* the picked colour is measured on the camera picture before any correction, so a new pick replaces the old one */
+  SET.wbFix={r:fr,b:fb,cam:camKey()};saveSet();wbFixApply();updWB();toast('White balance set from the picked point (corrected in Cranimator)')}
+function updWB(){const row=document.querySelector('#camctl .wbblk');if(!row)return;const m=wbMode();
+  row.querySelectorAll('[data-w]').forEach(b=>b.classList.toggle('on',b.dataset.w==='pick'?(S.wbPick||m==='pick'):b.dataset.w===m));
+  const sel=row.querySelector('#wbPre');if(sel)sel.value=m==='preset'?(PH.settings.wbPreset||''):'';sel&&sel.classList.toggle('on',m==='preset');
+  const k=row.querySelector('#wbK');if(k)k.disabled=m!=='lock';
+  const h=row.querySelector('.fhint');if(h)h.textContent=S.wbPick?'Click something white or light grey in the picture (press Pick again to cancel)':
+    m==='auto'?'The camera follows the light by itself — colours can drift between frames. For animation use Lock, Pick or a light source':
+    m==='lock'?'Colours stay as they are now':m==='preset'?'Set for: '+(WB_PRESETS[PH.settings.wbPreset]||'the chosen light'):
+    'Set from the picked point'+(wbFixOn()?' — corrected in Cranimator, on the picture and on every shot':' — on the phone')}
 /* click on the live picture of the app camera: focus there */
-function focusClick(e){if(!PH.connected||!PH.app||!SC||e.button!==0||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)return;
-  if(drawTool||S.refMove||S.markTool||S.picking||S.zoom>1||P.playing||!lastView||lastView.type!=='live'||!viewRect||!camReady())return;
-  if(PH.settings.focusLock)return toast('Focus is locked — choose Manual or Auto on the Camera tab to change it');
-  const st=$('#stage'),br=st.getBoundingClientRect(),d=devicePixelRatio||1,mx=(e.clientX-br.left)*d,my=(e.clientY-br.top)*d;
-  const {w,h}=camDims();if(!w)return;const R=viewRect,k=Math.min(R.w/w,R.h/h),dw=w*k,dh=h*k;let sx=mx-(R.x+R.w/2),sy=my-(R.y+R.h/2);
-  if(Math.abs(sx)>dw/2||Math.abs(sy)>dh/2)return;
+/* a point of the view → the same point of the camera picture (0..1), with rotation and mirroring undone */
+function viewToCam(e){const st=$('#stage'),br=st.getBoundingClientRect(),d=devicePixelRatio||1,mx=(e.clientX-br.left)*d,my=(e.clientY-br.top)*d;
+  const {w,h}=camDims();if(!w||!viewRect)return null;const R=viewRect,k=Math.min(R.w/w,R.h/h),dw=w*k,dh=h*k;let sx=mx-(R.x+R.w/2),sy=my-(R.y+R.h/2);
+  if(Math.abs(sx)>dw/2||Math.abs(sy)>dh/2)return null;
   if(SET.mirror)sx=-sx;if(SET.flipV)sy=-sy;const q=turnQ(),t=-q*Math.PI/2,c=Math.round(Math.cos(t)),s=Math.round(Math.sin(t)),vx=sx*c-sy*s,vy=sx*s+sy*c,a=q%2?dh:dw,b=q%2?dw:dh;
-  phoneSend({t:'focus',x:clamp(.5+vx/a,0,1),y:clamp(.5+vy/b,0,1)});S.focusAt={x:mx,y:my,t:performance.now()}}
+  return{u:clamp(.5+vx/a,0,1),v:clamp(.5+vy/b,0,1),mx,my}}
+function viewClick(e){if(!SC||e.button!==0||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)return;
+  if(drawTool||S.refMove||S.markTool||S.picking||S.zoom>1||P.playing||!lastView||lastView.type!=='live'||!camReady())return;
+  if(S.wbPick){const p=viewToCam(e);if(p)wbPickAt(p);return}
+  if(!PH.connected||!PH.app)return;const m=focMode();if(m==='auto')return;/* Auto: clicks never touch the focus */
+  if(m==='lock')return toast('Focus is locked — press Lock again to change it');
+  const p=viewToCam(e);if(!p)return;phoneSend({t:'focus',x:p.u,y:p.v});S.focusAt={x:p.mx,y:p.my,t:performance.now()}}
 function drawFocusRing(){const f=S.focusAt;if(!f)return;const a=(performance.now()-f.t)/1000;if(a>1.2){S.focusAt=null;return}
   const d=devicePixelRatio||1,r=(28-Math.min(a,.25)*24)*d;vx.save();vx.globalAlpha=a<.9?1:Math.max(0,(1.2-a)/.3);vx.strokeStyle=f.ok===false?'#ff453a':f.ok?'#30d158':'#ffd60a';vx.lineWidth=2*d;
   vx.strokeRect(f.x-r,f.y-r,2*r,2*r);vx.restore()}

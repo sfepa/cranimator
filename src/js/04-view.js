@@ -7,8 +7,8 @@ function contain(ctx,src,r,st){const sw=src.videoWidth||src.width,sh=src.videoHe
 const turnQ=()=>((Math.round((+SET.turn||0)/90)%4)+4)%4;
 function camDims(src=video){const w=src.videoWidth||src.width||0,h=src.videoHeight||src.height||0;return turnQ()%2?{w:h,h:w}:{w,h}}
 function camXform(ctx){ctx.scale(SET.mirror?-1:1,SET.flipV?-1:1);ctx.rotate(turnQ()*Math.PI/2)}
-function drawVideoTo(ctx,w,h,src=video){ctx.save();ctx.translate(w/2,h/2);camXform(ctx);const q=turnQ()%2,a=q?h:w,b=q?w:h;ctx.drawImage(src,-a/2,-b/2,a,b);ctx.restore()}
-function drawLive(r){const {w,h}=camDims();const k=Math.min(r.w/w,r.h/h);const dw=w*k,dh=h*k;vx.save();
+function drawVideoTo(ctx,w,h,src=video){ctx.save();if(wbFixOn())ctx.filter='url(#wbFix)';ctx.translate(w/2,h/2);camXform(ctx);const q=turnQ()%2,a=q?h:w,b=q?w:h;ctx.drawImage(src,-a/2,-b/2,a,b);ctx.restore()}
+function drawLive(r){const {w,h}=camDims();const k=Math.min(r.w/w,r.h/h);const dw=w*k,dh=h*k;vx.save();if(wbFixOn())vx.filter=(vx.filter&&vx.filter!=='none'?vx.filter+' ':'')+'url(#wbFix)';
   if(SET.stabOn&&SET.stabLive&&liveSt&&liveSt.ok&&!S.markTool&&stabReady()){vx.beginPath();vx.rect(r.x,r.y,r.w,r.h);vx.clip();stApply(vx,r.x+r.w/2-dw/2,r.y+r.h/2-dh/2,dw,liveSt)}vx.translate(r.x+r.w/2,r.y+r.h/2);camXform(vx);{const q=turnQ()%2,a=q?dh:dw,b=q?dw:dh;vx.drawImage(video,-a/2,-b/2,a,b)}vx.restore()}
 function aspect(){if(SC&&SC.w)return SC.w/SC.h;{const d=camDims();if(d.w)return d.w/d.h}return 16/9}
 function fitRect(W,H){const a=aspect();let w=W,h=W/a;if(h>H){h=H;w=H*a}return{x:Math.round((W-w)/2),y:Math.round((H-h)/2),w:Math.round(w),h:Math.round(h)}}
@@ -91,7 +91,7 @@ function zoomView(f,clientX,clientY){
   st.addEventListener('pointermove',e=>{if(!pan)return;const d=devicePixelRatio||1;S.px=pan.px+(e.clientX-pan.x)*d;S.py=pan.py+(e.clientY-pan.y)*d;if(S.zmode!=='custom'){S.zmode='custom'}S.customZ={z:S.vz,px:S.px,py:S.py};updZoomUI()});
   const end=()=>{if(pan){pan=null;st.classList.remove('panning')}};st.addEventListener('pointerup',end);st.addEventListener('pointercancel',end);
   $('#zbadge').addEventListener('click',()=>setZoomMode('fit'));
-  st.addEventListener('click',e=>{if(e.target.closest('button,input,select,#zbadge,#hud'))return;focusClick(e)})}
+  st.addEventListener('click',e=>{if(e.target.closest('button,input,select,#zbadge,#hud'))return;viewClick(e)})}
 function render(now){
   const st=$('#stage'),d=devicePixelRatio||1,W=Math.round(st.clientWidth*d),H=Math.round(st.clientHeight*d);
   if(vc.width!==W||vc.height!==H){vc.width=W;vc.height=H}
