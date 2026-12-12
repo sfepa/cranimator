@@ -10,7 +10,7 @@ async function openScene(s){
   S.pos=s.frames.length;S.sel.clear();S.anchor=null;S.insAt=null;SET.insert=false;undoS=[];redoS=[];clearCache();
   $('#fps').value=s.fps;
   renderScenes();renderTL();renderXS();loadThumbs();syncRef();
-  await Promise.all([loadAudio(),loadDraw(),loadRefs()]);drawWave();liveSt=null;tplCache.key='';if(S.markTool)setMarkTool(false);stInfo();
+  await Promise.all([loadAudio(),loadDraw(),loadRefs()]);renderTL();liveSt=null;tplCache.key='';if(S.markTool)setMarkTool(false);stInfo();
 }
 /* every scene keeps its number (sc01, sc02 …) for its folders and file names, even when others are deleted */
 function sceneNum(s){if(!s.num){const L=scenes.filter(x=>x.projectId===s.projectId&&x!==s);s.num=Math.max(0,...L.map(x=>x.num||0))+1}return s.num}
