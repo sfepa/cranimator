@@ -101,6 +101,7 @@ class MainActivity : ComponentActivity(), CamServer.Host {
     private var photoMaxH = 0
     // focus: tap the screen (or click the picture in Cranimator); the lock comes from Cranimator
     private var focusLock = false
+    private var focusManual = false   // Manual: the focus stays where it was put (tap, click or slider)
     private lateinit var ring: View
     @Volatile private var frameW = 0
     @Volatile private var frameH = 0
@@ -136,6 +137,8 @@ class MainActivity : ComponentActivity(), CamServer.Host {
     private var expRange: Range<Long>? = null
     private var isoRange: Range<Int>? = null
     private var minFocus = 0f
+    private var hasAf = false       // the lens can focus by itself (tap to focus works)
+    private var manualLens = false  // the lens distance can be set (the slider, an exact locked distance)
 
     private val pending = AtomicInteger(0)
     @Volatile private var lastFrameAt = 0L
@@ -476,7 +479,7 @@ class MainActivity : ComponentActivity(), CamServer.Host {
             "focus" -> focusAtFrame(m.optDouble("x", 0.5).toFloat(), m.optDouble("y", 0.5).toFloat())
             "focusLock" -> setFocusLock(m.optBoolean("v"))
             "reset" -> {
-                aeManual = false; afManual = false; awbManual = false; focusLock = false
+                aeManual = false; afManual = false; awbManual = false; focusLock = false; focusManual = false
                 camera?.cameraControl?.cancelFocusAndMetering()
                 camera?.cameraControl?.setZoomRatio(1f)
                 camera?.cameraControl?.setExposureCompensationIndex(0)
@@ -605,6 +608,9 @@ class MainActivity : ComponentActivity(), CamServer.Host {
             expRange = info.getCameraCharacteristic(CameraCharacteristics.SENSOR_INFO_EXPOSURE_TIME_RANGE)
             isoRange = info.getCameraCharacteristic(CameraCharacteristics.SENSOR_INFO_SENSITIVITY_RANGE)
             minFocus = info.getCameraCharacteristic(CameraCharacteristics.LENS_INFO_MINIMUM_FOCUS_DISTANCE) ?: 0f
+            val af = info.getCameraCharacteristic(CameraCharacteristics.CONTROL_AF_AVAILABLE_MODES) ?: IntArray(0)
+            hasAf = minFocus > 0f && af.contains(CameraCharacteristics.CONTROL_AF_MODE_AUTO)
+            manualLens = minFocus > 0f && af.contains(CameraCharacteristics.CONTROL_AF_MODE_OFF)
             val sizes = info.getCameraCharacteristic(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP)?.getOutputSizes(ImageFormat.JPEG)
             if (sizes != null && sizes.isNotEmpty()) {
                 val four3 = sizes.filter { Math.abs(maxOf(it.width, it.height).toDouble() / minOf(it.width, it.height) - 4.0 / 3.0) < 0.02 }
@@ -637,10 +643,8 @@ class MainActivity : ComponentActivity(), CamServer.Host {
             val st = es.exposureCompensationStep.toDouble()
             c.put("exposureCompensation", rng(es.exposureCompensationRange.lower * st, es.exposureCompensationRange.upper * st, st))
         }
-        if (minFocus > 0f) {
-            c.put("focusMode", JSONArray().put("continuous").put("manual"))
-            c.put("focusDistance", rng(0.0, minFocus.toDouble(), 0.01))
-        }
+        if (hasAf) c.put("focusMode", JSONArray().put("continuous").put("manual"))
+        if (manualLens) c.put("focusDistance", rng(0.0, minFocus.toDouble(), 0.01))
         c.put("whiteBalanceMode", JSONArray().put("continuous").put("manual"))
         cam.cameraInfo.zoomState.value?.let {
             if (it.maxZoomRatio > it.minZoomRatio) c.put("zoom", rng(it.minZoomRatio.toDouble(), it.maxZoomRatio.toDouble(), 0.1))
@@ -651,7 +655,7 @@ class MainActivity : ComponentActivity(), CamServer.Host {
     private fun settingsJson(): JSONObject {
         val o = JSONObject()
         o.put("exposureMode", if (aeManual) "manual" else "continuous")
-        o.put("focusMode", if (afManual) "manual" else "continuous")
+        o.put("focusMode", if (focusManual) "manual" else "continuous")
         o.put("focusLock", focusLock)
         o.put("whiteBalanceMode", if (awbManual) "manual" else "continuous")
         camera?.let { cam ->
@@ -676,8 +680,8 @@ class MainActivity : ComponentActivity(), CamServer.Host {
             if (aeManual) { expNs = curExp; iso = curIso }
         }
         c.optString("focusMode").takeIf { it.isNotEmpty() }?.let {
-            afManual = it == "manual"
-            if (afManual) focus = curFocus
+            if (it == "manual") { if (!focusManual) holdFocus() }
+            else { focusManual = false; focusLock = false; afManual = false; cam.cameraControl.cancelFocusAndMetering() }
         }
         c.optString("whiteBalanceMode").takeIf { it.isNotEmpty() }?.let { awbManual = it == "manual" }
         if (c.has("exposureTime")) {
@@ -691,11 +695,11 @@ class MainActivity : ComponentActivity(), CamServer.Host {
             aeManual = true
         }
         if ((c.has("exposureTime") || c.has("iso")) && !manualSensor) err = "this phone does not allow setting exposure time or ISO; exposure is locked instead"
-        if (c.has("focusDistance")) {
+        if (c.has("focusDistance") && !focusLock && manualLens) {
             focus = c.getDouble("focusDistance").toFloat()
             afManual = true
+            focusManual = true
         }
-        if (c.has("focusMode") || c.has("focusDistance")) focusLock = afManual
         if (c.has("zoom")) cam.cameraControl.setZoomRatio(c.getDouble("zoom").toFloat())
         if (c.has("exposureCompensation")) {
             val st = cam.cameraInfo.exposureState.exposureCompensationStep.toDouble()
@@ -874,36 +878,53 @@ class MainActivity : ComponentActivity(), CamServer.Host {
         focusAtView((vw - dw) / 2 + x * dw, (vh - dh) / 2 + y * dh)
     }
 
-    /** focus on a point of the screen; with the lock on, the focus then stays there */
+    /** focus on a point of the screen: switches to Manual, and the focus stays there */
     private fun focusAtView(x: Float, y: Float) {
         val cam = camera ?: return
+        if (focusLock) {
+            Toast.makeText(this, "Focus is locked in Cranimator", Toast.LENGTH_SHORT).show()
+            return
+        }
         showRing(x, y, Color.WHITE)
+        focusManual = true
         if (afManual) { afManual = false; apply3A() }   // let the lens move
-        val b = FocusMeteringAction.Builder(previewView.meteringPointFactory.createPoint(x, y), FocusMeteringAction.FLAG_AF)
-        if (focusLock) b.disableAutoCancel() else b.setAutoCancelDuration(4, TimeUnit.SECONDS)
+        val b = FocusMeteringAction.Builder(previewView.meteringPointFactory.createPoint(x, y), FocusMeteringAction.FLAG_AF).disableAutoCancel()
         val f = try { cam.cameraControl.startFocusAndMetering(b.build()) } catch (_: Exception) { return }
+        sendSettings(null)
         f.addListener({
             val ok = try { f.get().isFocusSuccessful } catch (_: Exception) { false }
             showRing(x, y, if (ok) GREEN else RED)
             server?.sendText(JSONObject().put("t", "focused").put("ok", ok).toString())
-            // keep the lens where it has just focused: hands and puppets in the frame will not move it
-            if (focusLock && minFocus > 0f) main.postDelayed({
-                if (focusLock) { focus = curFocus; afManual = true; apply3A(); sendSettings(null) }
+            // phones that can set the lens distance: keep exactly this distance (the slider shows it);
+            // the others keep their autofocus held on this point until Auto is chosen
+            if (manualLens) main.postDelayed({
+                if (focusManual && !afManual) { focus = curFocus; afManual = true; apply3A() }
+                sendSettings(null)
             }, 250)
         }, ContextCompat.getMainExecutor(this))
     }
 
+    /** Manual without a new point: keep the focus where it is now */
+    private fun holdFocus() {
+        focusManual = true
+        if (manualLens) { focus = curFocus; afManual = true }
+        else {
+            val cam = camera ?: return
+            val vw = previewView.width.toFloat()
+            val vh = previewView.height.toFloat()
+            if (vw > 0f && vh > 0f) try {
+                cam.cameraControl.startFocusAndMetering(FocusMeteringAction.Builder(
+                    previewView.meteringPointFactory.createPoint(vw / 2, vh / 2), FocusMeteringAction.FLAG_AF).disableAutoCancel().build())
+            } catch (_: Exception) {}
+        }
+    }
+
+    /** Lock: nothing changes the focus (taps, clicks, the slider) until Auto or Manual is chosen in Cranimator */
     private fun setFocusLock(on: Boolean) {
         focusLock = on
-        if (on) {
-            if (minFocus > 0f) { focus = curFocus; afManual = true }
-        } else {
-            afManual = false
-            camera?.cameraControl?.cancelFocusAndMetering()
-        }
+        if (on && !focusManual) holdFocus()
         apply3A()
         sendSettings(null)
-        main.post { Toast.makeText(this, if (on) "Focus locked" else "Focus unlocked", Toast.LENGTH_SHORT).show() }
     }
 
     private fun showRing(x: Float, y: Float, color: Int) {
