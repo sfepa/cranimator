@@ -16,6 +16,8 @@ import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CaptureRequest
 import android.hardware.camera2.CaptureResult
 import android.hardware.camera2.TotalCaptureResult
+import android.hardware.camera2.params.ColorSpaceTransform
+import android.hardware.camera2.params.RggbChannelVector
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -77,6 +79,15 @@ class MainActivity : ComponentActivity(), CamServer.Host {
         const val GREEN = 0xFF30D158.toInt()
         const val RED = 0xFFFF3B30.toInt()
         const val MUTE = 0xFF9A9EA8.toInt()
+        val WB_PRESETS = linkedMapOf(
+            "daylight" to CaptureRequest.CONTROL_AWB_MODE_DAYLIGHT,
+            "cloudy" to CaptureRequest.CONTROL_AWB_MODE_CLOUDY_DAYLIGHT,
+            "shade" to CaptureRequest.CONTROL_AWB_MODE_SHADE,
+            "incandescent" to CaptureRequest.CONTROL_AWB_MODE_INCANDESCENT,
+            "fluorescent" to CaptureRequest.CONTROL_AWB_MODE_FLUORESCENT,
+            "warm-fluorescent" to CaptureRequest.CONTROL_AWB_MODE_WARM_FLUORESCENT,
+            "twilight" to CaptureRequest.CONTROL_AWB_MODE_TWILIGHT
+        )
     }
 
     private lateinit var previewView: PreviewView
@@ -127,6 +138,15 @@ class MainActivity : ComponentActivity(), CamServer.Host {
     private var aeManual = false
     private var afManual = false
     private var awbManual = false
+    // white balance: "auto", "lock", "preset" (a light source) or "pick" (colour gains from a picked grey point)
+    private var wb = "auto"
+    private var wbPreset = ""
+    private var wbGains: RggbChannelVector? = null
+    private var wbXform: ColorSpaceTransform? = null
+    @Volatile private var curGains: RggbChannelVector? = null
+    @Volatile private var curXform: ColorSpaceTransform? = null
+    private var gainsOk = false          // the phone takes colour gains (manual post-processing)
+    private var awbModes = IntArray(0)
     private var expNs = 0L
     private var iso = 0
     private var focus = 0f
@@ -478,8 +498,17 @@ class MainActivity : ComponentActivity(), CamServer.Host {
             }
             "focus" -> focusAtFrame(m.optDouble("x", 0.5).toFloat(), m.optDouble("y", 0.5).toFloat())
             "focusLock" -> setFocusLock(m.optBoolean("v"))
+            "wb" -> {
+                val mode = m.optString("mode", "auto")
+                val p = m.optString("preset")
+                if (mode == "preset" && WB_PRESETS.containsKey(p)) { wb = "preset"; wbPreset = p }
+                else wb = if (mode == "lock") "lock" else "auto"
+                apply3A()
+                sendSettings(null)
+            }
+            "wbPick" -> pickWhite(m.optDouble("fr", 1.0).toFloat(), m.optDouble("fb", 1.0).toFloat())
             "reset" -> {
-                aeManual = false; afManual = false; awbManual = false; focusLock = false; focusManual = false
+                aeManual = false; afManual = false; awbManual = false; focusLock = false; focusManual = false; wb = "auto"
                 camera?.cameraControl?.cancelFocusAndMetering()
                 camera?.cameraControl?.setZoomRatio(1f)
                 camera?.cameraControl?.setExposureCompensationIndex(0)
@@ -545,6 +574,8 @@ class MainActivity : ComponentActivity(), CamServer.Host {
                     result.get(CaptureResult.SENSOR_EXPOSURE_TIME)?.let { curExp = it }
                     result.get(CaptureResult.SENSOR_SENSITIVITY)?.let { curIso = it }
                     result.get(CaptureResult.LENS_FOCUS_DISTANCE)?.let { curFocus = it }
+                    result.get(CaptureResult.COLOR_CORRECTION_GAINS)?.let { curGains = it }
+                    result.get(CaptureResult.COLOR_CORRECTION_TRANSFORM)?.let { curXform = it }
                 }
             })
             val preview = previewBuilder.build()
@@ -605,6 +636,8 @@ class MainActivity : ComponentActivity(), CamServer.Host {
             val info = Camera2CameraInfo.from(cam.cameraInfo)
             val caps = info.getCameraCharacteristic(CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES)
             manualSensor = caps?.contains(CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES_MANUAL_SENSOR) == true
+            gainsOk = caps?.contains(CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES_MANUAL_POST_PROCESSING) == true
+            awbModes = info.getCameraCharacteristic(CameraCharacteristics.CONTROL_AWB_AVAILABLE_MODES) ?: IntArray(0)
             expRange = info.getCameraCharacteristic(CameraCharacteristics.SENSOR_INFO_EXPOSURE_TIME_RANGE)
             isoRange = info.getCameraCharacteristic(CameraCharacteristics.SENSOR_INFO_SENSITIVITY_RANGE)
             minFocus = info.getCameraCharacteristic(CameraCharacteristics.LENS_INFO_MINIMUM_FOCUS_DISTANCE) ?: 0f
@@ -646,6 +679,10 @@ class MainActivity : ComponentActivity(), CamServer.Host {
         if (hasAf) c.put("focusMode", JSONArray().put("continuous").put("manual"))
         if (manualLens) c.put("focusDistance", rng(0.0, minFocus.toDouble(), 0.01))
         c.put("whiteBalanceMode", JSONArray().put("continuous").put("manual"))
+        val pre = JSONArray()
+        for ((k, v) in WB_PRESETS) if (awbModes.contains(v)) pre.put(k)
+        c.put("wbPresets", pre)
+        c.put("wbGains", gainsOk)
         cam.cameraInfo.zoomState.value?.let {
             if (it.maxZoomRatio > it.minZoomRatio) c.put("zoom", rng(it.minZoomRatio.toDouble(), it.maxZoomRatio.toDouble(), 0.1))
         }
@@ -657,7 +694,9 @@ class MainActivity : ComponentActivity(), CamServer.Host {
         o.put("exposureMode", if (aeManual) "manual" else "continuous")
         o.put("focusMode", if (focusManual) "manual" else "continuous")
         o.put("focusLock", focusLock)
-        o.put("whiteBalanceMode", if (awbManual) "manual" else "continuous")
+        o.put("whiteBalanceMode", if (wb == "auto") "continuous" else "manual")
+        o.put("wb", wb)
+        o.put("wbPreset", wbPreset)
         camera?.let { cam ->
             cam.cameraInfo.zoomState.value?.let { o.put("zoom", it.zoomRatio.toDouble()) }
             val es = cam.cameraInfo.exposureState
@@ -683,7 +722,9 @@ class MainActivity : ComponentActivity(), CamServer.Host {
             if (it == "manual") { if (!focusManual) holdFocus() }
             else { focusManual = false; focusLock = false; afManual = false; cam.cameraControl.cancelFocusAndMetering() }
         }
-        c.optString("whiteBalanceMode").takeIf { it.isNotEmpty() }?.let { awbManual = it == "manual" }
+        c.optString("whiteBalanceMode").takeIf { it.isNotEmpty() }?.let {
+            if (it == "manual") { if (wb == "auto") wb = "lock" } else wb = "auto"
+        }
         if (c.has("exposureTime")) {
             expNs = (c.getDouble("exposureTime") * 100_000).toLong()
             if (iso <= 0) iso = curIso
@@ -725,7 +766,20 @@ class MainActivity : ComponentActivity(), CamServer.Host {
             b.setCaptureRequestOption(CaptureRequest.CONTROL_AF_MODE, CaptureRequest.CONTROL_AF_MODE_OFF)
             b.setCaptureRequestOption(CaptureRequest.LENS_FOCUS_DISTANCE, focus)
         }
-        if (awbManual) b.setCaptureRequestOption(CaptureRequest.CONTROL_AWB_LOCK, true)
+        when (wb) {
+            "lock" -> b.setCaptureRequestOption(CaptureRequest.CONTROL_AWB_LOCK, true)
+            "preset" -> WB_PRESETS[wbPreset]?.let { b.setCaptureRequestOption(CaptureRequest.CONTROL_AWB_MODE, it) }
+            "pick" -> {
+                val g = wbGains
+                val x = wbXform
+                if (g != null && x != null) {
+                    b.setCaptureRequestOption(CaptureRequest.CONTROL_AWB_MODE, CaptureRequest.CONTROL_AWB_MODE_OFF)
+                    b.setCaptureRequestOption(CaptureRequest.COLOR_CORRECTION_MODE, CaptureRequest.COLOR_CORRECTION_MODE_TRANSFORM_MATRIX)
+                    b.setCaptureRequestOption(CaptureRequest.COLOR_CORRECTION_GAINS, g)
+                    b.setCaptureRequestOption(CaptureRequest.COLOR_CORRECTION_TRANSFORM, x)
+                }
+            }
+        }
         try {
             Camera2CameraControl.from(cam.cameraControl).setCaptureRequestOptions(b.build())
         } catch (_: Exception) {}
@@ -878,15 +932,15 @@ class MainActivity : ComponentActivity(), CamServer.Host {
         focusAtView((vw - dw) / 2 + x * dw, (vh - dh) / 2 + y * dh)
     }
 
-    /** focus on a point of the screen: switches to Manual, and the focus stays there */
+    /** in Manual: focus on a point of the screen, and the focus stays there */
     private fun focusAtView(x: Float, y: Float) {
         val cam = camera ?: return
+        if (!focusManual) return   // Auto: a tap never touches the focus (no accidents)
         if (focusLock) {
             Toast.makeText(this, "Focus is locked in Cranimator", Toast.LENGTH_SHORT).show()
             return
         }
         showRing(x, y, Color.WHITE)
-        focusManual = true
         if (afManual) { afManual = false; apply3A() }   // let the lens move
         val b = FocusMeteringAction.Builder(previewView.meteringPointFactory.createPoint(x, y), FocusMeteringAction.FLAG_AF).disableAutoCancel()
         val f = try { cam.cameraControl.startFocusAndMetering(b.build()) } catch (_: Exception) { return }
@@ -902,6 +956,21 @@ class MainActivity : ComponentActivity(), CamServer.Host {
                 sendSettings(null)
             }, 250)
         }, ContextCompat.getMainExecutor(this))
+    }
+
+    /** Pick: the desktop measured a grey point in the live picture; new gains make it neutral */
+    private fun pickWhite(fr: Float, fb: Float) {
+        val base = (if (wb == "pick") wbGains else null) ?: curGains
+        val x = (if (wb == "pick") wbXform else null) ?: curXform
+        if (!gainsOk || base == null || x == null) {
+            sendSettings("this phone does not allow setting colour gains")
+            return
+        }
+        wbGains = RggbChannelVector(base.red * fr.coerceIn(0.25f, 4f), base.greenEven, base.greenOdd, base.blue * fb.coerceIn(0.25f, 4f))
+        wbXform = x
+        wb = "pick"
+        apply3A()
+        sendSettings(null)
     }
 
     /** Manual without a new point: keep the focus where it is now */
