@@ -28,6 +28,8 @@ function viewState(now){
 }
 function overlays(r){
   const d=devicePixelRatio||1;
+  /* with the project frame shown, the guides belong to it; otherwise to the camera picture */
+  if(SET.pframe){const b=projBox(r.w,r.h);if(b)r={x:r.x+b.x,y:r.y+b.y,w:b.w,h:b.h}}
   if(SET.mask!=='none'){const a=+SET.mask;let w=r.w,h=r.w/a;if(h>r.h){h=r.h;w=r.h*a}const x=r.x+(r.w-w)/2,y=r.y+(r.h-h)/2;
     vx.fillStyle=`rgba(0,0,0,${SET.maskOp/100})`;vx.fillRect(r.x,r.y,r.w,y-r.y);vx.fillRect(r.x,y+h,r.w,r.y+r.h-y-h);vx.fillRect(r.x,y,x-r.x,h);vx.fillRect(x+w,y,r.x+r.w-x-w,h);
     vx.strokeStyle='rgba(255,210,120,.8)';vx.lineWidth=d;vx.strokeRect(x+.5,y+.5,w-1,h-1)}

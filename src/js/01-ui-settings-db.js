@@ -5,6 +5,10 @@ function setBusy(t,f,cancellable){$('#busy').classList.add('show');$('#busyT').t
 function hideBusy(){$('#busy').classList.remove('show');$('#busyX').hidden=true}
 $('#busyX').addEventListener('click',()=>{cancelFlag=true;$('#busyT').textContent='Cancelling…'});
 function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
+/* a click outside an open dialog closes it, like Close or Esc (only when the press also started outside) */
+{const out=(d,e)=>{const r=d.getBoundingClientRect();return e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom};let down=null;
+  document.addEventListener('pointerdown',e=>{const d=e.target;down=d&&d.tagName==='DIALOG'&&d.open&&out(d,e)?d:null},true);
+  document.addEventListener('click',e=>{const d=e.target;if(!d||d.tagName!=='DIALOG'||!d.open||d!==down||!out(d,e))return;down=null;if(d.dispatchEvent(new Event('cancel',{cancelable:true})))d.close()},true)}
 function ask(title,fields,ok='OK'){
   return new Promise(res=>{
     const d=$('#dlg'),body=$('#dlgB');$('#dlgT').textContent=title;body.textContent='';
