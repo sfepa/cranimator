@@ -1,4 +1,4 @@
-name: Build Holdframe
+name: Build Cranimator
 
 on:
   push:
@@ -11,8 +11,11 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      ok: ${{ steps.src.outputs.ok }}
+      version: ${{ steps.build.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: Check sources
         id: src
@@ -29,12 +32,22 @@ jobs:
           echo "file=$F" >> "$GITHUB_OUTPUT"
           echo "version=$(grep -oP "const VERSION='\K[^']+" "$F")" >> "$GITHUB_OUTPUT"
 
+      - name: Icon for the desktop app
+        if: steps.src.outputs.ok == 'true'
+        run: |
+          mkdir -p web
+          cp "${{ steps.build.outputs.file }}" web/
+          if [ -f desktop/build/icon.svg ]; then
+            sudo apt-get install -y -qq librsvg2-bin >/dev/null
+            rsvg-convert -w 512 -h 512 desktop/build/icon.svg -o web/icon.png
+          fi
+
       - name: Keep the build (Actions → this run → Artifacts)
         if: steps.src.outputs.ok == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
-          name: Holdframe-${{ steps.build.outputs.version }}
-          path: ${{ steps.build.outputs.file }}
+          name: Cranimator-${{ steps.build.outputs.version }}
+          path: web/
 
       - name: Publish release
         if: steps.src.outputs.ok == 'true'
@@ -48,3 +61,53 @@ jobs:
           else
             gh release create "v$V" "${{ steps.build.outputs.file }}" --title "Cranimator $V" --notes-file notes.md
           fi
+
+  desktop:
+    needs: build
+    if: needs.build.outputs.ok == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Check for the desktop app
+        id: has
+        shell: bash
+        run: if [ -f desktop/package.json ]; then echo "ok=true" >> "$GITHUB_OUTPUT"; else echo "No desktop/ yet — nothing to build"; fi
+
+      - uses: actions/setup-node@v5
+        if: steps.has.outputs.ok == 'true'
+        with:
+          node-version: 22
+
+      - uses: actions/download-artifact@v8
+        if: steps.has.outputs.ok == 'true'
+        with:
+          name: Cranimator-${{ needs.build.outputs.version }}
+          path: web
+
+      - name: Build the desktop app
+        if: steps.has.outputs.ok == 'true'
+        shell: bash
+        working-directory: desktop
+        run: |
+          mkdir -p app
+          cp ../web/*.html app/index.html
+          cp ../web/icon.png build/icon.png
+          npm pkg set version=${{ needs.build.outputs.version }}
+          npm install --no-audit --no-fund
+          npx electron-builder --publish never
+
+      - name: Attach to the release
+        if: steps.has.outputs.ok == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          shopt -s nullglob
+          files=(desktop/out/Cranimator-*.exe desktop/out/Cranimator-*.AppImage desktop/out/Cranimator-*.deb)
+          ls -la "${files[@]}"
+          gh release upload "v${{ needs.build.outputs.version }}" "${files[@]}" --clobber
