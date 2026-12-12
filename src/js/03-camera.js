@@ -65,6 +65,12 @@ function updResLists(){const mx=camMax(),list=camSizes();
     sel.value=cur;if(sel.selectedIndex<0){const [w,h]=resWH(cur),o=document.createElement('option');o.value=cur;o.textContent=`${w}×${h}`;sel.append(o);sel.value=cur}}
   updResNote()}
 $$('.camres').forEach(sel=>sel.addEventListener('change',()=>setCamRes(sel.value)));
+/* the warning's text: a box of its own, on top of everything, kept inside the window */
+{let tb=null;const show=e=>{const w=e.target.closest('.reswarn');if(!w||!w.dataset.tip)return;const host=w.closest('dialog[open]')||document.body;
+    if(!tb){tb=document.createElement('div');tb.id='tipbox'}host.append(tb);tb.textContent=w.dataset.tip;const r=w.getBoundingClientRect(),b=tb.getBoundingClientRect();
+    let x=r.right-b.width,y=r.top-b.height-8;if(x<8)x=8;if(x+b.width>innerWidth-8)x=innerWidth-8-b.width;if(y<8)y=r.bottom+8;tb.style.left=x+'px';tb.style.top=y+'px'},
+  hide=e=>{if(tb&&e.target.closest('.reswarn'))tb.remove()};
+  document.addEventListener('mouseover',show);document.addEventListener('focusin',show);document.addEventListener('mouseout',hide);document.addEventListener('focusout',hide)}
 const resWH=v=>(v||'').split('x').map(Number);
 const ratioName=(w,h)=>{const a=w/h;for(const [x,n] of [[16/9,'16:9'],[4/3,'4:3'],[1,'1:1'],[3/2,'3:2'],[21/9,'21:9']])if(Math.abs(a-x)<.02)return n;return a.toFixed(2)+':1'};
 /* what the camera gives against what the film needs */
@@ -74,7 +80,7 @@ function updResNote(){const ws=$$('.reswarn');if(!ws.length)return;let bad=false
       if(PH.connected){const a=big/small;if(Math.abs(a-cw/ch)>.02){if(a<cw/ch)ch=Math.round(cw/a);else cw=Math.round(ch*a)}}}
     const pa=pw/ph,ca=cw/ch,fw=pa>ca?cw:Math.round(ch*pa),fh=pa>ca?Math.round(cw/pa):ch;bad=fw<pw-1;
     t=`The camera gives ${cw}×${ch}`+(Math.abs(pa-ca)>.01?`; the part inside the project frame is ${fw}×${fh}`:'')+`, smaller than the project ${pw}×${ph}: the film will be scaled up. `+(SET.camAuto?'This camera cannot reach the project size — choose a smaller project size or another camera.':'Choose Auto or a larger camera resolution.')}
-  ws.forEach(w=>{w.hidden=!bad;w.title=t;w.setAttribute('aria-label',t)})}
+  ws.forEach(w=>{w.hidden=!bad;w.dataset.tip=t;w.removeAttribute('title');w.setAttribute('aria-label',t)})}
 function camKey(){return PH.connected?'phone:'+(PH.label||''):((track&&track.getSettings&&track.getSettings().deviceId)||'cam')}
 function stopCam(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;track=null;video.srcObject=null}
 async function listCams(){

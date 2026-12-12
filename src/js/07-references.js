@@ -14,6 +14,7 @@ async function initLayer(l){
   const r=rtOf(l),sid=SC.id;r.tok=++refTok;
   if(l.kind==='video'){const m=await DB.get('blobs',`rv:${sid}:${l.id}`);if(!m||!SC||SC.id!==sid)return;
     const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';r.url=URL.createObjectURL(m.blob);v.src=r.url;r.vid=v;
+    m.blob.arrayBuffer().then(b=>actx().decodeAudioData(b)).then(ab=>{if(rtOf(l)===r)r.abuf=ab;syncRef()}).catch(()=>{});/* its sound, if it has one */
     /* keep the last decoded picture: while the video seeks to the next frame it has none to give, and the layer would blink */
     const snap=()=>{try{const w=v.videoWidth,h=v.videoHeight;if(!w||r.vid!==v)return;const c=r.snap||(r.snap=document.createElement('canvas'));if(c.width!==w||c.height!==h){c.width=w;c.height=h}c.getContext('2d').drawImage(v,0,0);r.snapOk=true}catch(e){}};
     v.addEventListener('seeked',snap);v.addEventListener('loadeddata',snap);
@@ -94,7 +95,8 @@ function syncRef(){
   if(!SC)return;renderRefList();const l=selLayer();$('#refSettings').style.display=l?'flex':'none';$('#bRefDel').disabled=!l;
   if(!l)return;
   $('#refInfo').textContent=`${l.name} · ${layerInfo(l)}`;
-  $$('[data-ref]').forEach(el=>{const k=el.dataset.ref;if(el.type==='checkbox')el.checked=!!l[k];else if(document.activeElement!==el)el.value=l[k]});
+  $$('[data-ref]').forEach(el=>{const k=el.dataset.ref;if(el.type==='checkbox')el.checked=k==='sound'?l.sound!==false:!!l[k];else if(document.activeElement!==el)el.value=l[k]});
+  {const r=RT.get(l.id);$('#refSoundRow').hidden=l.kind!=='video';$('#refNoSound').textContent=r&&r.abuf?'':'(no sound found in this video)'}
   $$('[data-rout]').forEach(el=>el.textContent=+(+l[el.dataset.rout]).toFixed(1));
   $('#bRefMove').classList.toggle('on',S.refMove);
 }

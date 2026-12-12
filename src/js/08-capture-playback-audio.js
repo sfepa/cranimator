@@ -137,11 +137,16 @@ function tickPlay(now){
 }
 
 /* ---------- audio ---------- */
-const A={ctx:null,buf:null,src:null,name:''};
+const A={ctx:null,buf:null,src:null,name:'',more:[]};
 function actx(){if(!A.ctx)A.ctx=new(window.AudioContext||window.webkitAudioContext)();if(A.ctx.state==='suspended')A.ctx.resume();return A.ctx}
-function stopAudio(){if(A.src){try{A.src.stop()}catch(e){}A.src=null}}
+function stopAudio(){if(A.src){try{A.src.stop()}catch(e){}A.src=null}for(const x of A.more)try{x.stop()}catch(e){}A.more=[]}
 function playAudio(from,dur){
-  if(!A.buf||SET.mute)return;stopAudio();const c=actx();
+  if(SET.mute)return;stopAudio();
+  /* the sound of reference videos plays with the frames */
+  for(const l of layers()){if(l.kind!=='video'||!l.on||l.sound===false)continue;const r=RT.get(l.id);if(!r||!r.abuf)continue;
+    const c=actx(),o=from+(l.offset||0)/SC.fps;if(o<0||o>=r.abuf.duration)continue;const sn=c.createBufferSource(),g=c.createGain();sn.buffer=r.abuf;g.gain.value=SET.vol/100;sn.connect(g);g.connect(c.destination);
+    if(dur!=null)sn.start(c.currentTime,o,Math.min(dur,r.abuf.duration-o));else sn.start(c.currentTime,o);A.more.push(sn)}
+  if(!A.buf)return;const c=actx();
   let off=from-(SC.audioOffset||0),when=c.currentTime;
   if(off<0){when-=off;if(dur!=null){dur+=off;if(dur<=0)return}off=0}
   if(off>=A.buf.duration)return;
@@ -160,15 +165,18 @@ async function setAudio(file){
   catch(e){toast('Could not read the audio: '+e.message)}
 }
 $('#bAudio').addEventListener('click',()=>$('#fAudio').click());
+$('#hWave').addEventListener('click',()=>{if(!SC)return;SC.audMin=!SC.audMin;saveScene();drawWave()});
 $('#fAudio').addEventListener('change',e=>{if(e.target.files[0])setAudio(e.target.files[0]);e.target.value=''});
 $('#bAudioDel').addEventListener('click',async()=>{await DB.del('blobs','audio:'+SC.id);await loadAudio();drawWave()});
 $('#aOff').addEventListener('change',e=>{SC.audioOffset=Number(e.target.value)||0;saveScene();drawWave()});
 function drawWave(){
   const cv=$('#wave');$('#hWave').hidden=!(A.buf&&SC);if(!A.buf||!SC){cv.style.display='none';return}
+  const mini=!!SC.audMin;$('#hWave').classList.toggle('min',mini);
   const fps=SC.fps,CW=CWe(),pps=CW*fps,off=SC.audioOffset||0,LW=liveW(),g0=liveEx()*CW,g1=g0+LW;
-  const W=Math.min(32000,Math.max(tlW(),Math.ceil((A.buf.duration+off)*pps)+LW+4)),H=46;
-  cv.style.display='block';cv.width=W;cv.height=H;cv.style.width=W+'px';
+  const W=Math.min(32000,Math.max(tlW(),Math.ceil((A.buf.duration+off)*pps)+LW+4)),H=mini?13:46;
+  cv.style.display='block';cv.width=W;cv.height=H;cv.style.width=W+'px';cv.style.height=H+'px';
   const g=cv.getContext('2d');g.fillStyle='#12151a';g.fillRect(0,0,W,H);
+  if(mini){/* folded: just where the sound is */const a0=Math.max(0,off*fps),a1=(off+A.buf.duration)*fps;g.fillStyle='#2b4f6e';g.fillRect(Math.round(a0*CW),3,Math.max(1,Math.round((a1-a0)*CW)),H-6);return}
   g.fillStyle='rgba(63,185,80,.08)';g.fillRect(g0,0,LW,H);
   g.fillStyle='#1d2430';for(let e=0;xOf(e)<W;e++)g.fillRect(xOf(e),0,1,H);
   const data=A.buf.getChannelData(0),sr=A.buf.sampleRate;g.fillStyle='#6fb3ff';
