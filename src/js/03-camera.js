@@ -55,11 +55,10 @@ function setCamRes(v){if(v==='auto'){SET.camAuto=true;v=autoRes()}else SET.camAu
 function updResLists(){const mx=camMax(),list=camSizes();
   if(SET.camAuto){const a=autoRes();if(a!==SET.res){clearTimeout(updResLists.t);updResLists.t=setTimeout(()=>{if(SET.camAuto&&autoRes()!==SET.res)setOpt('res',autoRes())},300)}}
   for(const sel of $$('.camres')){sel.textContent='';const a=autoRes(),add=(v,t,title,dim)=>{const o=document.createElement('option');o.value=v;o.textContent=t;if(title)o.title=title;if(dim)o.style.color='#8d9098';sel.append(o)};
-    add('auto',`Auto — ${a.replace('x','×')}`+(covers(a)?'':' (smaller than the project)'),'The smallest size this camera gives that still covers the project frame');
     for(const v of list){const [w,h]=resWH(v),nat=mx&&w===Math.max(mx.w,mx.h)&&h===Math.min(mx.w,mx.h),c=covers(v);
       add(v,`${w}×${h}`+(nat?' · camera max':'')+(c?'':' · smaller than the project'),c?'':'Frames will be scaled up on export',!c)}
-    if(!SET.camAuto&&!list.includes(SET.res)){const [w,h]=resWH(SET.res);add(SET.res,`${w}×${h} · the camera cannot give this`,'',true)}
-    sel.value=SET.camAuto?'auto':SET.res}
+    if(!list.includes(SET.res)){const [w,h]=resWH(SET.res);add(SET.res,`${w}×${h} · the camera cannot give this`,'',true)}
+    sel.value=SET.res}
   for(const sel of [$('#psRes'),$('#npRes')]){if(!sel)continue;const cur=sel.id==='psRes'?(PR?PR.res:'1920x1080'):(sel.value||'1920x1080');sel.textContent='';
     for(const [v,t] of RES_PROJ){const o=document.createElement('option');o.value=v;o.textContent=t;sel.append(o)}
     sel.value=cur;if(sel.selectedIndex<0){const [w,h]=resWH(cur),o=document.createElement('option');o.value=cur;o.textContent=`${w}×${h}`;sel.append(o);sel.value=cur}}
@@ -79,7 +78,7 @@ function updResNote(){const ws=$$('.reswarn');if(!ws.length)return;let bad=false
     if(mx){const big=Math.max(mx.w,mx.h),small=Math.min(mx.w,mx.h);if(cw>big||ch>small){const k=Math.min(big/cw,small/ch);cw=Math.round(cw*k);ch=Math.round(ch*k)}
       if(PH.connected){const a=big/small;if(Math.abs(a-cw/ch)>.02){if(a<cw/ch)ch=Math.round(cw/a);else cw=Math.round(ch*a)}}}
     const pa=pw/ph,ca=cw/ch,fw=pa>ca?cw:Math.round(ch*pa),fh=pa>ca?Math.round(cw/pa):ch;bad=fw<pw-1;
-    t=`The camera gives ${cw}×${ch}`+(Math.abs(pa-ca)>.01?`; the part inside the project frame is ${fw}×${fh}`:'')+`, smaller than the project ${pw}×${ph}: the film will be scaled up. `+(SET.camAuto?'This camera cannot reach the project size — choose a smaller project size or another camera.':'Choose Auto or a larger camera resolution.')}
+    t=`The camera gives ${cw}×${ch}`+(Math.abs(pa-ca)>.01?`; the part inside the project frame is ${fw}×${fh}`:'')+`, smaller than the project ${pw}×${ph}: the film will be scaled up. `+(SET.camAuto?'This camera cannot reach the project size — choose a smaller project size or another camera.':'Choose a larger camera resolution.')}
   ws.forEach(w=>{w.hidden=!bad;w.dataset.tip=t;w.removeAttribute('title');w.setAttribute('aria-label',t)})}
 function camKey(){return PH.connected?'phone:'+(PH.label||''):((track&&track.getSettings&&track.getSettings().deviceId)||'cam')}
 function stopCam(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;track=null;video.srcObject=null}
@@ -141,8 +140,27 @@ function buildCamCtl(){
     }else continue;
     any=true;box.append(row);
   }
+  if(PH.connected&&PH.app){const row=document.createElement('div');row.className='cc focrow';
+    row.innerHTML='<span>Focus point</span><span class="hint">click the picture, or tap the phone screen</span><button type="button" id="bFocLock" class="ib foclock"></button>';
+    const z=box.querySelector('[data-k="zoom"]');if(z)z.closest('.cc').after(row);else box.append(row);any=true;
+    row.querySelector('#bFocLock').addEventListener('click',()=>{const v=!PH.settings.focusLock;PH.settings.focusLock=v;updFocLock();phoneSend({t:'focusLock',v});toast(v?'Focus locked: it stays where it is until you click or tap a new point':'Focus unlocked: the phone focuses by itself again')});updFocLock()}
   if(!any)box.innerHTML='<p class="hint">This camera reports no manual controls.</p>';
 }
+const LOCK_C='<svg viewBox="0 0 16 16" width="15" height="15"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>',
+  LOCK_O='<svg viewBox="0 0 16 16" width="15" height="15"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.5-.7" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
+function updFocLock(){const b=$('#bFocLock');if(!b)return;const on=!!PH.settings.focusLock;b.innerHTML=on?LOCK_C:LOCK_O;b.classList.toggle('on',on);
+  b.title=on?'Focus is locked — click to let the phone focus by itself again':'Lock the focus: after you click a point it stays there (it does not refocus when hands or puppets move)'}
+/* click on the live picture of the app camera: focus there */
+function focusClick(e){if(!PH.connected||!PH.app||!SC||e.button!==0||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)return;
+  if(drawTool||S.refMove||S.markTool||S.picking||S.zoom>1||P.playing||!lastView||lastView.type!=='live'||!viewRect||!camReady())return;
+  const st=$('#stage'),br=st.getBoundingClientRect(),d=devicePixelRatio||1,mx=(e.clientX-br.left)*d,my=(e.clientY-br.top)*d;
+  const {w,h}=camDims();if(!w)return;const R=viewRect,k=Math.min(R.w/w,R.h/h),dw=w*k,dh=h*k;let sx=mx-(R.x+R.w/2),sy=my-(R.y+R.h/2);
+  if(Math.abs(sx)>dw/2||Math.abs(sy)>dh/2)return;
+  if(SET.mirror)sx=-sx;if(SET.flipV)sy=-sy;const q=turnQ(),t=-q*Math.PI/2,c=Math.round(Math.cos(t)),s=Math.round(Math.sin(t)),vx=sx*c-sy*s,vy=sx*s+sy*c,a=q%2?dh:dw,b=q%2?dw:dh;
+  phoneSend({t:'focus',x:clamp(.5+vx/a,0,1),y:clamp(.5+vy/b,0,1)});S.focusAt={x:mx,y:my,t:performance.now()}}
+function drawFocusRing(){const f=S.focusAt;if(!f)return;const a=(performance.now()-f.t)/1000;if(a>1.2){S.focusAt=null;return}
+  const d=devicePixelRatio||1,r=(28-Math.min(a,.25)*24)*d;vx.save();vx.globalAlpha=a<.9?1:Math.max(0,(1.2-a)/.3);vx.strokeStyle=f.ok===false?'#ff453a':f.ok?'#30d158':'#ffd60a';vx.lineWidth=2*d;
+  vx.strokeRect(f.x-r,f.y-r,2*r,2*r);vx.restore()}
 $('#bCamLock').addEventListener('click',()=>{
   if(!PH.connected&&(!track||!track.getCapabilities))return toast('No camera with manual controls');
   const caps=PH.connected?PH.caps:track.getCapabilities(),o={};

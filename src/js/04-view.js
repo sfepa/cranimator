@@ -90,7 +90,8 @@ function zoomView(f,clientX,clientY){
   st.addEventListener('pointerdown',e=>{if(!(e.ctrlKey||e.metaKey)||e.button!==0||!SC)return;e.preventDefault();e.stopPropagation();st.setPointerCapture(e.pointerId);pan={x:e.clientX,y:e.clientY,px:S.px,py:S.py};st.classList.add('panning')},true);
   st.addEventListener('pointermove',e=>{if(!pan)return;const d=devicePixelRatio||1;S.px=pan.px+(e.clientX-pan.x)*d;S.py=pan.py+(e.clientY-pan.y)*d;if(S.zmode!=='custom'){S.zmode='custom'}S.customZ={z:S.vz,px:S.px,py:S.py};updZoomUI()});
   const end=()=>{if(pan){pan=null;st.classList.remove('panning')}};st.addEventListener('pointerup',end);st.addEventListener('pointercancel',end);
-  $('#zbadge').addEventListener('click',()=>setZoomMode('fit'));}
+  $('#zbadge').addEventListener('click',()=>setZoomMode('fit'));
+  st.addEventListener('click',e=>{if(e.target.closest('button,input,select,#zbadge,#hud'))return;focusClick(e)})}
 function render(now){
   const st=$('#stage'),d=devicePixelRatio||1,W=Math.round(st.clientWidth*d),H=Math.round(st.clientHeight*d);
   if(vc.width!==W||vc.height!==H){vc.width=W;vc.height=H}
@@ -117,7 +118,7 @@ function render(now){
   else if(v.type==='live'&&!v.raw&&!P.playing)drawOnion(r);
   if(v.type!=='black')drawRefs(r,v.type==='frame'?exAt(v.idx):v.type==='tail'?Math.floor(v.ex):S.scrubEx!=null?S.scrubEx:exAt(insIdx()));
   vx.restore();
-  overlays(rT);drawMarks(rT);placeDraw(rT,d);hud(v);
+  overlays(rT);drawMarks(rT);drawFocusRing();placeDraw(rT,d);hud(v);
   {const ci=v.type==='frame'?v.idx:insIdx(),pk=ci+'|'+SET.pathNums+'|'+drawTool;if(pk!==mpKey){mpCur=ci;mpKey=pk;drawPaths()}}
   const idx=P.playing&&v.type==='frame'?v.idx:-1;
   if(idx!==lastPlayCell){const o=tl.querySelector('.cell.play');if(o)o.classList.remove('play');
