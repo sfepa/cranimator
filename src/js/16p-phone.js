@@ -80,10 +80,10 @@ function phoneChannel(dc){
   dc.onmessage=e=>{
     if(typeof e.data!=='string'){if(PH.rx){PH.rx.parts.push(e.data);PH.rx.got+=e.data.byteLength}return}
     let m;try{m=JSON.parse(e.data)}catch(x){return}
-    if(m.t==='hello'){PH.label=m.label||'Phone';PH.caps=m.caps||{};PH.settings=m.settings||{};PH.photo=m.photo||null;PH.photoSrc=m.photoSrc||'photo';
+    if(m.t==='hello'){PH.label=m.label||'Phone';PH.caps=m.caps||{};PH.settings=m.settings||{};PH.photo=m.photo||null;PH.photoMax=m.photoMax||null;PH.photoSrc=m.photoSrc||'photo';
       keepCamDefs(camKey(),PH.settings||{});
       updCam();buildCamCtl();phoneStatus(`Connected: ${PH.label}`,'ok');
-      const [w,h]=SET.res.split('x').map(Number);phoneSend({t:'photoRes',w,h});if(phoneShot()==='frame')phoneSend({t:'hires',on:true});else if(m.photoSrc==='video'||SET.phonePhoto===false)phoneSend({t:'res',w,h})}
+      const [w,h]=SET.res.split('x').map(Number);phoneSend({t:'photoRes',w,h});if(PH.app)phoneSend({t:'quality',v:appQuality()});if(phoneShot()==='frame')phoneSend({t:'hires',on:true});else if(m.photoSrc==='video'||phoneShot()==='live')phoneSend({t:'res',w,h})}
     else if(m.t==='settings'){PH.settings=m.settings||PH.settings;if(m.err)toast('Phone rejected the setting: '+m.err);syncPhoneCtl();updCam()}
     else if(m.t==='photo'){PH.rx={id:m.id,size:m.size,mime:m.mime,parts:[],got:0,ms:m.ms||0};const w=PH.waiters.get(m.id);if(w&&w.taken)w.taken()}
     else if(m.t==='photo-end'){const rx=PH.rx;PH.rx=null;const w=PH.waiters.get(m.id);if(!w)return;PH.waiters.delete(m.id);
@@ -110,10 +110,11 @@ $('#phNew').addEventListener('click',()=>{if(PH.app)return toast('The app is con
 $('#phOff').addEventListener('click',()=>{if(!PH.app&&(PH.connected||PH.pc)){phoneSend({t:'bye'});phoneLost('user')}PH.lost=false;phoneWait()});
 $('#phCopy').addEventListener('click',async()=>{const l=phoneLink();if(!l)return;try{await navigator.clipboard.writeText(l);toast('Link copied')}catch(e){toast(l,8000)}});
 $('#phUrl').placeholder=PHONE_DEFAULT+' (default)';
-const phoneShot=()=>SET.phonePhoto===false?'live':SET.phoneFrame?'frame':'photo';
-function openPhone(){$('#phAddr').value=SET.appAddr||'';if(PH.app&&PH.connected)appStatus('Connected: '+(PH.label||'phone'),'ok');$('#phUrl').value=SET.phoneUrl||'';$('#phSig').value=SET.sigUrl||'';$('#phShot').value=phoneShot();$('#dPhone').showModal();phoneWait()}
+const phoneShot=()=>PH.app?(SET.appShot==='live'?'live':'photo'):SET.phonePhoto===false?'live':SET.phoneFrame?'frame':'photo';
+const appQuality=()=>SET.appShot==='best'?'best':'std';
+function openPhone(){$('#phAddr').value=SET.appAddr||'';$('#phAppShot').value=SET.appShot||'std';if(PH.app&&PH.connected)appStatus('Connected: '+(PH.label||'phone'),'ok');$('#phUrl').value=SET.phoneUrl||'';$('#phSig').value=SET.sigUrl||'';$('#phShot').value=SET.phonePhoto===false?'live':SET.phoneFrame?'frame':'photo';$('#dPhone').showModal();phoneWait()}
 $('#phShot').addEventListener('change',e=>{const v=e.target.value;SET.phonePhoto=v!=='live';SET.phoneFrame=v==='frame';saveSet();
-  if(PH.connected){phoneSend({t:'hires',on:v==='frame'});if(v==='live')applyRes()}updCam()});
+  if(PH.connected&&!PH.app){phoneSend({t:'hires',on:v==='frame'});if(v==='live')applyRes()}updCam()});
 $('#bCamRe').insertAdjacentHTML('afterend','<button id="bPhoneC" title="Use a phone as the camera">Phone…</button>');
 $('#bCamStart').insertAdjacentHTML('afterend','<button id="bPhoneN">Use a phone…</button>');
 $('#bPhoneC').addEventListener('click',openPhone);$('#bPhoneN').addEventListener('click',openPhone);
@@ -160,6 +161,7 @@ $('#phAppGo').addEventListener('click',()=>{const a=$('#phAddr').value.trim();if
   SET.appAddr=a;SET.appOn=true;saveSet();if(PH.app){PH.appWant=false;if(PH.connected)phoneLost('user');else phoneDropPc()}PH.appWant=true;appTries=0;appConnect()});
 $('#phAddr').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#phAppGo').click()}});
 $('#phAppOff').addEventListener('click',appStop);
+$('#phAppShot').addEventListener('change',e=>{SET.appShot=e.target.value;saveSet();if(PH.app&&PH.connected){phoneSend({t:'quality',v:appQuality()});updResLists()}updCam()});
 if(SET.appOn&&SET.appAddr){PH.appWant=true;appConnect()}
 /* ---------- layers for the phone, each switched on the phone itself:
    Onion — the phone keeps its own last photo and uses it; only when the onion frame is a different one (a frame deleted,
@@ -169,7 +171,7 @@ if(SET.appOn&&SET.appAddr){PH.appWant=true;appConnect()}
 const OV={sig:'',busy:false,c:null,onion:'',op:null};
 function phoneBin(kind,u8){const m=new Uint8Array(u8.length+1);m[0]=kind;m.set(u8,1);
   if(PH.app){if(PH.app.ws.readyState!==1)return false;PH.app.ws.send(m);return true}
-  if(PH.dc&&PH.dc.readyState==='open'){PH.dc.send(m);return true}return false}
+  return false}
 async function phoneOnion(){
   const ins=insIdx(),f=ins>0?SC.frames[ins-1]:null,key=!f?'none':f.id===PH.lastShotId?'own':'img:'+f.id;
   if(key===OV.onion)return;
@@ -188,6 +190,6 @@ async function phoneGuides(){
   const sig=W+'x'+H+':'+h;if(sig===OV.sig)return;
   const blob=await new Promise(r=>c.toBlob(r,'image/png'));if(!blob||!PH.connected)return;
   if(phoneBin(3,new Uint8Array(await blob.arrayBuffer())))OV.sig=sig}
-async function phoneLayers(){if(!PH.connected||OV.busy||!SC||document.hidden)return;OV.busy=true;
+async function phoneLayers(){if(!PH.connected||!PH.app||OV.busy||!SC||document.hidden)return;OV.busy=true;
   try{const op=SET.onionMode==='diff'?50:SET.onion;if(op!==OV.op){phoneSend({t:'onionOp',v:op});OV.op=op}await phoneOnion();await phoneGuides()}catch(e){}finally{OV.busy=false}}
 setInterval(phoneLayers,700);
