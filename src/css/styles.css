@@ -71,9 +71,9 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 320px;min-height:0}
 #stage.marking,#stage.marking canvas{cursor:crosshair}
 .cell .th{position:absolute;left:0;top:0;bottom:0;background:#1d1f24 center/cover no-repeat;box-shadow:inset -1px 0 0 rgba(0,0,0,.6);pointer-events:none}
 .cell.held{background:repeating-linear-gradient(135deg,#3a3c42 0 6px,#34363c 6px 12px)}
-.cell .mks{position:absolute;left:0;right:0;top:0;height:3px;z-index:2;pointer-events:none}#hud .mkc{font:500 13px/1.4 system-ui,sans-serif;color:#f5f5f7;border-top:1px solid rgba(255,255,255,.15);margin-top:4px;padding-top:4px;display:flex;gap:6px;align-items:flex-start;max-width:420px;white-space:normal}#hud .mkc svg{width:14px;height:14px;flex:none;margin-top:2px}.resnote.bad{color:#ff9d94}
+.cell .mks{position:absolute;left:0;right:0;top:0;height:3px;z-index:2;pointer-events:none}#hud .mkc{font:500 13px/1.4 system-ui,sans-serif;color:#f5f5f7;border-top:1px solid rgba(255,255,255,.15);margin-top:4px;padding-top:4px;display:flex;gap:6px;align-items:flex-start;max-width:420px;white-space:normal}#hud .mkc svg{width:15px;height:15px;flex:none;margin-top:1px}.reswarn{display:inline-grid;place-items:center;width:18px;height:18px;margin-left:6px;border-radius:50%;background:#ff453a;color:#fff;font:700 12px/1 system-ui,sans-serif;cursor:help;vertical-align:middle;flex:none}.reswarn[hidden]{display:none}
 .cell .mk{position:absolute;right:2px;top:2px;width:16px;height:16px;display:grid;place-items:center;text-decoration:none;border-radius:4px;background:rgba(0,0,0,.55);cursor:pointer;z-index:2}
-.cell .mk svg.i{width:12px;height:12px}
+.cell .mk svg.i{width:12px;height:12px}.cell .mk svg.so{width:14px;height:14px}
 .cell .mk.empty{color:#9a9ea8;opacity:0}.cell:hover .mk.empty{opacity:.85}.cell .mk.empty:hover{color:#fff}
 #mkPop{position:fixed;z-index:60;background:#22242a;border:1px solid #3a3d45;border-radius:8px;padding:10px;box-shadow:0 8px 24px rgba(0,0,0,.5);width:230px;display:flex;flex-direction:column;gap:8px}
 #mkPop[hidden]{display:none}#mkPop .sw{display:flex;gap:6px}#mkPop .sw button{width:26px;height:26px;min-height:0;padding:0;border-radius:50%;border:2px solid transparent}
