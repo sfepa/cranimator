@@ -80,6 +80,8 @@ function phoneChannel(dc){
   dc.onmessage=e=>{
     if(typeof e.data!=='string'){if(PH.rx){PH.rx.parts.push(e.data);PH.rx.got+=e.data.byteLength}return}
     let m;try{m=JSON.parse(e.data)}catch(x){return}
+    if(m.t==='hello'&&PH.app&&m.dev&&SET.appDev&&m.dev!==SET.appDev&&PH.app.devOk!==m.dev){appWrongPhone(m);return}
+    if(m.t==='hello'&&PH.app&&m.dev&&SET.appDev!==m.dev){SET.appDev=m.dev;SET.appDevName=m.label||'';saveSet()}
     if(m.t==='hello'){PH.label=m.label||'Phone';PH.caps=m.caps||{};PH.settings=m.settings||{};PH.photo=m.photo||null;PH.photoMax=m.photoMax||null;PH.photoSrc=m.photoSrc||'photo';
       keepCamDefs(camKey(),PH.settings||{});
       updCam();buildCamCtl();phoneStatus(`Connected: ${PH.label}`,'ok');
@@ -130,17 +132,27 @@ function appFrame(A,buf){if(A.busy){A.next=buf;return}A.busy=true;
   createImageBitmap(new Blob([buf],{type:'image/jpeg'})).then(b=>{if(PH.app===A){if(A.cv.width!==b.width||A.cv.height!==b.height){A.cv.width=b.width;A.cv.height=b.height}A.cx.drawImage(b,0,0);
       if(!A.gotFrame){A.gotFrame=true;appStatus('Connected: '+(PH.label||'phone'),'ok')}}b.close()})
     .catch(()=>{}).finally(()=>{A.busy=false;if(A.next&&PH.app===A){const n=A.next;A.next=null;appFrame(A,n)}})}
+const deskName=()=>'Cranimator'+(PR&&PR.name?' — '+PR.name:'');
+/* another phone answers at the remembered address (the router gave the address to someone else's phone):
+   leave at once, before anything is sent or changed, and ask */
+function appWrongPhone(m){const addr=(SET.appAddr||'').trim(),A=PH.app;PH.appWant=false;clearTimeout(PH.appT);
+  if(PH.connected)phoneLost('user');else phoneDropPc();
+  appStatus(`A different phone answers at ${addr}: “${m.label||'phone'}” — not connected, nothing changed.`,'bad');
+  ask('A different phone answers',[{type:'note',text:`At ${addr} there is now “${m.label||'a phone'}”, not your phone “${SET.appDevName||'used before'}”. This often happens when the Wi-Fi gives the address to another phone. Nothing was sent to it and your camera settings are as they were.`},
+    {type:'note',text:'Use this phone from now on? Otherwise check the address shown on your own phone.'}],'Use this phone').then(o=>{if(!o)return;
+    SET.appDev=m.dev;SET.appDevName=m.label||'';SET.appOn=true;saveSet();PH.appWant=true;appTries=0;appConnect();if(PH.app)PH.app.devOk=m.dev})}
 function appConnect(){
   clearTimeout(PH.appT);const url=appUrl(SET.appAddr);if(!url||!PH.appWant)return;
   if(PH.app&&PH.app.ws.readyState<2)return;
   if(location.protocol==='https:'){appStatus('This page is opened from a secure web address and cannot reach the app. Open Cranimator from the file or use the desktop app.','bad');return}
   if(PH.connected&&!PH.app){phoneSend({t:'bye'});phoneLost('user')}
-  let ws;try{ws=new WebSocket(url)}catch(e){appStatus('Wrong address: '+e.message,'bad');return}
+  if(!SET.deskId){SET.deskId=Math.random().toString(36).slice(2,12);saveSet()}
+  let ws;try{ws=new WebSocket(url+'/?id='+SET.deskId+'&name='+encodeURIComponent(deskName()))}catch(e){appStatus('Wrong address: '+e.message,'bad');return}
   ws.binaryType='arraybuffer';
   const dc={readyState:'connecting',binaryType:'arraybuffer',onmessage:null,onclose:null,send:t=>{if(ws.readyState===1)ws.send(t)}};
   const A={ws,dc,cv:null,cx:null,busy:false,next:null,gotFrame:false,last:performance.now()};PH.app=A;
   /* Wi-Fi that drops quietly leaves the socket hanging: no word from the phone for 6 s = gone */
-  A.dog=setInterval(()=>{if(PH.app!==A){clearInterval(A.dog);return}if(dc.readyState==='open'&&performance.now()-A.last>6000){const h=ws.onclose;ws.onclose=null;ws.onmessage=null;try{ws.close()}catch(e){}clearInterval(A.dog);h&&h()}},1000);
+  A.dog=setInterval(()=>{if(PH.app!==A){clearInterval(A.dog);return}if(dc.readyState==='open'&&ws.readyState===1&&(A.tick=(A.tick||0)+1)%2===0)ws.send('{"t":"ping"}');if(dc.readyState==='open'&&performance.now()-A.last>6000){const h=ws.onclose;ws.onclose=null;ws.onmessage=null;try{ws.close()}catch(e){}clearInterval(A.dog);h&&h()}},1000);
   if(!PH.connected)appStatus('Connecting to '+url.slice(5)+'…');
   ws.onopen=()=>{if(PH.app!==A)return;appTries=0;dc.readyState='open';
     A.cv=document.createElement('canvas');A.cv.width=1280;A.cv.height=960;A.cx=A.cv.getContext('2d');A.cx.fillStyle='#000';A.cx.fillRect(0,0,1280,960);
@@ -149,8 +161,12 @@ function appConnect(){
     if(typeof e.data==='string'){if(dc.onmessage)dc.onmessage({data:e.data});return}
     const u=new Uint8Array(e.data,0,1);if(!u.length)return;
     if(u[0]===1)appFrame(A,e.data.slice(1));else if(u[0]===2&&dc.onmessage)dc.onmessage({data:e.data.slice(1)})};
-  ws.onclose=()=>{if(PH.app!==A)return;const was=dc.readyState==='open';dc.readyState='closed';
+  ws.onclose=(e={})=>{if(PH.app!==A)return;const was=dc.readyState==='open';dc.readyState='closed';
     if(was&&dc.onclose)dc.onclose();PH.app=null;
+    if(e.code===4001||e.code===4003){PH.appWant=false;clearTimeout(PH.appT);if(SET.appOn){SET.appOn=false;saveSet()}
+      const who=e.code===4001?(e.reason||'').replace(/^busy:/,''):'';
+      const t=e.code===4001?`The phone at ${url.slice(5)} is working with another computer${who?' (“'+who+'”)':''} — not connected, nothing changed. If it is your phone, hold the panel on the phone to release it, then connect again.`:'The phone was released on the phone itself. Connect again when you need it.';
+      appStatus(t,'bad');toast(t,8000);return}
     if(!PH.appWant)return;
     const d=was?1000:Math.min(2000*(++appTries),10000);
     appStatus(was?'Connection lost — reconnecting…':'The phone does not answer at '+url.slice(5)+'. Is the app open, and are both on the same Wi-Fi? Trying again…','bad');
