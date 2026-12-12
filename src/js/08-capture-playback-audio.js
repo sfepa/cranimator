@@ -161,14 +161,14 @@ async function loadAudio(){
 }
 async function setAudio(file){
   try{const buf=await actx().decodeAudioData(await file.arrayBuffer());await DB.put('blobs',{blob:file,name:file.name},'audio:'+SC.id);A.buf=buf;A.name=file.name;
-    $('#audioName').textContent=`${A.name} · ${buf.duration.toFixed(1)} s`;drawWave();toast('Audio loaded')}
+    $('#audioName').textContent=`${A.name} · ${buf.duration.toFixed(1)} s`;renderTL();toast('Audio loaded')}
   catch(e){toast('Could not read the audio: '+e.message)}
 }
 $('#bAudio').addEventListener('click',()=>$('#fAudio').click());
 $('#hWave').addEventListener('click',()=>{if(!SC)return;SC.audMin=!SC.audMin;saveScene();drawWave()});
 $('#fAudio').addEventListener('change',e=>{if(e.target.files[0])setAudio(e.target.files[0]);e.target.value=''});
-$('#bAudioDel').addEventListener('click',async()=>{await DB.del('blobs','audio:'+SC.id);await loadAudio();drawWave()});
-$('#aOff').addEventListener('change',e=>{SC.audioOffset=Number(e.target.value)||0;saveScene();drawWave()});
+$('#bAudioDel').addEventListener('click',async()=>{await DB.del('blobs','audio:'+SC.id);await loadAudio();renderTL()});
+$('#aOff').addEventListener('change',e=>{SC.audioOffset=Number(e.target.value)||0;saveScene();renderTL()});
 function drawWave(){
   const cv=$('#wave');$('#hWave').hidden=!(A.buf&&SC);if(!A.buf||!SC){cv.style.display='none';return}
   const mini=!!SC.audMin;$('#hWave').classList.toggle('min',mini);

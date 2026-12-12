@@ -39,10 +39,11 @@ function overlays(r){
   if(SET.safe){vx.setLineDash([6*d,5*d]);vx.strokeStyle='rgba(120,200,255,.75)';for(const k of [.9,.8])vx.strokeRect(r.x+r.w*(1-k)/2,r.y+r.h*(1-k)/2,r.w*k,r.h*k);vx.setLineDash([])}
 }
 let hudStr='',lastPlayCell=-1,lastBmp=null,lastRef=null,lastDrawRect='';
+const tailLbl=()=>layers().some(l=>refLen(l)>0)?'ref':'audio';
 function hud(v){
   const n=len(),fps=SC.fps,dur=`<span class="tc">/ ${tc(sceneEx()/fps)}</span>`;let s;
-  if(v.type==='live'){s=S.scrubEx!=null?`<span class="lv">● LIVE</span> · ref ${pad(S.scrubEx+1)} / ${pad(n)}<span class="tc">${tc(S.scrubEx/fps)}</span>${dur}`:`<span class="lv">● LIVE</span> ${pad(insIdx()+1)} / ${pad(n)}<span class="tc">${tc(exAt(insIdx())/fps)}</span>${dur}`}
-  else if(v.type==='tail'){s=`▶ ref ${pad(Math.floor(v.ex)+1)} / ${pad(n)}<span class="tc">${tc(v.ex/fps)}</span>${dur}`}
+  if(v.type==='live'){s=S.scrubEx!=null?`<span class="lv">● LIVE</span> · ${tailLbl()} ${pad(S.scrubEx+1)} / ${pad(n)}<span class="tc">${tc(S.scrubEx/fps)}</span>${dur}`:`<span class="lv">● LIVE</span> ${pad(insIdx()+1)} / ${pad(n)}<span class="tc">${tc(exAt(insIdx())/fps)}</span>${dur}`}
+  else if(v.type==='tail'){s=`▶ ${tailLbl()} ${pad(Math.floor(v.ex)+1)} / ${pad(n)}<span class="tc">${tc(v.ex/fps)}</span>${dur}`}
   else if(v.type==='frame'){s=`${P.playing?'▶ ':''}${pad(v.idx+1)} / ${pad(n)}<span class="tc">${tc(exAt(v.idx)/fps)}</span>${dur}`;
     const f=SC.frames[v.idx];if(!P.playing&&f&&f.mark)s+=`<div class="mkc"><span style="color:${f.mark.c};display:flex">${STAR_OUT}</span><span>${f.note?esc(f.note):'Marked frame'}</span></div>`}
   else s='■ black';

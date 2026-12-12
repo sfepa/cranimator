@@ -24,7 +24,8 @@ async function initLayer(l){
 function refLen(l){if(l.loop)return 0;const off=l.offset||0;
   if(l.kind==='seq')return l.count>1?Math.max(0,l.count*Math.max(1,l.step)-off):0;
   return l.dur&&isFinite(l.dur)?Math.max(0,Math.round(l.dur*SC.fps)-off):0}
-function refLenEx(){if(!SC)return 0;let m=0;for(const l of layers())m=Math.max(m,refLen(l));return m}
+/* how far the scene reaches past the shot frames: the reference video (or pictures) first; with none, the audio track */
+function refLenEx(){if(!SC)return 0;let m=0;for(const l of layers())m=Math.max(m,refLen(l));if(!m&&A.buf)m=Math.max(0,Math.ceil((A.buf.duration+(SC.audioOffset||0))*SC.fps));return m}
 function sceneEx(){return Math.max(exAt(len()),refLenEx())}
 const getRefBmp=(l,i)=>{const r=rtOf(l),sid=SC.id;return lru(r.cache,r.pend,40,i,()=>DB.get('blobs',`rs:${sid}:${l.id}:${i}`).then(x=>x?createImageBitmap(x.prev):null))};
 function renderRefTracks(){
