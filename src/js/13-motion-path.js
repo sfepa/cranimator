@@ -17,7 +17,7 @@ function pathTicks(c){const S_=pathSamples(c),L=S_[S_.length-1].s,n=clamp(c.n|0,
 function drawPaths(){
   if(mpc.width!==dc.width||mpc.height!==dc.height){mpc.width=dc.width;mpc.height=dc.height}
   mg.clearRect(0,0,mpc.width,mpc.height);if(!SC||!SET.pathOn)return;
-  const ed=drawTool==='path',k=mpc.width/Math.max(1,mpc.clientWidth||dc.clientWidth||mpc.width);
+  const ed=isPathTool(),k=mpc.width/Math.max(1,mpc.clientWidth||dc.clientWidth||mpc.width);
   paths().forEach((c,ci)=>{if(!c.p.length)return;const sel=ed&&ci===CVsel,col=c.color||'#ffb020';
     if(c.p.length>1){
       mg.save();mg.lineCap='round';mg.lineJoin='round';
@@ -29,7 +29,7 @@ function drawPaths(){
       T.forEach((t,i)=>{const nx=-t.dy,ny=t.dx,h=(i===0||i===n-1?9:6)*k,done=i<cur;
         mg.beginPath();mg.moveTo(t.x-nx*h,t.y-ny*h);mg.lineTo(t.x+nx*h,t.y+ny*h);mg.strokeStyle='rgba(0,0,0,.6)';mg.lineWidth=4*k;mg.stroke();
         mg.strokeStyle=done?'rgba(255,255,255,.45)':col;mg.lineWidth=2*k;mg.stroke();
-        if(SET.pathNums&&(i%step===0||i===n-1||i===cur)){const lx=t.x+nx*(h+9*k),ly=t.y+ny*(h+9*k),txt=String(st+i+1);
+        if(SET.pathNums&&(i%step===0||i===n-1||i===cur)){const lx=t.x+nx*(h+9*k),ly=t.y+ny*(h+9*k),txt=String(c.num==='rel'?i+1:st+i+1);
           if(lastL&&i!==cur&&Math.hypot(lx-lastL[0],ly-lastL[1])<16*k&&i!==n-1)return;lastL=[lx,ly];
           mg.lineWidth=3*k;mg.strokeStyle='rgba(0,0,0,.75)';mg.strokeText(txt,lx,ly);mg.fillStyle=done?'rgba(255,255,255,.55)':'#fff';mg.fillText(txt,lx,ly)}});
       if(cur>=0&&cur<n){const t=T[cur];mg.beginPath();mg.arc(t.x,t.y,10*k,0,Math.PI*2);mg.strokeStyle='rgba(0,0,0,.6)';mg.lineWidth=5*k;mg.stroke();mg.strokeStyle='#22e07a';mg.lineWidth=2.5*k;mg.stroke();
@@ -38,20 +38,18 @@ function drawPaths(){
         mg.lineTo(t.x+Math.cos(a+2.5)*z,t.y+Math.sin(a+2.5)*z);mg.lineTo(t.x+Math.cos(a-2.5)*z,t.y+Math.sin(a-2.5)*z);mg.closePath();mg.fillStyle=col;mg.fill();mg.strokeStyle='#000';mg.lineWidth=k;mg.stroke()}
       mg.restore()}
     if(!ed)return;
-    for(const q of c.p){
+    c.p.forEach((q,qi)=>{const pt=sel&&qi===CVpt;
       if(sel){mg.lineWidth=1.5*k;mg.strokeStyle='rgba(255,255,255,.85)';mg.beginPath();mg.moveTo(q.ix,q.iy);mg.lineTo(q.x,q.y);mg.lineTo(q.ox,q.oy);mg.stroke();
         for(const [hx,hy] of [[q.ix,q.iy],[q.ox,q.oy]]){mg.beginPath();mg.arc(hx,hy,4.5*k,0,Math.PI*2);mg.fillStyle='#fff';mg.fill();mg.strokeStyle='#000';mg.lineWidth=k;mg.stroke()}}
-      const z=(sel?5.5:4)*k;mg.fillStyle=sel?'#3b82f6':'#fff';mg.strokeStyle='#000';mg.lineWidth=k;mg.fillRect(q.x-z,q.y-z,2*z,2*z);mg.strokeRect(q.x-z,q.y-z,2*z,2*z)}
+      const z=(pt?7:sel?5.5:4)*k;mg.fillStyle=pt?'#ffd60a':sel?'#3b82f6':'#fff';mg.strokeStyle='#000';mg.lineWidth=k;mg.fillRect(q.x-z,q.y-z,2*z,2*z);mg.strokeRect(q.x-z,q.y-z,2*z,2*z)})
   });
 }
 /* panel */
 const mpG=$('#mpGraph'),mgg=mpG.getContext('2d');let mpDrag=-1;
-function curPath(){const L=paths();if(drawTool==='path'&&CVsel>=0&&L[CVsel])PSel=CVsel;if(PSel>=L.length)PSel=L.length-1;if(PSel<0&&L.length)PSel=L.length-1;return L[PSel]||null}
+function curPath(){const L=paths();if(isPathTool()&&CVsel>=0&&L[CVsel])PSel=CVsel;if(PSel>=L.length)PSel=L.length-1;if(PSel<0&&L.length)PSel=L.length-1;return L[PSel]||null}
 function updMP(){
   const L=SC?paths():[],c=curPath();$('#mpBox').hidden=!c;
-  const sel=$('#mpSel'),opts=L.map((p,i)=>`Path ${i+1} — ${p.n} frames from ${p.start||1}`);
-  if([...sel.options].map(o=>o.textContent).join('|')!==opts.join('|')){sel.textContent='';opts.forEach((t,i)=>{const o=document.createElement('option');o.value=i;o.textContent=t;sel.append(o)})}
-  if(!c)return;sel.value=PSel;
+  if(!c)return;$('#mpNum').value=c.num==='rel'?'rel':'abs';
   if(document.activeElement!==$('#mpN'))$('#mpN').value=c.n;if(document.activeElement!==$('#mpStart'))$('#mpStart').value=c.start||1;
   $('#mpEase').value=c.preset||'custom';drawGraph();
 }
@@ -77,13 +75,14 @@ function drawGraph(){
   g.fillStyle='rgba(255,255,255,.45)';g.font=`${10*d}px system-ui`;g.textAlign='left';g.fillText('time →',x0+3*d,y0+11*d);g.save();g.translate(x0-4*d,y1+4*d);g.rotate(-Math.PI/2);g.textAlign='right';g.fillText('distance →',0,0);g.restore();
 }
 function mpEdit(fn){const c=curPath();if(!c)return;curveHist.push({k:'paths',j:JSON.stringify(paths())});fn(c);saveScene();drawPaths();updMP()}
-$('#mpSel').addEventListener('change',e=>{PSel=+e.target.value;if(drawTool==='path')CVsel=PSel;drawPaths();updMP()});
+$('#mpNum').addEventListener('change',e=>mpEdit(c=>c.num=e.target.value));
+$('#cvDel').addEventListener('click',()=>{if(drawTool!=='curve'&&drawTool!=='cedit')return toast('Choose Edit, then a point or a curve');if(!deletePointSel()&&!deleteCurveSel())toast('Click a point or a curve first')});
 $('#mpN').addEventListener('change',e=>mpEdit(c=>c.n=clamp(Math.round(+e.target.value)||2,2,999)));
 $('#mpStart').addEventListener('change',e=>mpEdit(c=>c.start=Math.max(1,Math.round(+e.target.value)||1)));
 $('#mpHere').addEventListener('click',()=>mpEdit(c=>c.start=insIdx()+1));
 $('#mpEase').addEventListener('change',e=>mpEdit(c=>{c.preset=e.target.value;if(EASE[c.preset])c.ease=EASE[c.preset].slice()}));
 $('#mpRev').addEventListener('click',()=>mpEdit(c=>{c.p.reverse();c.p.forEach(q=>{[q.ix,q.ox]=[q.ox,q.ix];[q.iy,q.oy]=[q.oy,q.iy]})}));
-$('#mpDel').addEventListener('click',()=>{const c=curPath();if(!c)return;curveHist.push({k:'paths',j:JSON.stringify(paths())});paths().splice(PSel,1);PSel=paths().length-1;CVsel=drawTool==='path'?PSel:CVsel;CVnew=false;saveScene();drawCurves()});
+$('#mpDel').addEventListener('click',()=>{const c=curPath();if(!c)return;curveHist.push({k:'paths',j:JSON.stringify(paths())});paths().splice(PSel,1);PSel=paths().length-1;CVsel=isPathTool()?PSel:CVsel;CVpt=-1;CVnew=false;saveScene();drawCurves()});
 mpG.addEventListener('pointerdown',e=>{const c=curPath();if(!c)return;const d=devicePixelRatio||1,b=mpG.getBoundingClientRect(),x=(e.clientX-b.left)*d,y=(e.clientY-b.top)*d,ea=c.ease||EASE.linear;
   const h=[gxy(ea[0],ea[1]),gxy(ea[2],ea[3])].map(([hx,hy])=>Math.hypot(hx-x,hy-y));mpDrag=h[0]<14*d&&h[0]<=h[1]?0:h[1]<14*d?1:-1;
   if(mpDrag<0)return;mpG.setPointerCapture(e.pointerId);curveHist.push({k:'paths',j:JSON.stringify(paths())})});

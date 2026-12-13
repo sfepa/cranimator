@@ -79,14 +79,26 @@ setInterval(async()=>{
   try{const {w,h}=camDims();if(liveCan.width!==w||liveCan.height!==h){liveCan.width=w;liveCan.height=h}drawVideoTo(liveCtx,w,h);liveSt=await stCompute(liveCan,w)}catch(e){liveSt=null}finally{liveBusy=false}},200);
 /* mark tool: drag boxes around the crosses on a shot frame */
 function setMarkTool(on){
-  if(on){if(!len())return toast('Shoot a frame with the marks first');if(drawTool)setTool(drawTool);if(S.pos>=len())goTo(len()-1)}
+  if(on){if(!len())return toast('Shoot a frame with the marks first');if(drawTool)setTool(drawTool);
+    /* marks already set: edit them on their own frame */
+    const s=SC.stab,ri=s&&s.marks.length?SC.frames.findIndex(f=>f.id===s.refId):-1;if(ri>=0)goTo(ri);else if(S.pos>=len())goTo(len()-1)}
+  S.markSel=-1;
   S.markTool=on;$('#stMarks').classList.toggle('on',on);$('#stage').classList.toggle('marking',on)}
 {const st=$('#stage');let drag=null;
   const toWu=e=>{const d=devicePixelRatio||1,b=vc.getBoundingClientRect(),r=viewRect;return{x:((e.clientX-b.left)*d-r.x)/r.w,y:((e.clientY-b.top)*d-r.y)/r.w}};
   st.addEventListener('pointerdown',e=>{if(!S.markTool||e.button!==0||e.ctrlKey||e.metaKey)return;e.preventDefault();e.stopPropagation();
-    if(S.pos>=len())goTo(len()-1);st.setPointerCapture(e.pointerId);const p=toWu(e);drag={x0:p.x,y0:p.y,x1:p.x,y1:p.y}},true);
-  st.addEventListener('pointermove',e=>{if(!drag)return;const p=toWu(e);drag.x1=p.x;drag.y1=p.y;S.markDrag=drag},true);
+    if(S.pos>=len())goTo(len()-1);st.setPointerCapture(e.pointerId);const p=toWu(e);
+    const s=SC.stab,f=SC.frames[S.pos],k=10/viewRect.w*(devicePixelRatio||1);
+    if(s&&s.marks.length&&f&&f.id===s.refId){for(let i=s.marks.length-1;i>=0;i--){const m=s.marks[i];
+      if(Math.abs(p.x-(m.x+m.w))<k&&Math.abs(p.y-(m.y+m.h))<k){S.markSel=i;drag={edit:'size',i,p0:p,m0:{...m}};return}
+      if(p.x>=m.x&&p.x<=m.x+m.w&&p.y>=m.y&&p.y<=m.y+m.h){S.markSel=i;drag={edit:'move',i,p0:p,m0:{...m}};return}}}
+    S.markSel=-1;drag={x0:p.x,y0:p.y,x1:p.x,y1:p.y}},true);
+  st.addEventListener('pointermove',e=>{if(!drag)return;const p=toWu(e);
+    if(drag.edit){const m=SC.stab.marks[drag.i],a=drag.m0,dx=p.x-drag.p0.x,dy=p.y-drag.p0.y,mn=12/viewRect.w*(devicePixelRatio||1);
+      if(drag.edit==='move'){m.x=a.x+dx;m.y=a.y+dy}else{m.w=Math.max(mn,a.w+dx);m.h=Math.max(mn,a.h+dy)}drag.moved=true;return}
+    drag.x1=p.x;drag.y1=p.y;S.markDrag=drag},true);
   st.addEventListener('pointerup',e=>{if(!drag)return;const g=drag;drag=null;S.markDrag=null;
+    if(g.edit){if(g.moved){SC.frames.forEach(f=>{if(f.st&&f.st.man)delete f.st});stChanged()}return}
     const x=Math.min(g.x0,g.x1),y=Math.min(g.y0,g.y1),w=Math.abs(g.x1-g.x0),h=Math.abs(g.y1-g.y0);
     if(w*viewRect.w<10||h*viewRect.w<10)return;const s=stab(),f=SC.frames[S.pos];if(!f)return;
     if(s.marks.length>=3)return toast('Up to 3 marks — clear them to start again');
@@ -102,8 +114,8 @@ function drawMarks(r){
   if(show){vx.save();vx.lineWidth=1.5*d;vx.font=`600 ${11*d}px system-ui`;
     s.marks.forEach((m,i)=>{const x=r.x+m.x*r.w,y=r.y+m.y*r.w,w=m.w*r.w,h=m.h*r.w;
       if(S.markTool){const R=s.r*r.w;vx.setLineDash([5*d,4*d]);vx.strokeStyle='rgba(90,200,255,.55)';vx.strokeRect(x-R,y-R,w+2*R,h+2*R);vx.setLineDash([])}
-      vx.strokeStyle='rgba(0,0,0,.6)';vx.lineWidth=3.5*d;vx.strokeRect(x,y,w,h);vx.strokeStyle='#5ac8ff';vx.lineWidth=1.5*d;vx.strokeRect(x,y,w,h);
-      vx.fillStyle='#5ac8ff';vx.fillText(String(i+1),x+3*d,y-4*d)});vx.restore()}
+      const col=S.markTool&&i===S.markSel?'#ffd60a':'#5ac8ff';vx.strokeStyle='rgba(0,0,0,.6)';vx.lineWidth=3.5*d;vx.strokeRect(x,y,w,h);vx.strokeStyle=col;vx.lineWidth=1.5*d;vx.strokeRect(x,y,w,h);
+      vx.fillStyle=col;vx.fillText(String(i+1),x+3*d,y-4*d);if(S.markTool){const z=4*d;vx.fillRect(x+w-z,y+h-z,2*z,2*z);vx.strokeStyle='#000';vx.lineWidth=d;vx.strokeRect(x+w-z,y+h-z,2*z,2*z)}});vx.restore()}
   if(S.markDrag){const g=S.markDrag;vx.save();vx.strokeStyle='#ffd60a';vx.lineWidth=1.5*d;vx.setLineDash([4*d,3*d]);
     vx.strokeRect(r.x+Math.min(g.x0,g.x1)*r.w,r.y+Math.min(g.y0,g.y1)*r.w,Math.abs(g.x1-g.x0)*r.w,Math.abs(g.y1-g.y0)*r.w);vx.restore()}}
 function stHud(){if(!stabReady()||!SET.stabLive||!lastView||lastView.type!=='live')return '';if(!liveSt)return 'marks: …';
