@@ -27,7 +27,7 @@
     <canvas id="view"></canvas>
     <canvas id="draw"></canvas>
     <canvas id="curv"></canvas><canvas id="mpath"></canvas><div id="pfwrap"><div id="pframe"><span></span></div></div>
-    <div id="hud"></div>
+    <div id="hud"></div><div id="vstate" aria-live="polite"></div>
     <div id="nocam"><p>No camera connected</p><button id="bCamStart">Connect camera</button><p class="hint">Your browser will ask for permission to use the camera</p></div>
     <div id="count"></div>
     <div id="zbadge" title="View zoom — click to fit (Ctrl + wheel to zoom, Ctrl + drag to pan)">100%</div>
@@ -102,17 +102,19 @@
       <label>Aspect mask <select data-set="mask"><option value="none">none</option><option value="1">1:1</option><option value="1.3333">4:3</option><option value="1.7778">16:9</option><option value="1.85">1.85:1</option><option value="2.39">2.39:1</option></select></label>
       <label>Mask opacity <input type="range" data-set="maskOp" min="10" max="100"><output data-out="maskOp"></output></label>
       <h4>Drawing layer</h4>
-      <div class="row"><button data-tool="pen">Pen</button><button data-tool="line">Line</button><button data-tool="eraser">Eraser</button><button data-tool="curve">Curve</button></div>
+      <div class="row tgrp"><span class="tgl">Brush</span><button data-tool="pen" title="Pen: draw freehand">Pen</button><button data-tool="line" title="Line: drag a straight line">Line</button><button data-tool="eraser" title="Eraser">Eraser</button></div>
+      <div class="row tgrp"><span class="tgl">Curves</span><button data-tool="curve" title="Curve: click to add points, drag to pull smooth handles, Enter to finish">Curve</button><button data-tool="cedit" title="Edit curves: drag points and handles, click a point and press Delete to remove it, Enter to finish">Edit</button><button id="cvDel" title="Delete the selected point, or the selected curve">Delete</button></div>
       <div class="row"><input type="color" data-set="penColor" title="Colour"><label>Size <input type="range" data-set="penSize" min="0.5" max="15" step="0.5"></label></div>
       <label>Opacity <input type="range" data-set="drawOp" min="10" max="100"><output data-out="drawOp"></output></label>
       <div class="row"><label><input type="checkbox" data-set="drawOn"> Show</label><button id="bDrawClr">Clear layer</button></div>
       <p class="hint">Draw arcs, paths and key poses. The layer never goes into captures. Ctrl+Z undoes a stroke while a tool is active.</p>
-      <p class="hint"><b>Curve:</b> click to add points, drag while clicking to pull smooth handles, click the first point to close, double-click or Enter to finish. With Curve active, drag any point or handle to edit it (Alt+drag breaks a handle); click a curve’s point to select it and press Delete to remove the curve. Colour and size apply to the selected curve.</p>
+      <p class="hint"><b>Curve:</b> click to add points, drag while clicking to pull smooth handles, click the first point to close; Enter finishes and puts the tool away. <b>Edit:</b> drag points and handles (Alt+drag breaks a handle); click a point and press Delete to remove that point, click a line to select the whole curve. Colour and size apply to the selected curve.</p>
       <h4>Motion path</h4>
-      <div class="row"><button data-tool="path">Draw path</button><label><input type="checkbox" data-set="pathOn"> Show</label><label><input type="checkbox" data-set="pathNums"> Numbers</label></div>
+      <div class="row tgrp"><span class="tgl">Path</span><button data-tool="path" title="Draw a path: click for points, drag for smooth handles, Enter to finish">Draw path</button><button data-tool="pedit" title="Edit paths: drag points and handles, click a path to choose it, click a point and press Delete to remove it, Enter to finish">Edit path</button></div>
+      <div class="row"><label><input type="checkbox" data-set="pathOn"> Show</label><label><input type="checkbox" data-set="pathNums"> Numbers</label></div>
       <label>Opacity <input type="range" data-set="pathOp" min="10" max="100"><output data-out="pathOp"></output></label>
       <div id="mpBox" hidden>
-        <label>Path <select id="mpSel"></select></label>
+        <label>Numbering <select id="mpNum"><option value="abs">Absolute — timeline frame numbers</option><option value="rel">Relative — from 1</option></select></label>
         <div class="row"><label>Frames <input type="number" id="mpN" min="2" max="999"></label><label>Starts at frame <input type="number" id="mpStart" min="1"></label><button id="mpHere" title="Start the path at the frame you shoot next">Next shot</button></div>
         <label>Easing <select id="mpEase"><option value="linear">Linear (even spacing)</option><option value="in">Ease in (slow start)</option><option value="out">Ease out (slow stop)</option><option value="inout">Ease in-out</option><option value="strong">Strong ease in-out</option><option value="custom">Custom</option></select></label>
         <canvas id="mpGraph"></canvas>
@@ -186,7 +188,7 @@
       <label><input type="checkbox" data-set="stabLive"> Align the live view and show the offset</label>
       <label><input type="checkbox" data-set="stabMarks"> Show mark boxes</label>
       <div class="row"><button id="stRun">Analyze all frames</button><span id="stInfo" class="hint"></span></div>
-      <p class="hint">Use two marks far apart to also correct rotation. Keep only one cross inside each dashed search area. Frames where the marks were not found get “!” on the timeline: view one and use Alt + arrows to nudge it (Shift = 10 px), Alt + [ / ] to rotate. Gaps at the edges are hidden later by a mask.</p>
+      <p class="hint">To correct a mark later press Set marks again: drag a box to move it, its corner to resize it; Delete removes the chosen one. Use two marks far apart to also correct rotation. Keep only one cross inside each dashed search area. Frames where the marks were not found get “!” on the timeline: view one and use Alt + arrows to nudge it (Shift = 10 px), Alt + [ / ] to rotate. Gaps at the edges are hidden later by a mask.</p>
       <h4>Reduce flicker</h4>
       <label><input type="checkbox" data-set="deflick"> Even out brightness between shots</label>
       <p class="hint">For light that changes a little from shot to shot (daylight, mains-powered lamps, a camera in auto mode). Each frame is brought to the brightness and colour of its neighbours; slow, deliberate changes stay. The shots themselves are not changed: tick it in Export to apply it to the exported files.</p>
