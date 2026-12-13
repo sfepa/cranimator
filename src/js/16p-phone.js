@@ -203,6 +203,7 @@ async function phoneGuides(){
   const lay=(el,on,op)=>{if(on&&el&&el.width&&el.height){g.globalAlpha=op;g.drawImage(el,0,0,W,H);g.globalAlpha=1}};
   lay($('#draw'),SET.drawOn,SET.drawOp/100);lay($('#curv'),SET.drawOn,SET.drawOp/100);lay($('#mpath'),SET.pathOn,SET.pathOp/100);
   if(SET.pframe){const b=projBox(W,H);if(b){g.save();g.setLineDash([8,5]);g.strokeStyle='rgba(255,255,255,.85)';g.lineWidth=2;g.strokeRect(b.x+1,b.y+1,b.w-2,b.h-2);g.restore()}}
+  g.save();overlays({x:0,y:0,w:W,h:H},g,2);g.restore();
   const d=g.getImageData(0,0,W,H).data;let h=0;for(let i=3;i<d.length;i+=4)if(d[i])h=(h*31+d[i]+d[i-1]*7+d[i-3]*13+i)|0;
   const sig=W+'x'+H+':'+h;if(sig===OV.sig)return;
   const blob=await new Promise(r=>c.toBlob(r,'image/png'));if(!blob||!PH.connected)return;
