@@ -57,12 +57,13 @@ const IC=[['#bHome','first','First'],['#bPrev','prev','Back'],['#bRev','rplay','
   ['#tIn','in','In'],['#tOut','out','Out'],['#tClr','clrio','Clear In/Out'],['#tUndo','undo','Undo'],['#tRedo','redo','Redo'],
   ['#zOut','zout','−'],['#zIn','zin','+'],['#zFit','fit','Fit'],
   ['#bProjMenu','folder','Project ▾'],['#bSceneMenu','scene','Scene ▾'],['#bImport','import','Import frames'],['#bExport','export','Export…'],['#bFull','full','Full screen'],['#bHelp','keys','Shortcuts'],
-  ['#bPanel','panel','Tools'],['[data-tog=onionOn]','onion','Onion skin'],['#bPick','pick','Pick from view'],['[data-tool=curve]','curve','Curve'],
+  ['#bPanel','panel','Tools'],['[data-tog=onionOn]','onion','Onion skin'],['#bPick','pick','Pick from view'],['[data-tool=curve]','curve','Curve'],['[data-tool=pen]','pen','Pen'],['[data-tool=line]','line','Line'],['[data-tool=eraser]','eraser','Eraser'],['[data-tool=cedit]','nodes','Edit'],['#cvDel','del','Delete'],['[data-tool=path]','path','Draw path'],['[data-tool=pedit]','pathedit','Edit path'],
   ['[data-tab=shoot]','camera','Capture'],['[data-tab=onion]','onion','Onion'],['[data-tab=cam]','sliders','Camera'],['[data-tab=layers]','grid','Guides'],['[data-tab=ref]','image','Reference'],
   ['[data-tab=audio]','audio','Audio'],['[data-tab=fix]','stab','Correct'],['[data-tab=play]','playback','Playback'],['[data-tab=key]','proof','Key'],['[data-tab=proj]','folder','Project'],['[data-tab=phone]','phone','Phone']];
 function setBtn(b,ic,txt){b.classList.add('ib');b.innerHTML=`<svg class="i" aria-hidden="true"><use href="#i-${ic}"/></svg><span class="t"></span>`;b.querySelector('.t').textContent=txt;
   if(!b.dataset.tt)b.dataset.tt=b.title||'';b.title=b.dataset.tt?(b.dataset.tt.toLowerCase().startsWith(txt.toLowerCase())?b.dataset.tt:txt+' — '+b.dataset.tt):txt;b.setAttribute('aria-label',txt)}
 for(const [sel,ic,txt] of IC)for(const b of $$(sel))setBtn(b,ic,txt);
+$$('.tgrp button').forEach(b=>b.classList.add('io'));/* tool buttons: icon only, the name is in the tooltip */
 {const b=$('#bPanel');b.dataset.side='';}
 
 /* ---------- descriptions: inline text or (i) tooltips ---------- */

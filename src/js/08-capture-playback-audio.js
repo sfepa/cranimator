@@ -86,11 +86,11 @@ async function writeBackup(png,n){
 }
 function updDir(){const el=$('#dirName');if(el)el.textContent=PR&&PR.dir?'Project folder: '+PR.dir.name:'This project has no folder on disk (browser storage only).'}
 
-let ivT=null,ivLeft=0;
+let ivT=null,ivLeft=0,ivNext=0;
 function toggleIv(){
   if(ivT){clearInterval(ivT);ivT=null;updIv();return}
   if(!camReady())return toast('No camera connected');
-  ivLeft=SET.ivCount;const tick=()=>{if(ivLeft<=0){toggleIv();return}ivLeft--;capture();updIv()};
+  ivLeft=SET.ivCount;const tick=()=>{if(ivLeft<=0){toggleIv();return}ivLeft--;ivNext=performance.now()+Math.max(1,SET.ivSec)*1000;capture();updIv()};
   tick();if(ivLeft>0)ivT=setInterval(tick,Math.max(1,SET.ivSec)*1000);updIv();
 }
 function updIv(){$('#bIv').textContent=ivT?'Stop':'Start time-lapse';$('#bIv').classList.toggle('on',!!ivT);$('#ivStat').textContent=ivT?`${ivLeft} left`:''}

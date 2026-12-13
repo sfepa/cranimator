@@ -26,16 +26,16 @@ function viewState(now){
   if(flip){if(live){const k=insIdx()-1;if(k>=0)return{type:'frame',idx:k}}else return{type:'live',raw:true}}
   return live?{type:'live'}:{type:'frame',idx:S.pos};
 }
-function overlays(r){
-  const d=devicePixelRatio||1;
+/* composition guides; also drawn into the picture sent to the phone (g = its canvas) */
+function overlays(r,g0=vx,d=devicePixelRatio||1){const vx=g0;
   /* with the project frame shown, the guides belong to it; otherwise to the camera picture */
   if(SET.pframe){const b=projBox(r.w,r.h);if(b)r={x:r.x+b.x,y:r.y+b.y,w:b.w,h:b.h}}
   if(SET.mask!=='none'){const a=+SET.mask;let w=r.w,h=r.w/a;if(h>r.h){h=r.h;w=r.h*a}const x=r.x+(r.w-w)/2,y=r.y+(r.h-h)/2;
     vx.fillStyle=`rgba(0,0,0,${SET.maskOp/100})`;vx.fillRect(r.x,r.y,r.w,y-r.y);vx.fillRect(r.x,y+h,r.w,r.y+r.h-y-h);vx.fillRect(r.x,y,x-r.x,h);vx.fillRect(x+w,y,r.x+r.w-x-w,h);
     vx.strokeStyle='rgba(255,210,120,.8)';vx.lineWidth=d;vx.strokeRect(x+.5,y+.5,w-1,h-1)}
   vx.strokeStyle='rgba(255,255,255,.5)';vx.lineWidth=d;vx.beginPath();
-  const g={thirds:3,q4:4,q6:6}[SET.grid];
-  if(g)for(let i=1;i<g;i++){const x=Math.round(r.x+r.w*i/g)+.5,y=Math.round(r.y+r.h*i/g)+.5;vx.moveTo(x,r.y);vx.lineTo(x,r.y+r.h);vx.moveTo(r.x,y);vx.lineTo(r.x+r.w,y)}
+  const gn={thirds:3,q4:4,q6:6}[SET.grid];
+  if(gn)for(let i=1;i<gn;i++){const x=Math.round(r.x+r.w*i/gn)+.5,y=Math.round(r.y+r.h*i/gn)+.5;vx.moveTo(x,r.y);vx.lineTo(x,r.y+r.h);vx.moveTo(r.x,y);vx.lineTo(r.x+r.w,y)}
   if(SET.cross){const cx=r.x+r.w/2,cy=r.y+r.h/2,l=Math.min(r.w,r.h)*.04;vx.moveTo(cx-l,cy);vx.lineTo(cx+l,cy);vx.moveTo(cx,cy-l);vx.lineTo(cx,cy+l)}
   vx.stroke();
   if(SET.safe){vx.setLineDash([6*d,5*d]);vx.strokeStyle='rgba(120,200,255,.75)';for(const k of [.9,.8])vx.strokeRect(r.x+r.w*(1-k)/2,r.y+r.h*(1-k)/2,r.w*k,r.h*k);vx.setLineDash([])}
@@ -47,12 +47,16 @@ function hud(v){
   if(v.type==='live'){s=S.scrubEx!=null?`<span class="lv">● LIVE</span> · ${tailLbl()} ${pad(S.scrubEx+1)} / ${pad(n)}<span class="tc">${tc(S.scrubEx/fps)}</span>${dur}`:`<span class="lv">● LIVE</span> ${pad(insIdx()+1)} / ${pad(n)}<span class="tc">${tc(exAt(insIdx())/fps)}</span>${dur}`}
   else if(v.type==='tail'){s=`▶ ${tailLbl()} ${pad(Math.floor(v.ex)+1)} / ${pad(n)}<span class="tc">${tc(v.ex/fps)}</span>${dur}`}
   else if(v.type==='frame'){s=`${P.playing?'▶ ':''}${pad(v.idx+1)} / ${pad(n)}<span class="tc">${tc(exAt(v.idx)/fps)}</span>${dur}`;
-    const f=SC.frames[v.idx];if(!P.playing&&f&&f.mark)s+=`<div class="mkc"><span style="color:${f.mark.c};display:flex">${STAR_OUT}</span><span>${f.note?esc(f.note):'Marked frame'}</span></div>`}
+    const f=SC.frames[v.idx];if(!P.playing&&f&&f.mark)s+=`<div class="mkc"><span style="color:${mkCol(f.mark)};display:flex">${STAR_OUT}</span><span>${f.note?esc(f.note):'Marked frame'}</span></div>`}
   else s='■ black';
   const fl=[];if(SET.onionOn&&SET.onion>0&&v.type==='live'&&!v.raw)fl.push((SET.onionMode==='diff'?'difference':'onion '+SET.onion+'%'));
   if(P.playing&&P.selPlay)fl.push('selection');if(SET.loop)fl.push('loop');if(SET.ping)fl.push('ping-pong');if(SET.black)fl.push('black');if(S.auto)fl.push('auto-toggle');
   if(SET.insert)fl.push('insert');if(SET.hires)fl.push('Hi-Res');if(SET.mute)fl.push('muted');if(layers().some(l=>l.on))fl.push('reference');if(S.refMove)fl.push('move reference');if(SET.proof!=='off')fl.push('proof: '+{matte:'key matte',comp:'key composite',even:'evenness',bw:'B/W'}[SET.proof]);
-  if(ivT)fl.push('time-lapse: '+ivLeft+' left');if(SET.stabOn&&stabReady())fl.push('stabilized');{const m=stHud();if(m)fl.push(m)}if(S.markTool)fl.push('set marks: drag a box around each cross');if(S.zoom>1)fl.push('zoom ×'+S.zoom);
+  /* states that change what is shot or shown get their own readable badge at the top right */
+  {const st=[];if(ivT)st.push(`<span class="vs tl">● Time-lapse · ${ivLeft} left${ivLeft>0?` · next in ${Math.max(0,Math.ceil((ivNext-performance.now())/1000))} s`:''}</span>`);
+    if(SET.stabOn)st.push(stabReady()?'<span class="vs stb">Stabilized</span>':'<span class="vs stb off">Stabilization on · no marks yet</span>');
+    const h=st.join('');if(h!==S.vstate){S.vstate=h;$('#vstate').innerHTML=h}}{const m=stHud();if(m)fl.push(m)}if(S.markTool)fl.push('marks: drag a box around each cross · drag a box to move it, its corner to resize · Delete removes the chosen one');if(S.zoom>1)fl.push('zoom ×'+S.zoom);
+  {const f=S.pos<n?SC.frames[S.pos]:null;$('#tMark').classList.toggle('on',!!(f&&f.mark))}
   const out=s+(fl.length?`<div class="fl">${fl.join(' · ')}</div>`:'');
   if(out!==hudStr){hudStr=out;$('#hud').innerHTML=out}
 }
