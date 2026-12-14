@@ -59,7 +59,7 @@ function hud(v){
     if(PH.connected&&PH.batt&&PH.batt.v<=15&&!PH.batt.ch)st.push(`<span class="vs bat">Phone battery ${PH.batt.v}% — plug it in</span>`);
     if(SET.stabOn)st.push(stabReady()?'<span class="vs stb">Stabilized</span>':'<span class="vs stb off">Stabilization on · no marks yet</span>');
     const h=st.join('');if(h!==S.vstate){S.vstate=h;$('#vstate').innerHTML=h}}{const m=stHud();if(m)fl.push(m)}if(S.markTool)fl.push('marks: drag a box around each cross · drag a box to move it, its corner to resize · Delete removes the chosen one');if(S.zoom>1)fl.push('zoom ×'+S.zoom);
-  {const f=S.pos<n?SC.frames[S.pos]:null;$('#tMark').classList.toggle('on',!!(f&&f.mark))}
+  {const f=S.pos<n?SC.frames[S.pos]:null;$('#tMark').classList.toggle('on',!!(f&&f.mark));$('#tIn').classList.toggle('on',SC.inP!=null);$('#tOut').classList.toggle('on',SC.outP!=null)}
   const out=s+(fl.length?`<div class="fl">${fl.join(' · ')}</div>`:'');
   if(out!==hudStr){hudStr=out;$('#hud').innerHTML=out}
 }

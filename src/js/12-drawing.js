@@ -47,13 +47,29 @@ function curveHit(p){const r=hitR(),L=curves();
   for(let ci=L.length-1;ci>=0;ci--)for(let i=0;i<L[ci].p.length;i++){const q=L[ci].p[i];if(Math.hypot(q.x-p.x,q.y-p.y)<r)return{c:ci,i,h:'a'}}
   return null}
 const newPt=p=>({x:p.x,y:p.y,ix:p.x,iy:p.y,ox:p.x,oy:p.y});
+/* split the segment nearest to p into two (de Casteljau), so the line keeps its shape; the new point becomes the chosen one */
+function splitAt(c,p){const n=c.p.length,segs=c.closed?n:n-1;let best=null;
+  const at=(a,b,t)=>{const u=1-t;const P0=[a.x,a.y],P1=[a.ox,a.oy],P2=[b.ix,b.iy],P3=[b.x,b.y];return[0,1].map(k=>u*u*u*P0[k]+3*u*u*t*P1[k]+3*u*t*t*P2[k]+t*t*t*P3[k])};
+  for(let j=0;j<segs;j++){const a=c.p[j],b=c.p[(j+1)%n];for(let t=.02;t<.99;t+=.02){const q=at(a,b,t),d=Math.hypot(q[0]-p.x,q[1]-p.y);if(!best||d<best.d)best={d,j,t}}}
+  if(!best||best.d>hitR()*1.5)return false;curvePush();
+  const j=best.j,t=best.t,a=c.p[j],b=c.p[(j+1)%n],L_=(u,v)=>u+(v-u)*t;
+  const A=[L_(a.x,a.ox),L_(a.y,a.oy)],B=[L_(a.ox,b.ix),L_(a.oy,b.iy)],C=[L_(b.ix,b.x),L_(b.iy,b.y)],D=[L_(A[0],B[0]),L_(A[1],B[1])],E=[L_(B[0],C[0]),L_(B[1],C[1])],F=[L_(D[0],E[0]),L_(D[1],E[1])];
+  a.ox=A[0];a.oy=A[1];b.ix=C[0];b.iy=C[1];c.p.splice(j+1,0,{x:F[0],y:F[1],ix:D[0],iy:D[1],ox:E[0],oy:E[1]});CVpt=j+1;return true}
 /* the nearest curve line under the pointer (for choosing a curve in Edit) */
 function lineHit(p){const r=hitR(),L=curves();for(let ci=L.length-1;ci>=0;ci--){const c=L[ci];if(c.p.length<2)continue;const S_=pathSamples(c);for(const q of S_)if(Math.hypot(q.x-p.x,q.y-p.y)<r)return ci}return -1}
 function curveDown(e){
   dc.setPointerCapture(e.pointerId);const p=dpos(e),L=curves();
   if(isEditTool()){const h=curveHit(p);
+    /* Alt+drag on a point pulls its handles out (a sharp point becomes smooth) */
+    if(h&&h.h==='a'&&e.altKey){curvePush();CVsel=h.c;CVpt=h.i;CVdrag={c:h.c,i:h.i,h:'o',sym:true,pull:true};if(isPathTool())PSel=CVsel;drawCurves();return}
     if(h){curvePush();CVsel=h.c;CVpt=h.h==='a'?h.i:CVpt;CVdrag={...h,sym:true};if(isPathTool())PSel=CVsel;drawCurves();return}
-    const ci=lineHit(p);CVsel=ci;CVpt=-1;if(ci>=0&&isPathTool())PSel=ci;drawCurves();return}
+    const ci=lineHit(p);
+    /* a click on the chosen line adds a point there, keeping the shape */
+    if(ci>=0&&ci===CVsel&&splitAt(L[ci],p)){CVdrag={c:ci,i:CVpt,h:'a'};drawCurves();return}
+    /* an end point chosen: a click elsewhere carries the line on from it */
+    const c=L[CVsel];if(ci<0&&c&&!c.closed&&(CVpt===0||CVpt===c.p.length-1)&&c.p.length){curvePush();const n=newPt(p);
+      if(CVpt===0){c.p.unshift(n);CVpt=0;CVdrag={c:CVsel,i:0,h:'i',sym:true}}else{c.p.push(n);CVpt=c.p.length-1;CVdrag={c:CVsel,i:CVpt,h:'o',sym:true}}drawCurves();return}
+    CVsel=ci;CVpt=-1;if(ci>=0&&isPathTool())PSel=ci;drawCurves();return}
   if(CVnew&&L[CVsel]){const c=L[CVsel];
     if(c.p.length>2&&Math.hypot(c.p[0].x-p.x,c.p[0].y-p.y)<hitR()){curvePush();c.closed=true;finishCurve();return}
     curvePush();c.p.push(newPt(p));CVdrag={c:CVsel,i:c.p.length-1,h:'o',sym:true};drawCurves();return}
@@ -63,7 +79,7 @@ function curveMove(e){
   if(!CVdrag)return;const p=dpos(e),c=curves()[CVdrag.c];if(!c)return;const q=c.p[CVdrag.i];
   if(CVdrag.h==='a'){const dx=p.x-q.x,dy=p.y-q.y;q.x+=dx;q.y+=dy;q.ix+=dx;q.iy+=dy;q.ox+=dx;q.oy+=dy}
   else{const o=CVdrag.h==='o';if(o){q.ox=p.x;q.oy=p.y}else{q.ix=p.x;q.iy=p.y}
-    if(CVdrag.sym&&!e.altKey){if(o){q.ix=2*q.x-p.x;q.iy=2*q.y-p.y}else{q.ox=2*q.x-p.x;q.oy=2*q.y-p.y}}}
+    if(CVdrag.sym&&(!e.altKey||CVdrag.pull)){if(o){q.ix=2*q.x-p.x;q.iy=2*q.y-p.y}else{q.ox=2*q.x-p.x;q.oy=2*q.y-p.y}}}
   drawCurves();
 }
 function curveUp(){if(CVdrag){CVdrag=null;saveScene();updMP()}}
