@@ -10,7 +10,7 @@ function renderTL(){
   for(let i=0;i<n;i++){if(i===ins)h+=live;const f=fr[i],u=thumbs.get(f.id);
     let cls='cell';if(io&&(i<a||i>b))cls+=' out';if(SC.inP===i)cls+=' inm';if(SC.outP===i)cls+=' outm';
     if(f.hold>1)cls+=' held';if(f.pend)cls+=' pend';const mk=f.mark;
-    h+=`<div class="${cls}" data-i="${i}" draggable="true" style="width:${f.hold*CW}px"><span class="th" style="width:${CW}px;${u?`background-image:url(${u})`:''}"></span><em class="rg"></em>${(()=>{const t=stCur(f);return t&&!t.ok?'<span class="stw" title="Registration marks not found — check this frame (Alt + arrows to nudge)">!</span>':t&&t.man?'<span class="stw man" title="Aligned by hand">✋</span>':''})()}<b>${i+1}</b><s class="mk${mk?'':' empty'}" style="${mk?`color:${mk.c}`:''}" title="${mk?'Marked — click to change colour, comment or remove':'Mark this frame'}"><svg class="i"><use href="#i-star"/></svg></s>${f.hold>1?`<i>×${f.hold}</i>`:''}${f.note?'<u></u>':''}</div>`}
+    h+=`<div class="${cls}" data-i="${i}" draggable="true" style="width:${f.hold*CW}px"><span class="th" style="width:${CW}px;${u?`background-image:url(${u})`:''}"></span><em class="rg"></em>${mk?`<i class="mks" style="background:${mkCol(mk)}"></i>`:''}${(()=>{const t=stCur(f);return t&&!t.ok?'<span class="stw" title="Registration marks not found — check this frame (Alt + arrows to nudge)">!</span>':t&&t.man?'<span class="stw man" title="Aligned by hand">✋</span>':''})()}<b>${i+1}</b><s class="mk${mk?'':' empty'}" style="${mk?`color:${mkCol(mk)}`:''}" title="${mk?(MK_SIMPLE?'Marked — click to write a comment':'Marked — click to change colour, comment or remove'):'Mark this frame'}">${mk?STAR_OUT:'<svg class="i"><use href="#i-star"/></svg>'}</s>${f.hold>1?`<i>×${f.hold}</i>`:''}${f.note?'<u></u>':''}</div>`}
   if(ins>=n)h+=live;
   tl.innerHTML=h;tl.classList.toggle('tiny',CW<30);
   fr.forEach((f,i)=>{if(f.note){const u=tl.querySelector(`.cell[data-i="${i}"] u`);if(u)u.textContent=f.note;const m=tl.querySelector(`.cell[data-i="${i}"] .mk`);if(m&&f.mark)m.title=f.note}});
@@ -36,11 +36,14 @@ tl.addEventListener('click',e=>{
   goTo(i);
 });
 /* frame marks: a coloured star with an optional comment (the comment is the frame note) */
+const STAR_OUT='<svg class="i so" viewBox="-1 -1 26 26"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z" fill="currentColor" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke"/></svg>';
 const MK_COL=['#ff453a','#ff9f0a','#ffd60a','#30d158','#0a84ff','#bf5af2'];let mkIdx=-1;
+/* test: white marks, the pop-up holds only the comment. false = the coloured marks and buttons as before (stored colours are kept) */
+const MK_SIMPLE=true,mkCol=m=>MK_SIMPLE?'#ffffff':m.c;
 function toggleMark(){if(!SC)return;const n=len(),ids=S.sel.size>1?[...S.sel]:S.pos<n?[S.pos]:[];if(!ids.length)return toast('Choose a frame to mark');
   pushUndo();const on=!ids.every(i=>SC.frames[i].mark);ids.forEach(i=>{if(on)SC.frames[i].mark=SC.frames[i].mark||{c:MK_COL[0]};else delete SC.frames[i].mark});saveScene();renderTL()}
 function markClick(i,el){const f=SC.frames[i];if(!f)return;if(!f.mark){pushUndo();f.mark={c:MK_COL[0]};saveScene();renderTL();el=tl.querySelector(`.cell[data-i="${i}"] .mk`)}openMark(i,el)}
-function openMark(i,el){const f=SC.frames[i],pop=$('#mkPop');mkIdx=i;
+function openMark(i,el){const f=SC.frames[i],pop=$('#mkPop');mkIdx=i;pop.classList.toggle('simple',MK_SIMPLE);
   const sw=pop.querySelector('.sw');sw.textContent='';MK_COL.forEach(c=>{const b=document.createElement('button');b.style.background=c;b.title='Colour';b.classList.toggle('on',f.mark.c===c);
     b.onclick=()=>{pushUndo();f.mark.c=c;saveScene();renderTL();sw.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))};sw.append(b)});
   pop.querySelector('textarea').value=f.note||'';pop.hidden=false;
