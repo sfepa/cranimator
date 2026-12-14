@@ -22,7 +22,7 @@ async function capture(){
   try{
     if(SET.delay>0){for(let s=SET.delay;s>0;s--){$('#count').textContent=s;$('#count').classList.add('show');await sleep(1000)}$('#count').classList.remove('show')}
     if(SET.blackout){$('#black').classList.add('show');await sleep(150);await nextVFrame()}
-    if(PH.connected&&SET.phonePhoto!==false){await phoneCapture();return}
+    if(PH.connected&&phoneShot()!=='live'){await phoneCapture();return}
     let photo=null;
     const {w,h}=photo?camDims(photo):camDims();
     const c=document.createElement('canvas');c.width=w;c.height=h;const cx=c.getContext('2d',{willReadFrequently:SET.avg>1});
@@ -58,14 +58,15 @@ async function phoneCapture(){
   $('#black').classList.remove('show');shutter();$('#stage').classList.add('flash');setTimeout(()=>$('#stage').classList.remove('flash'),110);
   const id=await storeFrame(await toBlob(c,'image/png'),c,w,h,'cap');
   if(!sc.w){sc.w=w;sc.h=h;ensureDrawSize()}
-  pushUndo();const at=insIdx(),nf={id,hold:SET.expo,note:'',at:Date.now(),src:'phone · live picture',pend:true};sc.frames.splice(at,0,nf);
+  pushUndo();const at=insIdx(),nf={id,hold:SET.expo,note:'',at:Date.now(),src:'phone · live picture',pend:true};sc.frames.splice(at,0,nf);PH.lastShotId=id;
   if(SET.insert)S.insAt=at+1;S.pos=len();S.sel.clear();S.scrubEx=null;sc.capCount=n;saveScene();renderTL();persistOnce();
   PH.busy=(async()=>{try{
       const photo=await createImageBitmap(await job,{imageOrientation:'from-image'});
       if(video.videoWidth&&(video.videoWidth>=video.videoHeight)!==(photo.width>=photo.height))toast('The phone photo is turned differently from the live view — hold the phone sideways and switch on auto-rotate',6000);
-      const d=camDims(photo),fc=document.createElement('canvas');fc.width=d.w;fc.height=d.h;drawVideoTo(fc.getContext('2d'),d.w,d.h,photo);photo.close();
+      const d=camDims(photo);{const [tw,th]=resWH(SET.res),k=Math.max(tw/d.w,th/d.h);if(k<1){d.w=Math.round(d.w*k/2)*2;d.h=Math.round(d.h*k/2)*2}}/* bigger than the camera resolution: scaled down, still covering it */
+      const fc=document.createElement('canvas');fc.width=d.w;fc.height=d.h;{const fg=fc.getContext('2d');fg.imageSmoothingQuality='high';drawVideoTo(fg,d.w,d.h,photo)}photo.close();
       const png=await toBlob(fc,'image/png');await replaceFrame(id,png,fc,d.w,d.h,sc);
-      if(sc.w===w&&sc.h===h&&(d.w!==w||d.h!==h)){sc.w=d.w;sc.h=d.h}
+      if(sc.w===w&&sc.h===h&&(d.w!==w||d.h!==h)){sc.w=d.w;sc.h=d.h;if(sc===SC)ensureDrawSize()}
       nf.src=phoneShot()==='frame'||PH.photoSrc==='video'?'phone · video frame':'phone · full photo';delete nf.pend;
       if(sc===SC&&stabReady())try{await stabFrame(nf,fc)}catch(e){}
       if(p&&p.dir&&!p.path)writeBackup(png,n);
@@ -85,11 +86,11 @@ async function writeBackup(png,n){
 }
 function updDir(){const el=$('#dirName');if(el)el.textContent=PR&&PR.dir?'Project folder: '+PR.dir.name:'This project has no folder on disk (browser storage only).'}
 
-let ivT=null,ivLeft=0;
+let ivT=null,ivLeft=0,ivNext=0;
 function toggleIv(){
   if(ivT){clearInterval(ivT);ivT=null;updIv();return}
   if(!camReady())return toast('No camera connected');
-  ivLeft=SET.ivCount;const tick=()=>{if(ivLeft<=0){toggleIv();return}ivLeft--;capture();updIv()};
+  ivLeft=SET.ivCount;const tick=()=>{if(ivLeft<=0){toggleIv();return}ivLeft--;ivNext=performance.now()+Math.max(1,SET.ivSec)*1000;capture();updIv()};
   tick();if(ivLeft>0)ivT=setInterval(tick,Math.max(1,SET.ivSec)*1000);updIv();
 }
 function updIv(){$('#bIv').textContent=ivT?'Stop':'Start time-lapse';$('#bIv').classList.toggle('on',!!ivT);$('#ivStat').textContent=ivT?`${ivLeft} left`:''}
@@ -124,23 +125,33 @@ async function startPlay(short,rev=false){
   Object.assign(P,{seq,total:t,a:idxs[0],aEx:null,playing:true,t0:performance.now(),cycle:-1,cur:seq[0],ping:SET.ping,selPlay,rev});
   setBtn($(rev?'#bRev':'#bPlay'),'stop','Stop');
 }
-function stopPlay(){if(!P.playing)return;P.playing=false;P.cur=null;stopAudio();setBtn($('#bPlay'),'play','Play');setBtn($('#bRev'),'rplay','Reverse')}
+/* real playback speed: pictures really put on screen against those due, in the last 2 s */
+const FPSM={due:[],shown:[],last:null};
+function fpsNow(now){const c=now-2000;FPSM.due=FPSM.due.filter(t=>t>c);FPSM.shown=FPSM.shown.filter(t=>t>c);if(FPSM.due.length<3)return null;
+  return SC.fps*Math.min(1,FPSM.shown.length/FPSM.due.length)}
+function stopPlay(){if(!P.playing)return;P.playing=false;P.cur=null;P.lastI=null;FPSM.due=[];FPSM.shown=[];FPSM.last=null;stopAudio();setBtn($('#bPlay'),'play','Play');setBtn($('#bRev'),'rplay','Reverse')}
 function tickPlay(now){
   const el=(now-P.t0)/1000;
   if(!SET.loop&&el>=P.total){stopPlay();return}
   const cyc=Math.floor(el/P.total),t=el-cyc*P.total;
   if(cyc!==P.cycle){P.cycle=cyc;if(!P.rev)playAudio((P.aEx!=null?P.aEx:exAt(P.a))/SC.fps,P.ping?P.seq.filter(s=>!s.rev&&s.type==='frame').reduce((x,s)=>x+s.dur,0):null)}
   let i=0;while(i<P.seq.length-1&&P.seq[i+1].t<=t)i++;
+  if(i!==P.lastI){const L=P.seq.length,k=P.lastI==null?1:((i-P.lastI)%L+L)%L||L;for(let j=0;j<k;j++)FPSM.due.push(now);P.lastI=i}
   P.cur=P.seq[i];P.local=t;if(P.cur.type==='tail')P.cur.ex=P.cur.ex0+(t-P.cur.t)*SC.fps;
   for(let k=1;k<=12;k++){const s=P.seq[(i+k)%P.seq.length];if(s.type==='frame')getBmp(SC.frames[s.idx].id)}
 }
 
 /* ---------- audio ---------- */
-const A={ctx:null,buf:null,src:null,name:''};
+const A={ctx:null,buf:null,src:null,name:'',more:[]};
 function actx(){if(!A.ctx)A.ctx=new(window.AudioContext||window.webkitAudioContext)();if(A.ctx.state==='suspended')A.ctx.resume();return A.ctx}
-function stopAudio(){if(A.src){try{A.src.stop()}catch(e){}A.src=null}}
+function stopAudio(){if(A.src){try{A.src.stop()}catch(e){}A.src=null}for(const x of A.more)try{x.stop()}catch(e){}A.more=[]}
 function playAudio(from,dur){
-  if(!A.buf||SET.mute)return;stopAudio();const c=actx();
+  if(SET.mute)return;stopAudio();
+  /* the sound of reference videos plays with the frames */
+  for(const l of layers()){if(l.kind!=='video'||!l.on||l.sound===false)continue;const r=RT.get(l.id);if(!r||!r.abuf)continue;
+    const c=actx(),o=from+(l.offset||0)/SC.fps;if(o<0||o>=r.abuf.duration)continue;const sn=c.createBufferSource(),g=c.createGain();sn.buffer=r.abuf;g.gain.value=SET.vol/100;sn.connect(g);g.connect(c.destination);
+    if(dur!=null)sn.start(c.currentTime,o,Math.min(dur,r.abuf.duration-o));else sn.start(c.currentTime,o);A.more.push(sn)}
+  if(!A.buf||SC.audOff)return;const c=actx();
   let off=from-(SC.audioOffset||0),when=c.currentTime;
   if(off<0){when-=off;if(dur!=null){dur+=off;if(dur<=0)return}off=0}
   if(off>=A.buf.duration)return;
@@ -155,19 +166,22 @@ async function loadAudio(){
 }
 async function setAudio(file){
   try{const buf=await actx().decodeAudioData(await file.arrayBuffer());await DB.put('blobs',{blob:file,name:file.name},'audio:'+SC.id);A.buf=buf;A.name=file.name;
-    $('#audioName').textContent=`${A.name} · ${buf.duration.toFixed(1)} s`;drawWave();toast('Audio loaded')}
+    $('#audioName').textContent=`${A.name} · ${buf.duration.toFixed(1)} s`;renderTL();toast('Audio loaded')}
   catch(e){toast('Could not read the audio: '+e.message)}
 }
 $('#bAudio').addEventListener('click',()=>$('#fAudio').click());
+$('#hWave').addEventListener('click',e=>{if(!SC)return;if(e.target.closest('[data-eye]')){SC.audOff=!SC.audOff;saveScene();if(SC.audOff)stopAudio();drawWave();return}SC.audMin=!SC.audMin;saveScene();drawWave()});
 $('#fAudio').addEventListener('change',e=>{if(e.target.files[0])setAudio(e.target.files[0]);e.target.value=''});
-$('#bAudioDel').addEventListener('click',async()=>{await DB.del('blobs','audio:'+SC.id);await loadAudio();drawWave()});
-$('#aOff').addEventListener('change',e=>{SC.audioOffset=Number(e.target.value)||0;saveScene();drawWave()});
+$('#bAudioDel').addEventListener('click',async()=>{await DB.del('blobs','audio:'+SC.id);await loadAudio();renderTL()});
+$('#aOff').addEventListener('change',e=>{SC.audioOffset=Number(e.target.value)||0;saveScene();renderTL()});
 function drawWave(){
   const cv=$('#wave');$('#hWave').hidden=!(A.buf&&SC);if(!A.buf||!SC){cv.style.display='none';return}
+  const mini=!!SC.audMin;$('#hWave').classList.toggle('min',mini);{const ey=$('#aEye');ey.innerHTML=SC.audOff?EYE_OFF:EYE_ON;ey.classList.toggle('off',!!SC.audOff);ey.title=SC.audOff?'The sound track is off — click to turn it on':'Turn the sound track off'}cv.style.opacity=SC.audOff?.35:1;
   const fps=SC.fps,CW=CWe(),pps=CW*fps,off=SC.audioOffset||0,LW=liveW(),g0=liveEx()*CW,g1=g0+LW;
-  const W=Math.min(32000,Math.max(tlW(),Math.ceil((A.buf.duration+off)*pps)+LW+4)),H=46;
-  cv.style.display='block';cv.width=W;cv.height=H;cv.style.width=W+'px';
+  const W=Math.min(32000,Math.max(tlW(),Math.ceil((A.buf.duration+off)*pps)+LW+4)),H=mini?13:46;
+  cv.style.display='block';cv.width=W;cv.height=H;cv.style.width=W+'px';cv.style.height=H+'px';
   const g=cv.getContext('2d');g.fillStyle='#12151a';g.fillRect(0,0,W,H);
+  if(mini){/* folded: just where the sound is */const a0=Math.max(0,off*fps),a1=(off+A.buf.duration)*fps;g.fillStyle='#2b4f6e';g.fillRect(Math.round(a0*CW),3,Math.max(1,Math.round((a1-a0)*CW)),H-6);return}
   g.fillStyle='rgba(63,185,80,.08)';g.fillRect(g0,0,LW,H);
   g.fillStyle='#1d2430';for(let e=0;xOf(e)<W;e++)g.fillRect(xOf(e),0,1,H);
   const data=A.buf.getChannelData(0),sr=A.buf.sampleRate;g.fillStyle='#6fb3ff';
