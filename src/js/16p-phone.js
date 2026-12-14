@@ -191,7 +191,8 @@ function phoneBin(kind,u8){const m=new Uint8Array(u8.length+1);m[0]=kind;m.set(u
   if(PH.app){if(PH.app.ws.readyState!==1)return false;PH.app.ws.send(m);return true}
   return false}
 async function phoneOnion(){
-  const ins=insIdx(),f=ins>0?SC.frames[ins-1]:null,key=!f?'none':f.id===PH.lastShotId?'own':'img:'+f.id;
+  /* with stabilization on, the phone gets the aligned frame from here, never its own raw copy */
+  const ins=insIdx(),f=ins>0?SC.frames[ins-1]:null,stab=!!(SET.stabOn&&stabReady()),key=!f?'none':f.id===PH.lastShotId&&!stab?'own':'img:'+f.id+(stab?':'+JSON.stringify(frameSt(f)||0):'');
   if(key===OV.onion)return;
   if(key==='none'||key==='own'){phoneSend({t:'onion',src:key});OV.onion=key;return}
   const b=getBmp(f.id);if(!b)return;/* not loaded yet: next time */
