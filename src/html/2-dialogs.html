@@ -1,6 +1,8 @@
 <dialog id="dProj" class="pd"><form method="dialog"><h3>Project settings</h3>
 <label class="fld"><span>Name</span><input type="text" id="psName"></label>
-<label class="fld"><span>Camera resolution</span><select id="psRes"><option value="1280x720">1280×720 (HD)</option><option value="1920x1080">1920×1080 (Full HD)</option><option value="2560x1440">2560×1440</option><option value="3840x2160">3840×2160 (4K)</option><option value="640x480">640×480</option></select></label>
+<label class="fld"><span>Project resolution</span><select id="psRes"><option value="1280x720">1280×720 (HD)</option><option value="1920x1080">1920×1080 (Full HD)</option><option value="2560x1440">2560×1440</option><option value="3840x2160">3840×2160 (4K)</option><option value="640x480">640×480</option></select></label>
+<label class="fld"><span>Camera resolution</span><span class="cwrap"><span class="reswarn" hidden tabindex="0">!</span><select id="psCam" class="camres"></select></span></label>
+
 <label class="fld"><span>Frame rate for new scenes</span><input type="number" id="psFps" min="1" max="60"></label>
 <div class="fld"><span>Folder on disk</span><span id="psDir" class="hint"></span></div>
 <div class="row"><button type="button" id="psDirBtn">Choose folder…</button><button type="button" id="psDirOff">Use browser storage only</button></div>
@@ -18,35 +20,56 @@
 <p class="hint">On the timeline: wheel scrolls, Ctrl + wheel zooms, Alt + wheel changes the height, drag the ruler to scrub.</p>
 <menu><button value="ok">Close</button></menu></form></dialog>
 
+<dialog id="dNotes" class="pd"><form method="dialog"><h3>Notes</h3>
+<label class="nfld"><span>Project — shooting setup, lights, camera, anything for the whole film</span><textarea id="ntProj" rows="6" placeholder="Lens 35 mm, f/8, ISO 200, two lamps left…"></textarea></label>
+<label class="nfld"><span id="ntScL">Scene</span><textarea id="ntScene" rows="9" placeholder="What happens in this scene, from the script…"></textarea></label>
+<p class="hint">Notes are saved with the project as you type.</p>
+<menu><button value="ok">Close</button></menu></form></dialog>
 <dialog id="dPhone" class="pd"><form method="dialog"><h3>Phone as a camera</h3>
-<p class="hint">Any phone with a browser — Android (Chrome) or iPhone (Safari), no app to install. Keep the phone and this computer on the same Wi-Fi. The live picture comes over the network; on Capture the phone takes a full photo and sends it here.</p>
-<div class="phgrid"><div id="phQR"></div><div class="phside">
+<p class="hint">Pick one way. Both give a live picture and full photos on Capture.</p>
+<div class="phcols">
+<section class="phcard">
+  <div class="phh"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ff3b30" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><circle cx="12" cy="17.5" r="1"/></svg><h4>Cranimator Camera app</h4><span class="phrec">Recommended</span></div>
+  <div class="phchips"><span>Android 8+</span><span>No internet needed</span><span>Fastest shots</span></div>
+  <ol class="hint phsteps"><li>Install the app on the phone.</li><li>Open it: the phone shows its address.</li><li>Type the address here and press Connect.</li></ol>
+  <label class="phlbl" for="phAddr">Phone address</label>
+  <div class="row"><input type="text" id="phAddr" placeholder="192.168.1.23" spellcheck="false" autocomplete="off"><button type="button" id="phAppGo" class="primary">Connect</button><button type="button" id="phAppOff">Disconnect</button></div>
+  <label class="fld"><span>On Capture</span><select id="phAppShot"><option value="best">Best quality — slower</option><option value="std">Full photo — fast</option><option value="live">Live picture — fastest, lower resolution</option></select></label>
+  <p id="phAppStat" class="hint"></p>
+  <p class="hint">No Wi-Fi? Switch on the phone’s hotspot and connect this computer to it. Shoot from here, with Capture on the phone, its volume buttons or a Bluetooth remote.</p>
+</section>
+<section class="phcard">
+  <div class="phh"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7fb0ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/></svg><h4>Browser page</h4></div>
+  <div class="phchips"><span>Android and iPhone</span><span>Nothing to install</span><span>Needs internet</span></div>
+  <div class="phqrrow"><div id="phQR"></div><ol class="hint phsteps"><li>Scan the code with the phone camera.</li><li>Tap <b>Connect to Cranimator</b>.</li></ol></div>
+  <p class="hint">Can’t scan? <button type="button" id="phCopy" class="phlnk">Copy the link</button> and send it to the phone in a messenger.</p>
+  <a id="phLink" target="_blank" rel="noopener" hidden></a>
+  <div class="row"><button type="button" id="phNew">New code</button><button type="button" id="phOff">Disconnect</button></div>
   <p id="phStat" class="hint"></p>
-  <ol class="hint phsteps"><li>Scan the code with the phone camera and open the link.</li><li>Tap <b>Connect to Cranimator</b> and allow the camera.</li><li>Put the phone on a tripod, sideways.</li></ol>
-  <a id="phLink" target="_blank" rel="noopener" class="hint phlink"></a>
-  <div class="row"><button type="button" id="phCopy">Copy link</button><button type="button" id="phNew">New code</button><button type="button" id="phOff">Disconnect</button></div>
-  <p class="hint">The code stays the same: if Wi-Fi drops or a page is reloaded, the phone comes back by itself while its page is open. New code makes old links stop working.</p>
-  <label class="fld"><span>On Capture</span><select id="phShot"><option value="photo">Full photo — best quality, slower</option><option value="frame">Full-size video frame — fast</option><option value="live">Live picture — fastest, lower resolution</option></select></label>
-</div></div>
-<details><summary>Connection settings</summary>
-  <label class="fld"><span>Phone page address</span><input type="text" inputmode="url" id="phUrl" placeholder="https://…/phone/"></label>
-  <label class="fld"><span>Pairing server</span><input type="text" id="phSig" placeholder="wss://0.peerjs.com/peerjs (default)"></label>
-  <p class="hint">The pairing server only introduces the two devices; pictures go straight from the phone to this computer. An internet connection is needed for pairing.</p>
-</details>
-<details><summary>Other ways: webcam apps</summary>
+  <p class="hint">The code stays the same: if Wi-Fi drops, the phone comes back by itself while its page is open.</p>
+  <div class="phset">
+    <label class="fld"><span>On Capture</span><select id="phShot"><option value="photo">Full photo — best quality</option><option value="frame">Video frame — fast</option><option value="live">Live picture — fastest</option></select></label>
+    <details><summary>Connection settings</summary>
+      <label class="fld"><span>Phone page address</span><input type="text" inputmode="url" id="phUrl" placeholder="https://…/phone/"></label>
+      <label class="fld"><span>Pairing server</span><input type="text" id="phSig" placeholder="wss://0.peerjs.com/peerjs (default)"></label>
+      <p class="hint">The pairing server only introduces the two devices; pictures go straight from the phone to this computer.</p>
+    </details>
+  </div>
+</section>
+</div>
+<div class="phfoot"><details><summary>Other ways: webcam apps</summary>
 <h4>iPhone + Mac</h4>
       <p class="hint">Continuity Camera — built in, free. iOS 16+, macOS 13+. Mount the iPhone in landscape near the Mac, then reconnect the camera here and choose the iPhone.</p>
       <h4>Android + Windows 11</h4>
       <p class="hint">Phone Link — built in, free. Settings → Bluetooth &amp; devices → Mobile devices → Manage devices → turn on “Use as a connected camera”.</p>
       <h4>Any phone, any computer</h4>
       <p class="hint">Iriun Webcam, DroidCam or Camo: install the app on the phone and the desktop driver on the computer, connect by USB or Wi-Fi. Use USB for a stable picture, and lock exposure and focus in the phone app.</p>
-      
 </details>
-<menu><button value="ok">Close</button><button type="button" id="bCamList">Refresh camera list</button></menu></form></dialog>
+<menu><button value="ok">Close</button><button type="button" id="bCamList">Refresh camera list</button></menu></div></form></dialog>
 
 <dialog id="dHelpDoc" class="pd"><form method="dialog"><h3>Help</h3><p class="hint">The user guide will be added here.</p><menu><button value="ok">Close</button></menu></form></dialog>
 
-<div id="mkPop" hidden><div class="sw"></div><textarea placeholder="Comment (also shown in the X-Sheet)" maxlength="200"></textarea><div class="row"><button class="del">Remove mark</button><button class="ok">Done</button></div></div>
+<div id="mkPop" hidden><div class="sw"></div><textarea placeholder="Comment (shown on the picture when this frame is on screen)" maxlength="200"></textarea><div class="row"><button class="del">Remove mark</button><button class="ok">Done</button></div></div>
 <dialog id="dAbout" class="pd"><form method="dialog"><h3>About Cranimator</h3>
 <p><span class="logo"><svg aria-hidden="true"><use href="#i-logo"/></svg><span class="lgt"><span class="wm"><i>cr</i>animator</span><small id="abVer"></small><small class="crtag"></small></span></span></p>
 <p class="hint">Stop-motion capture studio.</p>
@@ -59,7 +82,7 @@
  <div class="spb">
   <section><h3>New project</h3>
    <label class="fld"><span>Name</span><input type="text" id="npName"></label>
-   <label class="fld"><span>Resolution</span><select id="npRes"><option value="1280x720">1280×720 (HD)</option><option value="1920x1080">1920×1080 (Full HD)</option><option value="2560x1440">2560×1440</option><option value="3840x2160">3840×2160 (4K)</option><option value="640x480">640×480</option></select></label>
+   <label class="fld"><span>Project resolution</span><select id="npRes"><option value="1280x720">1280×720 (HD)</option><option value="1920x1080">1920×1080 (Full HD)</option><option value="2560x1440">2560×1440</option><option value="3840x2160">3840×2160 (4K)</option><option value="640x480">640×480</option></select></label>
    <label class="fld"><span>Frame rate</span><input type="number" id="npFps" min="1" max="60" value="12"></label>
    <div class="fld"><span>Location</span><span id="npDir" class="hint">Browser storage only</span></div>
    <div class="row"><button id="npDirBtn">Choose folder on disk…</button><button id="npDirOff" hidden>Clear</button></div>

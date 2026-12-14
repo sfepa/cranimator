@@ -3,9 +3,8 @@
   <span class="logo"><svg aria-hidden="true"><use href="#i-logo"/></svg><span class="lgt"><span class="wm"><i>cr</i>animator</span><small id="hdVer"></small></span></span>
   <div class="mwrap"><button id="bProjMenu" aria-haspopup="true">Project ▾</button>
     <div class="menu" id="projMenu" hidden>
-      <button data-pm="new">New project…</button><button data-pm="open">Open project…</button><button data-pm="import">Import frames…</button><button data-pm="save">Save project <kbd>Ctrl+S</kbd></button><button data-pm="settings">Project settings…</button>
-      <hr><div class="sub"><button data-pm="ui">Buttons <span>▸</span></button><div class="menu submenu" id="uiMenu" hidden><button data-pm="ui-text">Text</button><button data-pm="ui-icons">Icons</button><button data-pm="ui-both">Icons + text</button></div></div><button data-pm="hints">Show descriptions</button>
-      <hr><button data-pm="phone">Phone as a camera…</button><button data-pm="keys">Keyboard shortcuts <kbd>?</kbd></button>
+      <button data-pm="new">New project…</button><button data-pm="open">Open project…</button><button data-pm="import">Import frames…</button><button data-pm="save">Save project <kbd>Ctrl+S</kbd></button><button data-pm="settings">Project settings…</button><button data-pm="phone">Phone as a camera…</button>
+      <hr><div class="sub"><button data-pm="ui">Buttons <span>▸</span></button><div class="menu submenu" id="uiMenu" hidden><button data-pm="ui-text">Text</button><button data-pm="ui-icons">Icons</button><button data-pm="ui-both">Icons + text</button></div></div><button data-pm="hints">Show descriptions</button><button data-pm="keys">Keyboard shortcuts <kbd>?</kbd></button>
       <hr><button data-pm="help">Help</button><button data-pm="about">About Cranimator</button>
     </div></div>
   <div class="mwrap"><button id="bSceneMenu" aria-haspopup="true">Scene ▾</button>
@@ -13,7 +12,7 @@
   <span id="projName" class="pname"></span>
   <select id="scenesel" title="Scene"></select>
   <span class="sp"></span>
-  <button id="bExport" title="PNG sequence, MP4 or MOV">Export…</button>
+  <button id="bNotes" title="Notes for the project and for this scene: the scene from the script, the shooting setup">Notes</button><button id="bExport" title="PNG sequence, MP4 or MOV">Export…</button>
   <button id="bFull" title="Full screen (F)">Full screen</button>
   <button id="bPanel" title="Show / hide the tools panel (P)">Tools</button>
   <input type="file" id="fImg" accept="image/*,.zip" multiple hidden>
@@ -27,8 +26,8 @@
   <section id="stage">
     <canvas id="view"></canvas>
     <canvas id="draw"></canvas>
-    <canvas id="curv"></canvas><canvas id="mpath"></canvas>
-    <div id="hud"></div>
+    <canvas id="curv"></canvas><canvas id="mpath"></canvas><div id="pfwrap"><div id="pframe"><span></span></div></div>
+    <div id="hud"></div><div id="vstate" aria-live="polite"></div>
     <div id="nocam"><p>No camera connected</p><button id="bCamStart">Connect camera</button><p class="hint">Your browser will ask for permission to use the camera</p></div>
     <div id="count"></div>
     <div id="zbadge" title="View zoom — click to fit (Ctrl + wheel to zoom, Ctrl + drag to pan)">100%</div>
@@ -76,7 +75,8 @@
     <div class="pane" id="p-cam">
       <h4>Camera</h4>
       <select id="camsel"></select>
-      <label>Resolution <select data-set="res"><option value="640x480">640×480</option><option value="1280x720">1280×720 (HD)</option><option value="1920x1080">1920×1080 (Full HD)</option><option value="2560x1440">2560×1440</option><option value="3840x2160">3840×2160 (4K)</option></select></label>
+      <label>Resolution <span class="cwrap"><span class="reswarn" hidden tabindex="0">!</span><select class="camres"></select></span></label>
+      <label><input type="checkbox" data-set="pframe"> Show the project frame on the picture</label>
       <div class="row"><button id="bCamRe">Reconnect</button><span id="camInfo" class="hint"></span></div>
       <h4>Histogram</h4>
       <canvas id="histo"></canvas>
@@ -96,23 +96,26 @@
 
     <div class="pane" id="p-layers">
       <h4>Composition guides</h4>
-      <label>Grid <select data-set="grid"><option value="none">none</option><option value="thirds">thirds</option><option value="q4">4×4</option><option value="q6">6×6</option></select></label>
+      <label>Grid <select data-set="grid"><option value="none">none</option><option value="thirds">3×3</option><option value="q4">4×4</option><option value="q6">6×6</option></select></label>
       <label><input type="checkbox" data-set="cross"> Centre cross</label>
       <label><input type="checkbox" data-set="safe"> Safe areas (90% and 80%)</label>
       <label>Aspect mask <select data-set="mask"><option value="none">none</option><option value="1">1:1</option><option value="1.3333">4:3</option><option value="1.7778">16:9</option><option value="1.85">1.85:1</option><option value="2.39">2.39:1</option></select></label>
       <label>Mask opacity <input type="range" data-set="maskOp" min="10" max="100"><output data-out="maskOp"></output></label>
       <h4>Drawing layer</h4>
-      <div class="row"><button data-tool="pen">Pen</button><button data-tool="line">Line</button><button data-tool="eraser">Eraser</button><button data-tool="curve">Curve</button></div>
+      <div class="row tgrp"><span class="tgl">Brush</span><button data-tool="pen" title="Pen: draw freehand">Pen</button><button data-tool="line" title="Line: drag a straight line">Line</button><button data-tool="eraser" title="Eraser">Eraser</button></div>
+      <div class="row tgrp"><span class="tgl">Curves</span><button data-tool="curve" title="Curve: click to add points, drag to pull smooth handles, Enter to finish">Curve</button><button data-tool="cedit" title="Edit curves: click a curve to choose it; drag points and handles; Alt+drag a sharp point to pull handles out; click on the chosen curve to add a point; choose an end point and click elsewhere to carry it on; Delete removes the chosen point; Enter to finish">Edit</button><button id="cvDel" title="Delete the selected point, or the selected curve">Delete</button></div>
       <div class="row"><input type="color" data-set="penColor" title="Colour"><label>Size <input type="range" data-set="penSize" min="0.5" max="15" step="0.5"></label></div>
       <label>Opacity <input type="range" data-set="drawOp" min="10" max="100"><output data-out="drawOp"></output></label>
       <div class="row"><label><input type="checkbox" data-set="drawOn"> Show</label><button id="bDrawClr">Clear layer</button></div>
       <p class="hint">Draw arcs, paths and key poses. The layer never goes into captures. Ctrl+Z undoes a stroke while a tool is active.</p>
-      <p class="hint"><b>Curve:</b> click to add points, drag while clicking to pull smooth handles, click the first point to close, double-click or Enter to finish. With Curve active, drag any point or handle to edit it (Alt+drag breaks a handle); click a curve’s point to select it and press Delete to remove the curve. Colour and size apply to the selected curve.</p>
+      <p class="hint"><b>Curve:</b> click to add points, drag while clicking to pull smooth handles, click the first point to close; Enter finishes and puts the tool away. <b>Edit:</b> click a line to choose it; drag points and handles (Alt+drag a handle breaks it, Alt+drag a sharp point pulls handles out); click on the chosen line to add a point there; choose an end point and click elsewhere to carry the line on; a chosen point goes with Delete. Colour and size apply to the selected curve.</p>
       <h4>Motion path</h4>
-      <div class="row"><button data-tool="path">Draw path</button><label><input type="checkbox" data-set="pathOn"> Show</label><label><input type="checkbox" data-set="pathNums"> Numbers</label></div>
+      <div class="row tgrp"><span class="tgl">Path</span><button data-tool="path" title="Draw a path: click for points, drag for smooth handles, Enter to finish">Draw path</button><button data-tool="pedit" title="Edit paths: click a path to choose it; drag points and handles; Alt+drag a sharp point to pull handles out; click on the chosen path to add a point; choose an end point and click elsewhere to carry the path on; Delete removes the chosen point; Enter to finish">Edit path</button></div>
+      <div class="row"><label><input type="checkbox" data-set="pathOn"> Show</label><label><input type="checkbox" data-set="pathNums"> Numbers</label></div>
+      <label>Opacity <input type="range" data-set="pathOp" min="10" max="100"><output data-out="pathOp"></output></label>
       <div id="mpBox" hidden>
-        <label>Path <select id="mpSel"></select></label>
-        <div class="row"><label>Frames <input type="number" id="mpN" min="2" max="999"></label><label>Starts at frame <input type="number" id="mpStart" min="1"></label><button id="mpHere" title="Start the path at the frame you shoot next">Next shot</button></div>
+        <label>Numbering <select id="mpNum"><option value="abs">Absolute — timeline frame numbers</option><option value="rel">Relative — from 1</option></select></label>
+        <div class="row"><label>Frames <input type="number" id="mpN" min="2" max="999"></label><label>Starts at frame <input type="number" id="mpStart" min="1"></label><button id="mpHere" title="Set Starts at frame to the frame the next shot goes to (where LIVE is): the path’s first tick is the next frame you shoot">From LIVE</button></div>
         <label>Easing <select id="mpEase"><option value="linear">Linear (even spacing)</option><option value="in">Ease in (slow start)</option><option value="out">Ease out (slow stop)</option><option value="inout">Ease in-out</option><option value="strong">Strong ease in-out</option><option value="custom">Custom</option></select></label>
         <canvas id="mpGraph"></canvas>
         <div class="row"><button id="mpRev" title="Swap the start and end of the path">Reverse</button><button id="mpDel">Delete path</button></div>
@@ -132,16 +135,17 @@
       <div class="sl"><span>Opacity</span><input type="range" data-ref="op" min="0" max="100"><output data-rout="op"></output></div>
       <label>Blend <select data-ref="blend"><option value="normal">Normal</option><option value="diff">Difference</option></select></label>
       <h4>Position</h4>
-      <div class="row"><button id="bRefMove">Move tool</button><button id="bRefReset">Reset position</button></div>
+      <div class="row tgrp"><button id="bRefMove" title="Move tool: drag on the view to move, scroll to scale, Shift+drag to rotate">Move tool</button><button id="bRefFx" title="Flip horizontally">Flip horizontally</button><button id="bRefFy" title="Flip vertically">Flip vertically</button><button id="bRefReset" class="txt">Reset position</button></div>
       <p class="hint">With the Move tool: drag on the view to move, scroll to scale, Shift+drag to rotate.</p>
-      <div class="sl"><span>X, %</span><input type="range" data-ref="x" min="-100" max="100" step="0.5"><output data-rout="x"></output></div>
-      <div class="sl"><span>Y, %</span><input type="range" data-ref="y" min="-100" max="100" step="0.5"><output data-rout="y"></output></div>
-      <div class="sl"><span>Scale, %</span><input type="range" data-ref="scale" min="10" max="400"><output data-rout="scale"></output></div>
-      <div class="sl"><span>Rotate, °</span><input type="range" data-ref="rot" min="-180" max="180"><output data-rout="rot"></output></div>
+      <div class="sl"><span>X, %</span><input type="range" data-ref="x" min="-100" max="100" step="0.5"><input type="number" class="num" data-ref="x" min="-100" max="100" step="0.5"></div>
+      <div class="sl"><span>Y, %</span><input type="range" data-ref="y" min="-100" max="100" step="0.5"><input type="number" class="num" data-ref="y" min="-100" max="100" step="0.5"></div>
+      <div class="sl"><span>Scale, %</span><input type="range" data-ref="scale" min="10" max="400"><input type="number" class="num" data-ref="scale" min="10" max="400" step="1"></div>
+      <div class="sl"><span>Rotate, °</span><input type="range" data-ref="rot" min="-180" max="180"><input type="number" class="num" data-ref="rot" min="-180" max="180" step="1"></div>
       <h4>Timing</h4>
       <label>Start offset, frames <input type="number" data-ref="offset" step="1"></label>
       <label>Hold each reference frame <input type="number" data-ref="step" min="1" max="24"></label>
       <label><input type="checkbox" data-ref="loop"> Loop the reference</label>
+      <label id="refSoundRow" hidden><input type="checkbox" data-ref="sound"> Play its sound <span class="hint" id="refNoSound"></span></label>
       <p class="hint">Reference frame follows the timeline: frame N of the animation shows reference frame N (+ offset). For video the time is N ÷ scene frame rate. Hold applies to image sequences.</p>
       </div>
     </div>
@@ -151,6 +155,7 @@
       <p class="hint">Check the lighting for chroma or luma keying while you shoot. Works on live view and shot frames; never affects captures or export. Onion skin is hidden while the proof is on. Toggle with K.</p>
       <div class="row"><button id="bProof" title="Keying soft proof on / off (K)">Proof</button></div>
       <label>Mode <select data-set="proof"><option value="off">Off</option><option value="matte">Key matte (black / white)</option><option value="comp">Key composite</option><option value="even">Background evenness</option><option value="bw">High-contrast B/W</option></select></label>
+      <p class="hint"><b>Matte:</b> the subject should be solid white and the screen solid black. Grey on the screen means uneven light or shadows; grey inside the subject means spill or colours too close to the key. <b>Evenness:</b> the screen should be one colour band. Several bands mean uneven light — move or soften the screen lights. Keep the subject away from the screen to avoid shadows and spill.</p>
       <h4>Key colour</h4>
       <div class="row"><input type="color" data-set="keyColor" title="Key colour"><button id="bPick">Pick from view</button><button id="kGreen">Green</button><button id="kBlue">Blue</button></div>
       <div class="sl"><span>Tolerance</span><input type="range" data-set="keyTol" min="0" max="100"><output data-out="keyTol"></output></div>
@@ -160,9 +165,6 @@
       <h4>High-contrast B/W</h4>
       <div class="sl"><span>Threshold</span><input type="range" data-set="bwThr" min="0" max="100"><output data-out="bwThr"></output></div>
       <div class="sl"><span>Softness</span><input type="range" data-set="bwSoft" min="0" max="50"><output data-out="bwSoft"></output></div>
-      <h4>Reading the proof</h4>
-      <p class="hint"><b>Matte:</b> the subject should be solid white and the screen solid black. Grey on the screen means uneven light or shadows; grey inside the subject means spill or colours too close to the key.</p>
-      <p class="hint"><b>Evenness:</b> the screen should be one colour band. Several bands mean uneven light — move or soften the screen lights. Keep the subject away from the screen to avoid shadows and spill.</p>
     </div>
 
     <div class="pane" id="p-audio">
@@ -184,7 +186,7 @@
       <label><input type="checkbox" data-set="stabLive"> Align the live view and show the offset</label>
       <label><input type="checkbox" data-set="stabMarks"> Show mark boxes</label>
       <div class="row"><button id="stRun">Analyze all frames</button><span id="stInfo" class="hint"></span></div>
-      <p class="hint">Use two marks far apart to also correct rotation. Keep only one cross inside each dashed search area. Frames where the marks were not found get “!” on the timeline: view one and use Alt + arrows to nudge it (Shift = 10 px), Alt + [ / ] to rotate. Gaps at the edges are hidden later by a mask.</p>
+      <p class="hint">To correct a mark later press Set marks again: drag a box to move it, its corner to resize it; Delete removes the chosen one. Use two marks far apart to also correct rotation. Keep only one cross inside each dashed search area. Frames where the marks were not found get “!” on the timeline: view one and use Alt + arrows to nudge it (Shift = 10 px), Alt + [ / ] to rotate. Gaps at the edges are hidden later by a mask.</p>
       <h4>Reduce flicker</h4>
       <label><input type="checkbox" data-set="deflick"> Even out brightness between shots</label>
       <p class="hint">For light that changes a little from shot to shot (daylight, mains-powered lamps, a camera in auto mode). Each frame is brought to the brightness and colour of its neighbours; slow, deliberate changes stay. The shots themselves are not changed: tick it in Export to apply it to the exported files.</p>
@@ -246,7 +248,7 @@
   <div class="lh lh-r" title="Ruler — drag on it to scrub"></div>
   <div id="hRefs"></div>
   <div class="lh lh-tl" title="Frames"><svg class="li"><use href="#i-camera"/></svg></div>
-  <div class="lh lh-wave" id="hWave" hidden title="Audio"><svg class="li"><use href="#i-audio"/></svg></div>
+  <button class="lh lh-wave" id="hWave" hidden title="Audio — click to minimize or maximize"><span class="eye" id="aEye" data-eye="1" title="Turn the sound track off or on"></span><svg class="li kind"><use href="#i-audio"/></svg></button>
 </div><div id="tlwrap"><div id="tlin"><div id="rulerBox"><canvas id="ruler"></canvas></div><div id="rtracks"></div><div id="tl"></div><canvas id="wave"></canvas><div id="phead"></div></div></div></div>
 </div>
 
