@@ -28,6 +28,7 @@ function refLen(l){if(l.loop)return 0;const off=l.offset||0;
 function refLenEx(){if(!SC)return 0;let m=0;for(const l of layers())m=Math.max(m,refLen(l));if(!m&&A.buf)m=Math.max(0,Math.ceil((A.buf.duration+(SC.audioOffset||0))*SC.fps));return m}
 function sceneEx(){return Math.max(exAt(len()),refLenEx())}
 const getRefBmp=(l,i)=>{const r=rtOf(l),sid=SC.id;return lru(r.cache,r.pend,40,i,()=>DB.get('blobs',`rs:${sid}:${l.id}:${i}`).then(x=>x?createImageBitmap(x.prev):null))};
+const EYE_ON='<svg class="li" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',EYE_OFF='<svg class="li" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.1 3.9M6.3 6.3A17 17 0 0 0 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.2-1.5"/></svg>';
 function renderRefTracks(){
   const box=$('#rtracks'),hb=$('#hRefs'),L=layers();if(!SC||!L.length){box.innerHTML='';hb.innerHTML='';return}
   const CW=CWe(),W=tlW();let th='',hh='';
@@ -40,7 +41,7 @@ function renderRefTracks(){
     else if(l.dur&&isFinite(l.dur)){const N=Math.min(3000,Math.ceil(l.dur*SC.fps));
       for(let k=0;k<N;k++){const e=k-off;if(e<0)continue;const x=e===liveEx()?e*CW:xOf(e),x2=xEnd(e+1);if(x>W)break;c+=`<div data-v="${k}" style="left:${x}px;width:${x2-x}px"></div>`}}
     th+=`<div class="rtrack${l.min?' min':''}${l.on?'':' off'}${l.id===SC.refSel?' rsel':''}" data-l="${l.id}" style="width:${W}px"><div class="rtCells">${c}</div></div>`;
-    hh+=`<button class="lh hRef${l.min?' min':''}" data-l="${l.id}" title="${esc(l.name)} — click to minimize or maximize"><svg class="li"><use href="#i-${l.kind==='video'?'film':'image'}"/></svg><span class="chev">▾</span></button>`;
+    hh+=`<button class="lh hRef${l.min?' min':''}" data-l="${l.id}" title="${esc(l.name)} — click to minimize or maximize"><span class="eye${l.on?'':' off'}" data-eye="1" title="${l.on?'Hide':'Show'} this reference (R)">${l.on?EYE_ON:EYE_OFF}</span><svg class="li kind"><use href="#i-${l.kind==='video'?'film':'image'}"/></svg><span class="chev">▾</span></button>`;
   }
   box.innerHTML=th;hb.innerHTML=hh;fillRefThumbs();
 }
@@ -59,7 +60,8 @@ async function loadLayerThumbs(l){
     try{r.vthumbs[k]=URL.createObjectURL(await toBlob(c,'image/jpeg',.7))}catch(e){}if(k%8===7)fillRefThumbs()}
   fillRefThumbs();v.removeAttribute('src');v.load();
 }
-$('#hRefs').addEventListener('click',e=>{const b=e.target.closest('.hRef');if(!b)return;const l=layers().find(x=>x.id===b.dataset.l);if(!l)return;l.min=!l.min;saveScene();renderTL()});
+$('#hRefs').addEventListener('click',e=>{const b=e.target.closest('.hRef');if(!b)return;const l=layers().find(x=>x.id===b.dataset.l);if(!l)return;
+  if(e.target.closest('[data-eye]')){l.on=!l.on;saveScene();renderTL();syncRef();return}l.min=!l.min;saveScene();renderTL()});
 $('#rtracks').addEventListener('click',e=>{const t=e.target.closest('.rtrack');if(!t)return;SC.refSel=t.dataset.l;saveScene();syncRef();renderRefTracks()});
 function layerInfo(l){const r=RT.get(l.id);return l.kind==='seq'?`${l.count} image${l.count===1?'':'s'}`:`video${l.dur?' · '+l.dur.toFixed(1)+' s':''}`}
 function renderRefList(){

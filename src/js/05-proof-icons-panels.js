@@ -56,7 +56,7 @@ const IC=[['#bHome','first','First'],['#bPrev','prev','Back'],['#bRev','rplay','
   ['#tDup','dup','Duplicate'],['#tMark','star','Mark'],['#tDel','del','Delete'],['#tHm','hminus','Hold −'],['#tHp','hplus','Hold +'],['#tRev','rev','Reverse'],
   ['#tIn','in','In'],['#tOut','out','Out'],['#tClr','clrio','Clear In/Out'],['#tUndo','undo','Undo'],['#tRedo','redo','Redo'],
   ['#zOut','zout','−'],['#zIn','zin','+'],['#zFit','fit','Fit'],
-  ['#bProjMenu','folder','Project ▾'],['#bSceneMenu','scene','Scene ▾'],['#bImport','import','Import frames'],['#bExport','export','Export…'],['#bFull','full','Full screen'],['#bHelp','keys','Shortcuts'],
+  ['#bProjMenu','folder','Project ▾'],['#bSceneMenu','scene','Scene ▾'],['#bImport','import','Import frames'],['#bNotes','notes','Notes'],['#bExport','export','Export…'],['#bFull','full','Full screen'],['#bHelp','keys','Shortcuts'],
   ['#bPanel','panel','Tools'],['[data-tog=onionOn]','onion','Onion skin'],['#bPick','pick','Pick from view'],['[data-tool=curve]','curve','Curve'],['#bRefMove','move','Move tool'],['#bRefFx','fliph','Flip horizontally'],['#bRefFy','flipv','Flip vertically'],['[data-tool=pen]','pen','Pen'],['[data-tool=line]','line','Line'],['[data-tool=eraser]','eraser','Eraser'],['[data-tool=cedit]','nodes','Edit'],['#cvDel','del','Delete'],['[data-tool=path]','path','Draw path'],['[data-tool=pedit]','pathedit','Edit path'],
   ['[data-tab=shoot]','camera','Capture'],['[data-tab=onion]','onion','Onion'],['[data-tab=cam]','sliders','Camera'],['[data-tab=layers]','grid','Guides'],['[data-tab=ref]','image','Reference'],
   ['[data-tab=audio]','audio','Audio'],['[data-tab=fix]','stab','Correct'],['[data-tab=play]','playback','Playback'],['[data-tab=key]','proof','Key'],['[data-tab=proj]','folder','Project'],['[data-tab=phone]','phone','Phone']];
@@ -66,6 +66,17 @@ for(const [sel,ic,txt] of IC)for(const b of $$(sel))setBtn(b,ic,txt);
 $$('.tgrp button:not(.txt)').forEach(b=>b.classList.add('io'));/* tool buttons: icon only, the name is in the tooltip */
 {const b=$('#bPanel');b.dataset.side='';}
 
+/* ---------- Notes for the project and the scene ---------- */
+$('#bNotes').addEventListener('click',()=>{if(!PR||!SC)return toast('Open a project first');$('#ntProj').value=PR.notes||'';$('#ntScene').value=SC.notes||'';
+  $('#ntScL').textContent='Scene “'+(SC.name||'Scene')+'” — what happens in it, from the script; notes for this scene';$('#dNotes').showModal()});
+$('#ntProj').addEventListener('input',e=>{if(!PR)return;PR.notes=e.target.value;saveProj()});
+$('#ntScene').addEventListener('input',e=>{if(!SC)return;SC.notes=e.target.value;saveScene()});
+/* ---------- Tools headings fold their section (click the heading); remembered ---------- */
+function foldSet(h,on,quiet){h.classList.toggle('fold',on);for(let el=h.nextElementSibling;el&&el.tagName!=='H4';el=el.nextElementSibling)el.classList.toggle('folded',on);
+  if(!quiet){const f=new Set(SET.folds||[]);on?f.add(h.dataset.fk):f.delete(h.dataset.fk);SET.folds=[...f];saveSet()}}
+for(const h of $$('.pane h4')){const pane=h.closest('.pane');h.dataset.fk=(pane&&pane.id||'')+':'+h.firstChild.textContent.trim();h.title='Click to fold or unfold';
+  h.addEventListener('click',e=>{if(e.target.closest('.info,button,input,select,a'))return;foldSet(h,!h.classList.contains('fold'))});
+  if((SET.folds||[]).includes(h.dataset.fk))foldSet(h,true,true)}
 /* ---------- descriptions: inline text or (i) tooltips ---------- */
 const tipEl=document.createElement('div');tipEl.id='tip';document.body.append(tipEl);
 {let lastP=null,lastI=null;
