@@ -4,7 +4,8 @@ document.addEventListener('keydown',e=>{
   if(document.querySelector('dialog[open]')||$('#busy').classList.contains('show'))return;
   if(anyMenu()){if(e.key==='Escape'){closeMenus();e.preventDefault()}return}
   if(S.markTool&&e.key==='Escape'){setMarkTool(false);e.preventDefault();return}
-  if(vecOn()&&!e.ctrlKey&&!e.metaKey){if(e.key==='Enter'){finishCurve();e.preventDefault();return}if((e.key==='Delete'||e.key==='Backspace')&&deleteCurveSel()){e.preventDefault();return}if(e.key==='Escape'&&CVnew){finishCurve();e.preventDefault();return}}
+  if(S.markTool&&(e.key==='Delete'||e.key==='Backspace')&&SC.stab&&SC.stab.marks[S.markSel]){SC.stab.marks.splice(S.markSel,1);S.markSel=-1;if(!SC.stab.marks.length)SC.stab.refId=null;SC.frames.forEach(f=>delete f.st);stChanged();e.preventDefault();return}
+  if(vecOn()&&!e.ctrlKey&&!e.metaKey&&!(e.target.matches&&e.target.matches('input,textarea,select'))){if(e.key==='Enter'||e.key==='Escape'){finishCurve();setTool(drawTool);e.preventDefault();return}if((e.key==='Delete'||e.key==='Backspace')&&(deletePointSel()||deleteCurveSel())){e.preventDefault();return}}
   const t=e.target;if(t.matches&&t.matches('input[type=text],input[type=number],textarea,select'))return;
   const k=e.key,c=e.code,ctrl=e.ctrlKey||e.metaKey;
   if(ctrl){

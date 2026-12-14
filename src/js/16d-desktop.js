@@ -163,7 +163,7 @@ if(window.crDesktop){
   async function forget(p){const own=scenes.filter(s=>s.projectId===p.id);
     for(const s of own){await delAllRefs(s);for(const k of ['audio:','draw:'])await DB.del('blobs',k+s.id);await DB.del('scenes',s.id)}
     await DB.del('projects',p.id);scenes=scenes.filter(s=>s.projectId!==p.id);projects=projects.filter(x=>x!==p)}
-  $('#psDel').textContent='Remove from the list…';
+  $('#psDel').hidden=true;
   $('#psDel').addEventListener('click',async e=>{if(!PR||!PR.path)return;e.stopImmediatePropagation();
     const o=await ask(`Remove “${PR.name}” from the list?`,[{type:'note',text:`The project folder and all its files stay where they are: ${PR.path}. Open the project again any time with Open project….`}],'Remove');if(!o)return;
     $('#dProj').close();await window.__crFlush();clearRefs();const p=PR;stopPlay();PR=null;SC=null;tl.innerHTML='';await forget(p);try{await gc()}catch(x){}updProjUI();showSplash();toast(`“${p.name}” removed from the list`)},true);
