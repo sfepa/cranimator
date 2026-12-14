@@ -151,7 +151,7 @@ function playAudio(from,dur){
   for(const l of layers()){if(l.kind!=='video'||!l.on||l.sound===false)continue;const r=RT.get(l.id);if(!r||!r.abuf)continue;
     const c=actx(),o=from+(l.offset||0)/SC.fps;if(o<0||o>=r.abuf.duration)continue;const sn=c.createBufferSource(),g=c.createGain();sn.buffer=r.abuf;g.gain.value=SET.vol/100;sn.connect(g);g.connect(c.destination);
     if(dur!=null)sn.start(c.currentTime,o,Math.min(dur,r.abuf.duration-o));else sn.start(c.currentTime,o);A.more.push(sn)}
-  if(!A.buf)return;const c=actx();
+  if(!A.buf||SC.audOff)return;const c=actx();
   let off=from-(SC.audioOffset||0),when=c.currentTime;
   if(off<0){when-=off;if(dur!=null){dur+=off;if(dur<=0)return}off=0}
   if(off>=A.buf.duration)return;
@@ -170,13 +170,13 @@ async function setAudio(file){
   catch(e){toast('Could not read the audio: '+e.message)}
 }
 $('#bAudio').addEventListener('click',()=>$('#fAudio').click());
-$('#hWave').addEventListener('click',()=>{if(!SC)return;SC.audMin=!SC.audMin;saveScene();drawWave()});
+$('#hWave').addEventListener('click',e=>{if(!SC)return;if(e.target.closest('[data-eye]')){SC.audOff=!SC.audOff;saveScene();if(SC.audOff)stopAudio();drawWave();return}SC.audMin=!SC.audMin;saveScene();drawWave()});
 $('#fAudio').addEventListener('change',e=>{if(e.target.files[0])setAudio(e.target.files[0]);e.target.value=''});
 $('#bAudioDel').addEventListener('click',async()=>{await DB.del('blobs','audio:'+SC.id);await loadAudio();renderTL()});
 $('#aOff').addEventListener('change',e=>{SC.audioOffset=Number(e.target.value)||0;saveScene();renderTL()});
 function drawWave(){
   const cv=$('#wave');$('#hWave').hidden=!(A.buf&&SC);if(!A.buf||!SC){cv.style.display='none';return}
-  const mini=!!SC.audMin;$('#hWave').classList.toggle('min',mini);
+  const mini=!!SC.audMin;$('#hWave').classList.toggle('min',mini);{const ey=$('#aEye');ey.innerHTML=SC.audOff?EYE_OFF:EYE_ON;ey.classList.toggle('off',!!SC.audOff);ey.title=SC.audOff?'The sound track is off — click to turn it on':'Turn the sound track off'}cv.style.opacity=SC.audOff?.35:1;
   const fps=SC.fps,CW=CWe(),pps=CW*fps,off=SC.audioOffset||0,LW=liveW(),g0=liveEx()*CW,g1=g0+LW;
   const W=Math.min(32000,Math.max(tlW(),Math.ceil((A.buf.duration+off)*pps)+LW+4)),H=mini?13:46;
   cv.style.display='block';cv.width=W;cv.height=H;cv.style.width=W+'px';cv.style.height=H+'px';
