@@ -67,7 +67,7 @@ function phoneTrack(ms,tr){
   if($('#dPhone').open)setTimeout(()=>{if(PH.connected)$('#dPhone').close()},1500);
 }
 function phoneLost(why){{const po=$('#camsel option[value="__phone"]');if(po)po.remove()}
-  if(!PH.connected&&!PH.pc)return;const was=PH.connected;PH.connected=false;
+  if(!PH.connected&&!PH.pc)return;const was=PH.connected;PH.connected=false;PH.batt=null;
   phoneDropPc();
   for(const [,w] of PH.waiters)w.rej(new Error('phone disconnected'));PH.waiters.clear();
   if(stream&&video.srcObject===stream){stream=null;track=null;video.srcObject=null}
@@ -88,6 +88,7 @@ function phoneChannel(dc){
       const [w,h]=SET.res.split('x').map(Number);phoneSend({t:'photoRes',w,h});if(PH.app)phoneSend({t:'quality',v:appQuality()});if(phoneShot()==='frame')phoneSend({t:'hires',on:true});else if(m.photoSrc==='video'||phoneShot()==='live')phoneSend({t:'res',w,h})}
     else if(m.t==='settings'){PH.settings=m.settings||PH.settings;if(m.err)toast('Phone rejected the setting: '+m.err);syncPhoneCtl();updFocLock();updCam()}
     else if(m.t==='focused'){if(S.focusAt)S.focusAt.ok=!!m.ok}
+    else if(m.t==='battery'){PH.batt={v:+m.v,ch:!!m.ch}}
     else if(m.t==='photo'){PH.rx={id:m.id,size:m.size,mime:m.mime,parts:[],got:0,ms:m.ms||0};const w=PH.waiters.get(m.id);if(w&&w.taken)w.taken()}
     else if(m.t==='photo-end'){const rx=PH.rx;PH.rx=null;const w=PH.waiters.get(m.id);if(!w)return;PH.waiters.delete(m.id);
       if(!rx||rx.id!==m.id||rx.got!==rx.size)w.rej(new Error('photo arrived incomplete'));else{PH.last={total:performance.now()-w.t0,phone:rx.ms,size:rx.size};w.res(new Blob(rx.parts,{type:rx.mime||'image/jpeg'}));setTimeout(updCam,50)}}
