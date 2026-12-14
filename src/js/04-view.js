@@ -52,8 +52,11 @@ function hud(v){
   const fl=[];if(SET.onionOn&&SET.onion>0&&v.type==='live'&&!v.raw)fl.push((SET.onionMode==='diff'?'difference':'onion '+SET.onion+'%'));
   if(P.playing&&P.selPlay)fl.push('selection');if(SET.loop)fl.push('loop');if(SET.ping)fl.push('ping-pong');if(SET.black)fl.push('black');if(S.auto)fl.push('auto-toggle');
   if(SET.insert)fl.push('insert');if(SET.hires)fl.push('Hi-Res');if(SET.mute)fl.push('muted');if(layers().some(l=>l.on))fl.push('reference');if(S.refMove)fl.push('move reference');if(SET.proof!=='off')fl.push('proof: '+{matte:'key matte',comp:'key composite',even:'evenness',bw:'B/W'}[SET.proof]);
+  if(PH.connected&&PH.batt)fl.push(`phone battery ${PH.batt.v}%${PH.batt.ch?' · charging':''}`);
   /* states that change what is shot or shown get their own readable badge at the top right */
   {const st=[];if(ivT)st.push(`<span class="vs tl">● Time-lapse · ${ivLeft} left${ivLeft>0?` · next in ${Math.max(0,Math.ceil((ivNext-performance.now())/1000))} s`:''}</span>`);
+    if(P.playing){const f=fpsNow(performance.now());if(f!=null){const slow=f<SC.fps*.9;st.push(`<span class="vs fps${slow?' slow':''}" title="${slow?'Frames are not shown in time: the computer cannot keep up':'Playback keeps the frame rate'}">▶ ${f.toFixed(1)} / ${SC.fps} fps</span>`)}}
+    if(PH.connected&&PH.batt&&PH.batt.v<=15&&!PH.batt.ch)st.push(`<span class="vs bat">Phone battery ${PH.batt.v}% — plug it in</span>`);
     if(SET.stabOn)st.push(stabReady()?'<span class="vs stb">Stabilized</span>':'<span class="vs stb off">Stabilization on · no marks yet</span>');
     const h=st.join('');if(h!==S.vstate){S.vstate=h;$('#vstate').innerHTML=h}}{const m=stHud();if(m)fl.push(m)}if(S.markTool)fl.push('marks: drag a box around each cross · drag a box to move it, its corner to resize · Delete removes the chosen one');if(S.zoom>1)fl.push('zoom ×'+S.zoom);
   {const f=S.pos<n?SC.frames[S.pos]:null;$('#tMark').classList.toggle('on',!!(f&&f.mark))}
@@ -115,7 +118,7 @@ function render(now){
   if(SET.bright!==100||SET.contrast!==100||lb!==1)vx.filter=`brightness(${SET.bright*lb}%) contrast(${SET.contrast}%)`;
   if(v.type==='black'){vx.fillStyle='#000';vx.fillRect(r.x,r.y,r.w,r.h)}
   else if(v.type==='frame'){const f=SC.frames[v.idx];if(f){let b=(!P.playing&&SET.hires)?getFull(f.id):null;b=b||getBmp(f.id);
-      if(b){contain(vx,b,r,frameSt(f));lastBmp=b}else if(lastBmp){try{contain(vx,lastBmp,r)}catch(e){lastBmp=null}}}}
+      if(b){contain(vx,b,r,frameSt(f));lastBmp=b;if(P.playing&&FPSM.last!==v.idx+':'+P.lastI){FPSM.last=v.idx+':'+P.lastI;FPSM.shown.push(now)}}else if(lastBmp){try{contain(vx,lastBmp,r)}catch(e){lastBmp=null}}}}
   else if(camReady())drawLive(r);
   else{vx.fillStyle='#555';vx.font=`${14*d}px system-ui`;vx.textAlign='center';vx.fillText('no camera image',r.x+r.w/2,r.y+r.h-20*d)}
   vx.filter='none';

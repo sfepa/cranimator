@@ -87,7 +87,7 @@ function drawLayer(l,r,e){
   const k=Math.min(r.w/sw,r.h/sh)*l.scale/100,w=sw*k,h=sh*k;
   vx.save();vx.beginPath();vx.rect(r.x,r.y,r.w,r.h);vx.clip();
   vx.globalAlpha=l.op/100;if(l.blend==='diff')vx.globalCompositeOperation='difference';
-  vx.translate(r.x+r.w/2+l.x/100*r.w,r.y+r.h/2+l.y/100*r.h);vx.rotate(l.rot*Math.PI/180);
+  vx.translate(r.x+r.w/2+l.x/100*r.w,r.y+r.h/2+l.y/100*r.h);vx.rotate(l.rot*Math.PI/180);if(l.fx||l.fy)vx.scale(l.fx?-1:1,l.fy?-1:1);
   try{vx.drawImage(src,-w/2,-h/2,w,h)}catch(err){rt.last=null}
   vx.restore();
 }
@@ -99,13 +99,15 @@ function syncRef(){
   $$('[data-ref]').forEach(el=>{const k=el.dataset.ref;if(el.type==='checkbox')el.checked=k==='sound'?l.sound!==false:!!l[k];else if(document.activeElement!==el)el.value=l[k]});
   {const r=RT.get(l.id);$('#refSoundRow').hidden=l.kind!=='video';$('#refNoSound').textContent=r&&r.abuf?'':'(no sound found in this video)'}
   $$('[data-rout]').forEach(el=>el.textContent=+(+l[el.dataset.rout]).toFixed(1));
-  $('#bRefMove').classList.toggle('on',S.refMove);
+  $('#bRefMove').classList.toggle('on',S.refMove);$('#bRefFx').classList.toggle('on',!!l.fx);$('#bRefFy').classList.toggle('on',!!l.fy);
 }
 function setRef(k,v){const l=selLayer();if(!l)return;l[k]=v;saveScene();syncRef();if(['offset','step','loop','on'].includes(k))renderTL()}
 $$('[data-ref]').forEach(el=>{const k=el.dataset.ref;
   el.addEventListener(el.type==='checkbox'||el.tagName==='SELECT'||el.type==='number'?'change':'input',()=>{
-    let v=el.type==='checkbox'?el.checked:el.value;if(typeof REFDEF[k]==='number'){v=Number(v);if(!isFinite(v))return;if(k==='step')v=clamp(Math.round(v),1,24)}setRef(k,v)})});
-$('#bRefReset').addEventListener('click',()=>{const l=selLayer();if(!l)return;Object.assign(l,{x:0,y:0,scale:100,rot:0});saveScene();syncRef()});
+    let v=el.type==='checkbox'?el.checked:el.value;if(typeof REFDEF[k]==='number'){v=Number(v);if(!isFinite(v))return;if(k==='step')v=clamp(Math.round(v),1,24);if(el.min!==''&&el.max!=='')v=clamp(v,+el.min,+el.max)}setRef(k,v)})});
+$('#bRefReset').addEventListener('click',()=>{const l=selLayer();if(!l)return;Object.assign(l,{x:0,y:0,scale:100,rot:0,fx:false,fy:false});saveScene();syncRef()});
+$('#bRefFx').addEventListener('click',()=>{const l=selLayer();if(!l)return toast('Select a reference layer first');setRef('fx',!l.fx)});
+$('#bRefFy').addEventListener('click',()=>{const l=selLayer();if(!l)return toast('Select a reference layer first');setRef('fy',!l.fy)});
 $('#bRefMove').addEventListener('click',()=>{if(!selLayer())return toast('Select a reference layer first');S.refMove=!S.refMove;if(S.refMove&&drawTool)setTool(drawTool);if(S.refMove&&!selLayer().on)setRef('on',true);$('#stage').classList.toggle('move',S.refMove);syncRef()});
 let refDrag=null;
 vc.addEventListener('pointerdown',e=>{const l=selLayer();if(!S.refMove||!l)return;vc.setPointerCapture(e.pointerId);refDrag={x:e.clientX,y:e.clientY,R:{...l}}});

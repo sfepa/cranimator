@@ -50,7 +50,7 @@ if(savedV<7){SET.hints=false;SET.v=7;saveSet()}
 if(savedV<8){SET.insert=false;SET.liveLock=true;SET.onionOn=true;SET.v=8;saveSet()}
 if(savedV<9){SET.penSize=2;SET.v=9;saveSet()}
 if(SET.liveLock)SET.insert=false;
-const REFDEF={on:true,op:50,blend:'normal',x:0,y:0,scale:100,rot:0,offset:0,step:1,loop:false,min:false};
+const REFDEF={on:true,op:50,blend:'normal',x:0,y:0,scale:100,rot:0,fx:false,fy:false,offset:0,step:1,loop:false,min:false};
 
 /* ---------- IndexedDB ---------- */
 const DB={db:null,
