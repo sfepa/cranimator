@@ -66,7 +66,7 @@ async function phoneCapture(){
       const d=camDims(photo);{const [tw,th]=resWH(SET.res),k=Math.max(tw/d.w,th/d.h);if(k<1){d.w=Math.round(d.w*k/2)*2;d.h=Math.round(d.h*k/2)*2}}/* bigger than the camera resolution: scaled down, still covering it */
       const fc=document.createElement('canvas');fc.width=d.w;fc.height=d.h;{const fg=fc.getContext('2d');fg.imageSmoothingQuality='high';drawVideoTo(fg,d.w,d.h,photo)}photo.close();
       const png=await toBlob(fc,'image/png');await replaceFrame(id,png,fc,d.w,d.h,sc);
-      if(sc.w===w&&sc.h===h&&(d.w!==w||d.h!==h)){sc.w=d.w;sc.h=d.h}
+      if(sc.w===w&&sc.h===h&&(d.w!==w||d.h!==h)){sc.w=d.w;sc.h=d.h;if(sc===SC)ensureDrawSize()}
       nf.src=phoneShot()==='frame'||PH.photoSrc==='video'?'phone · video frame':'phone · full photo';delete nf.pend;
       if(sc===SC&&stabReady())try{await stabFrame(nf,fc)}catch(e){}
       if(p&&p.dir&&!p.path)writeBackup(png,n);

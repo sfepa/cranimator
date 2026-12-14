@@ -1,8 +1,14 @@
 /* ---------- drawing layer ---------- */
 const dc=$('#draw'),dx=dc.getContext('2d');let drawTool=null,stroke=null,drawHist=[],drawSaveT=null;
-function ensureDrawSize(){const W=1920,H=Math.round(1920/aspect());if(dc.width===W&&dc.height===H)return;
-  const tmp=document.createElement('canvas');tmp.width=dc.width;tmp.height=dc.height;tmp.getContext('2d').drawImage(dc,0,0);dc.width=W;dc.height=H;dx.drawImage(tmp,0,0,W,H);lastDrawRect='';drawCurves()}
-async function loadDraw(){dc.width=1920;dc.height=Math.round(1920/aspect());drawHist=[];curveHist=[];CVsel=-1;CVnew=false;PSel=-1;CVdrag=null;lastDrawRect='';drawCurves();
+/* curves and paths are kept in drawing-layer pixels: when the layer's height changes (the scene's proportions changed),
+   they move with the painted layer, keeping their shape */
+/* the old layer placed whole and centred in the new one, at the same proportions (a square stays a square) */
+const fitMap=(h0,H,W=1920)=>{const k=Math.min(1,H/h0);return{k,dx:(W-W*k)/2,dy:(H-h0*k)/2}};
+function vecFit(H){if(!SC)return;const h0=SC.vecH||H;if(h0!==H){const m=fitMap(h0,H);for(const key of ['curves','paths'])for(const c of SC[key]||[])for(const q of c.p){
+    q.x=q.x*m.k+m.dx;q.ix=q.ix*m.k+m.dx;q.ox=q.ox*m.k+m.dx;q.y=q.y*m.k+m.dy;q.iy=q.iy*m.k+m.dy;q.oy=q.oy*m.k+m.dy}saveScene()}SC.vecH=H}
+function ensureDrawSize(){const W=1920,H=Math.round(1920/aspect());if(dc.width===W&&dc.height===H){vecFit(H);return}
+  const tmp=document.createElement('canvas');tmp.width=dc.width;tmp.height=dc.height;tmp.getContext('2d').drawImage(dc,0,0);const h0=tmp.height,m=fitMap(h0,H);dc.width=W;dc.height=H;if(h0)dx.drawImage(tmp,m.dx,m.dy,W*m.k,h0*m.k);if(h0)saveDraw();vecFit(H);lastDrawRect='';drawCurves()}
+async function loadDraw(){dc.width=1920;dc.height=Math.round(1920/aspect());vecFit(dc.height);drawHist=[];curveHist=[];CVsel=-1;CVnew=false;PSel=-1;CVdrag=null;lastDrawRect='';drawCurves();
   const r=await DB.get('blobs','draw:'+SC.id);if(r){try{const b=await createImageBitmap(r.blob);dx.drawImage(b,0,0,dc.width,dc.height);b.close()}catch(e){}}drawCurves()}
 function saveDraw(){clearTimeout(drawSaveT);const id=SC.id;drawSaveT=setTimeout(async()=>{try{await DB.put('blobs',{blob:await toBlob(dc,'image/png')},'draw:'+id)}catch(e){}},400)}
 function setTool(t){if(vecOn()&&CVnew)finishCurve();drawTool=drawTool===t?null:t;CVsel=-1;CVpt=-1;CVnew=false;CVdrag=null;if(isPathTool()){CVsel=PSel;if(!SET.pathOn)setOpt('pathOn',true)}dc.classList.toggle('active',!!drawTool);$$('[data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===drawTool));

@@ -64,6 +64,7 @@ function hud(v){
   if(out!==hudStr){hudStr=out;$('#hud').innerHTML=out}
 }
 function placeDraw(r,d){
+  if(SC&&$('#draw').height!==Math.round(1920/aspect()))ensureDrawSize();/* the scene's proportions changed (e.g. the full phone photo set its size) */
   const dc=$('#draw');const key=`${r.x},${r.y},${r.w},${r.h},${d},${SET.drawOn},${SET.pathOn},${S.zoom},${SET.pframe},${PR&&PR.res}`;if(key===lastDrawRect)return;lastDrawRect=key;
   dc.style.left=r.x/d+'px';dc.style.top=r.y/d+'px';dc.style.width=r.w/d+'px';dc.style.height=r.h/d+'px';
   dc.style.display=SET.drawOn&&S.zoom===1?'block':'none';
