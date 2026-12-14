@@ -135,12 +135,12 @@
       <div class="sl"><span>Opacity</span><input type="range" data-ref="op" min="0" max="100"><output data-rout="op"></output></div>
       <label>Blend <select data-ref="blend"><option value="normal">Normal</option><option value="diff">Difference</option></select></label>
       <h4>Position</h4>
-      <div class="row"><button id="bRefMove">Move tool</button><button id="bRefReset">Reset position</button></div>
+      <div class="row tgrp"><button id="bRefMove" title="Move tool: drag on the view to move, scroll to scale, Shift+drag to rotate">Move tool</button><button id="bRefFx" title="Flip horizontally">Flip horizontally</button><button id="bRefFy" title="Flip vertically">Flip vertically</button><button id="bRefReset" class="txt">Reset position</button></div>
       <p class="hint">With the Move tool: drag on the view to move, scroll to scale, Shift+drag to rotate.</p>
-      <div class="sl"><span>X, %</span><input type="range" data-ref="x" min="-100" max="100" step="0.5"><output data-rout="x"></output></div>
-      <div class="sl"><span>Y, %</span><input type="range" data-ref="y" min="-100" max="100" step="0.5"><output data-rout="y"></output></div>
-      <div class="sl"><span>Scale, %</span><input type="range" data-ref="scale" min="10" max="400"><output data-rout="scale"></output></div>
-      <div class="sl"><span>Rotate, °</span><input type="range" data-ref="rot" min="-180" max="180"><output data-rout="rot"></output></div>
+      <div class="sl"><span>X, %</span><input type="range" data-ref="x" min="-100" max="100" step="0.5"><input type="number" class="num" data-ref="x" min="-100" max="100" step="0.5"></div>
+      <div class="sl"><span>Y, %</span><input type="range" data-ref="y" min="-100" max="100" step="0.5"><input type="number" class="num" data-ref="y" min="-100" max="100" step="0.5"></div>
+      <div class="sl"><span>Scale, %</span><input type="range" data-ref="scale" min="10" max="400"><input type="number" class="num" data-ref="scale" min="10" max="400" step="1"></div>
+      <div class="sl"><span>Rotate, °</span><input type="range" data-ref="rot" min="-180" max="180"><input type="number" class="num" data-ref="rot" min="-180" max="180" step="1"></div>
       <h4>Timing</h4>
       <label>Start offset, frames <input type="number" data-ref="offset" step="1"></label>
       <label>Hold each reference frame <input type="number" data-ref="step" min="1" max="24"></label>
@@ -155,6 +155,7 @@
       <p class="hint">Check the lighting for chroma or luma keying while you shoot. Works on live view and shot frames; never affects captures or export. Onion skin is hidden while the proof is on. Toggle with K.</p>
       <div class="row"><button id="bProof" title="Keying soft proof on / off (K)">Proof</button></div>
       <label>Mode <select data-set="proof"><option value="off">Off</option><option value="matte">Key matte (black / white)</option><option value="comp">Key composite</option><option value="even">Background evenness</option><option value="bw">High-contrast B/W</option></select></label>
+      <p class="hint"><b>Matte:</b> the subject should be solid white and the screen solid black. Grey on the screen means uneven light or shadows; grey inside the subject means spill or colours too close to the key. <b>Evenness:</b> the screen should be one colour band. Several bands mean uneven light — move or soften the screen lights. Keep the subject away from the screen to avoid shadows and spill.</p>
       <h4>Key colour</h4>
       <div class="row"><input type="color" data-set="keyColor" title="Key colour"><button id="bPick">Pick from view</button><button id="kGreen">Green</button><button id="kBlue">Blue</button></div>
       <div class="sl"><span>Tolerance</span><input type="range" data-set="keyTol" min="0" max="100"><output data-out="keyTol"></output></div>
@@ -164,9 +165,6 @@
       <h4>High-contrast B/W</h4>
       <div class="sl"><span>Threshold</span><input type="range" data-set="bwThr" min="0" max="100"><output data-out="bwThr"></output></div>
       <div class="sl"><span>Softness</span><input type="range" data-set="bwSoft" min="0" max="50"><output data-out="bwSoft"></output></div>
-      <h4>Reading the proof</h4>
-      <p class="hint"><b>Matte:</b> the subject should be solid white and the screen solid black. Grey on the screen means uneven light or shadows; grey inside the subject means spill or colours too close to the key.</p>
-      <p class="hint"><b>Evenness:</b> the screen should be one colour band. Several bands mean uneven light — move or soften the screen lights. Keep the subject away from the screen to avoid shadows and spill.</p>
     </div>
 
     <div class="pane" id="p-audio">
