@@ -1,6 +1,10 @@
 /* ---------- phone as a camera ---------- */
-.phgrid{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap;margin:8px 0}#phQR{min-width:220px;min-height:220px;display:grid;place-items:center;background:#fff;border-radius:8px}#phQR .hint{color:#555;padding:10px}
-.phside{flex:1;min-width:220px;display:flex;flex-direction:column;gap:8px}.phlink{word-break:break-all;font-size:11px}.phsteps{margin:0;padding-left:18px}
+#dPhone{width:min(920px,96vw)}.phcols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:12px 0}@media (max-width:760px){.phcols{grid-template-columns:1fr}}
+.phcard{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;min-width:0}.phh{display:flex;align-items:center;gap:8px}.phh h4{margin:0;font-size:15px;color:#e8e8ea}.phrec{margin-left:auto;font-size:11px;font-weight:600;color:#fff;background:#d92d23;border-radius:999px;padding:2px 9px}
+.phchips{display:flex;gap:6px;flex-wrap:nowrap}.phchips span{font-size:11px;color:var(--ink);background:var(--panel2);border-radius:999px;padding:2px 8px;white-space:nowrap}.phlbl{font-size:12px;color:var(--mute)}#phAddr{width:11em;font-family:ui-monospace,monospace;font-size:14px}
+.phqrrow{display:flex;gap:14px;align-items:flex-start}#phQR{flex:none;width:150px;height:150px;display:grid;place-items:center;background:#fff;border-radius:8px}#phQR .hint{color:#555;padding:8px}
+.phsteps{margin:0;padding-left:18px;font-size:13px;line-height:1.5}.phlnk{background:none;border:0;padding:0;color:#7fb0ff;text-decoration:underline;font:inherit;cursor:pointer}.phset{border-top:1px solid var(--line);padding-top:10px;display:flex;flex-direction:column;gap:4px}
+.phfoot{display:flex;align-items:flex-start;gap:12px}.phfoot details{flex:1;min-width:0}.phfoot menu{margin:6px 0 0}#phAppStat.ok::before,#phStat.ok::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#30d158;margin-right:6px}
 .hint.ok{color:#30d158}.hint.bad{color:#ff6b5e}#dPhone details summary{cursor:pointer;color:var(--mute);margin:10px 0 6px}
 /* ---------- start buttons, toasts ---------- */
 #nocam #bCamStart,#nocam #bPhoneN{min-width:230px;font-size:15px;padding:10px 18px;font-weight:700;justify-self:center}
