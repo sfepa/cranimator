@@ -31,13 +31,13 @@ async function frameRec(id,sc=SC){const r=await DB.get('blobs',id);if(!r||r.png|
 async function storeFrame(png,src,w,h,kind){const id=uid();const d=await derivs(src,w,h),rec={png,...d,w,h};if(frameStoreHook&&await frameStoreHook(id,png,kind))delete rec.png;await DB.put('blobs',rec,id);thumbs.set(id,URL.createObjectURL(d.thumb));return id}
 
 /* ---------- settings ↔ UI ---------- */
-const PCT=['onion','bright','contrast','maskOp','drawOp','vol'];
+const PCT=['onion','bright','contrast','maskOp','drawOp','pathOp','vol'];
 function syncUI(){
   $$('[data-set]').forEach(el=>{const k=el.dataset.set;if(el.type==='checkbox')el.checked=!!SET[k];else if(document.activeElement!==el)el.value=SET[k]});
   $$('[data-out]').forEach(el=>el.textContent=SET[el.dataset.out]+(PCT.includes(el.dataset.out)?'%':''));
   $$('[data-tog]').forEach(el=>el.classList.toggle('on',!!SET[el.dataset.tog]));
   $('#bAuto').classList.toggle('on',S.auto);$$('[data-expo]').forEach(b=>b.classList.toggle('on',+b.dataset.expo===SET.expo));
-  $('#draw').style.opacity=SET.drawOp/100;
+  $('#draw').style.opacity=SET.drawOp/100;$('#mpath').style.opacity=SET.pathOp/100;
   const mcw=maxCW();if(SET.cw>mcw)SET.cw=mcw;$$('[data-set=cw]').forEach(el=>{el.max=mcw;el.value=SET.cw});$$('[data-out=cw]').forEach(el=>el.textContent=SET.cw);
   document.body.style.setProperty('--th',SET.th+'px');
   document.body.classList.toggle('hints',!!SET.hints);
@@ -47,7 +47,7 @@ function syncUI(){
 }
 function setOpt(k,v){SET[k]=v;saveSet();syncUI();onSet(k)}
 function onSet(k){
-  if(k==='res'){startCam();if(PR&&PR.res!==SET.res){PR.res=SET.res;saveProj();updProjUI()}}
+  if(k==='res'){startCam();updResNote();lastDrawRect=''}
   else if(k==='cw'){if(!SC)return;renderTL();tlwrap.scrollLeft=exAt(Math.min(S.pos,len()))*CWe()-tlwrap.clientWidth/2;drawRuler()}
   else if(k==='insert'){S.insAt=SET.insert?(S.pos<len()?S.pos+1:len()):null;updSel()}
   else if(k==='penColor'||k==='penSize'){if(vecOn()&&CVsel>=0&&curves()[CVsel]){const c=curves()[CVsel];curvePush();c.color=SET.penColor;c.size=SET.penSize;drawCurves();saveScene()}else if(!drawTool)setTool('pen')}

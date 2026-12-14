@@ -98,7 +98,7 @@ async function doVideo(o){
   const n=len();
   const fps=clamp(Math.round(o.fps)||SC.fps,1,60),mov=o.type==='mov';
   let a=0,b=n-1;if(o.range==='io'){a=SC.inP??0;b=SC.outP??n-1}
-  const fd=await framesDims(a,b);let W=fd.w,H=fd.h;const tgt=+o.size;if(tgt&&H!==tgt){W=W*tgt/H;H=tgt}
+  const fd=await framesDims(a,b);let W=fd.w,H=fd.h;const prj=o.size==='proj'&&PR;const tgt=prj?0:+o.size;if(prj)[W,H]=resWH(PR.res);else if(tgt&&H!==tgt){W=W*tgt/H;H=tgt}
   W=Math.max(2,2*Math.round(W/2));H=Math.max(2,2*Math.round(H/2));
   const list=[];for(let i=a;i<=b;i++)for(let r=0;r<SC.frames[i].hold;r++)list.push(SC.frames[i].id);
   const bitrate=Math.round(clamp(W*H*Math.max(fps,12)*(+o.q),1e6,80e6));
@@ -115,7 +115,7 @@ async function doVideo(o){
     for(let i=0;i<list.length;i++){
       if(cancelFlag)throw new Error('cancelled');if(err)throw err;
       setBusy(`Encoding frame ${i+1} of ${list.length}`,i/list.length*.95,true);
-      if(list[i]!==lastId){const r=await frameRec(list[i]);const bmp=await createImageBitmap(r.png);g.fillStyle='#000';g.fillRect(0,0,W,H);contain(g,bmp,{x:0,y:0,w:W,h:H},o.stab?stCur(SC.frames.find(f=>f.id===list[i])):null);bmp.close();lastId=list[i];
+      if(list[i]!==lastId){const r=await frameRec(list[i]);const bmp=await createImageBitmap(r.png);g.fillStyle='#000';g.fillRect(0,0,W,H);(prj?cover:contain)(g,bmp,{x:0,y:0,w:W,h:H},o.stab?stCur(SC.frames.find(f=>f.id===list[i])):null);bmp.close();lastId=list[i];
         {const im=g.getImageData(0,0,W,H);if(gains)applyGain(im.data,gains.get(list[i]));yuv=rgbaToI420(im.data,W,H,yuv)}}
       const vf=new VideoFrame(yuv,{format:'I420',codedWidth:W,codedHeight:H,timestamp:Math.round(i*1e6/fps),duration:Math.round(1e6/fps),
         colorSpace:{primaries:'bt709',transfer:'bt709',matrix:'bt709',fullRange:false}});
@@ -174,8 +174,9 @@ async function exportMenu(){
     {name:'pad',label:'Digits in number',type:'number',value:E.pad??4,min:1,max:8,when:['png']},
     {name:'expand',label:'Write held frames (×2, ×3…) as separate files',type:'checkbox',value:E.expand??true,when:['png']},
     {name:'dest',label:'Destination',type:'select',value:E.dest||'dir',when:['png'],options:[['dir','A folder on this computer',!hasFS],['zip','ZIP archive (download)']]},
-    {type:'note',when:['png'],text:'PNGs are lossless, at the camera resolution.'+(hasFS?'':' Writing straight to a folder needs Chrome or Edge; here you will get a ZIP.')},
-    {name:'size',label:'Size',type:'select',value:E.size||'0',when:V,options:[['0',`Original — as shot (${fd.w}×${fd.h})`],['2160','4K (2160 high)'+up(2160)],['1440','1440 high'+up(1440)],['1080','1080 high'+up(1080)],['720','720 high'+up(720)],['480','480 high']]},
+    {name:'psize',label:'Size',type:'select',value:PR&&E.psize!=='0'?'proj':'0',when:['png'],options:[['proj',`Project — ${PR?PR.res.replace('x','×'):''} (the project frame)`,!PR],['0',`As shot (${fd.w}×${fd.h})`]]},
+    {type:'note',when:['png'],text:'PNGs are lossless.'+(hasFS?'':' Writing straight to a folder needs Chrome or Edge; here you will get a ZIP.')},
+    {name:'size',label:'Size',type:'select',value:PR?(E.size||'proj'):(E.size&&E.size!=='proj'?E.size:'0'),when:V,options:[['proj',`Project — ${PR?PR.res.replace('x','×'):''} (the project frame)`,!PR],['0',`As shot (${fd.w}×${fd.h})`],['2160','4K (2160 high)'+up(2160)],['1440','1440 high'+up(1440)],['1080','1080 high'+up(1080)],['720','720 high'+up(720)],['480','480 high']]},
     {type:'note',when:V,text:`The frames were shot at ${fd.w}×${fd.h}${fd.mixed?' (some frames differ in size)':''}. Upscaling makes a bigger file but adds no detail — to get real 4K, the camera itself must deliver 4K (see Camera → Resolution).`},
     {name:'q',label:'Quality',type:'select',value:E.q||'0.3',when:V,options:[['0.3','High'],['0.15','Medium'],['0.07','Small file']]},
     {name:'fps',label:'Frame rate',type:'number',value:SC.fps,min:1,max:60,when:V},
@@ -186,7 +187,7 @@ async function exportMenu(){
     {type:'note',when:V,text:'Holds are kept: a frame held ×2 lasts two frames. Guides, drawing and reference layers are not included.'+(hasV?'':' Video export needs Chrome or Edge 94+.')}
   ],'Export');
   if(!o)return;
-  SET.exp={type:o.type,range:o.range,start:o.start,pad:o.pad,expand:o.expand,dest:o.dest,size:o.size,q:o.q,ver:o.ver};saveSet();
+  SET.exp={type:o.type,range:o.range,start:o.start,pad:o.pad,expand:o.expand,dest:o.dest,size:o.size,psize:o.psize,q:o.q,ver:o.ver};saveSet();
   o.prefix=safeName(o.prefix.trim()||expBase());o.vtag=o.ver?nextExpVer(o):'';
   if(o.type==='png')return doPNG(o);return doVideo(o);
 }

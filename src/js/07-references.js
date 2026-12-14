@@ -14,6 +14,7 @@ async function initLayer(l){
   const r=rtOf(l),sid=SC.id;r.tok=++refTok;
   if(l.kind==='video'){const m=await DB.get('blobs',`rv:${sid}:${l.id}`);if(!m||!SC||SC.id!==sid)return;
     const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';r.url=URL.createObjectURL(m.blob);v.src=r.url;r.vid=v;
+    m.blob.arrayBuffer().then(b=>actx().decodeAudioData(b)).then(ab=>{if(rtOf(l)===r)r.abuf=ab;syncRef()}).catch(()=>{});/* its sound, if it has one */
     /* keep the last decoded picture: while the video seeks to the next frame it has none to give, and the layer would blink */
     const snap=()=>{try{const w=v.videoWidth,h=v.videoHeight;if(!w||r.vid!==v)return;const c=r.snap||(r.snap=document.createElement('canvas'));if(c.width!==w||c.height!==h){c.width=w;c.height=h}c.getContext('2d').drawImage(v,0,0);r.snapOk=true}catch(e){}};
     v.addEventListener('seeked',snap);v.addEventListener('loadeddata',snap);
@@ -23,9 +24,11 @@ async function initLayer(l){
 function refLen(l){if(l.loop)return 0;const off=l.offset||0;
   if(l.kind==='seq')return l.count>1?Math.max(0,l.count*Math.max(1,l.step)-off):0;
   return l.dur&&isFinite(l.dur)?Math.max(0,Math.round(l.dur*SC.fps)-off):0}
-function refLenEx(){if(!SC)return 0;let m=0;for(const l of layers())m=Math.max(m,refLen(l));return m}
+/* how far the scene reaches past the shot frames: the reference video (or pictures) first; with none, the audio track */
+function refLenEx(){if(!SC)return 0;let m=0;for(const l of layers())m=Math.max(m,refLen(l));if(!m&&A.buf)m=Math.max(0,Math.ceil((A.buf.duration+(SC.audioOffset||0))*SC.fps));return m}
 function sceneEx(){return Math.max(exAt(len()),refLenEx())}
 const getRefBmp=(l,i)=>{const r=rtOf(l),sid=SC.id;return lru(r.cache,r.pend,40,i,()=>DB.get('blobs',`rs:${sid}:${l.id}:${i}`).then(x=>x?createImageBitmap(x.prev):null))};
+const EYE_ON='<svg class="li" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',EYE_OFF='<svg class="li" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.1 3.9M6.3 6.3A17 17 0 0 0 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.2-1.5"/></svg>';
 function renderRefTracks(){
   const box=$('#rtracks'),hb=$('#hRefs'),L=layers();if(!SC||!L.length){box.innerHTML='';hb.innerHTML='';return}
   const CW=CWe(),W=tlW();let th='',hh='';
@@ -38,7 +41,7 @@ function renderRefTracks(){
     else if(l.dur&&isFinite(l.dur)){const N=Math.min(3000,Math.ceil(l.dur*SC.fps));
       for(let k=0;k<N;k++){const e=k-off;if(e<0)continue;const x=e===liveEx()?e*CW:xOf(e),x2=xEnd(e+1);if(x>W)break;c+=`<div data-v="${k}" style="left:${x}px;width:${x2-x}px"></div>`}}
     th+=`<div class="rtrack${l.min?' min':''}${l.on?'':' off'}${l.id===SC.refSel?' rsel':''}" data-l="${l.id}" style="width:${W}px"><div class="rtCells">${c}</div></div>`;
-    hh+=`<button class="lh hRef${l.min?' min':''}" data-l="${l.id}" title="${esc(l.name)} — click to minimize or maximize"><svg class="li"><use href="#i-${l.kind==='video'?'film':'image'}"/></svg><span class="chev">▾</span></button>`;
+    hh+=`<button class="lh hRef${l.min?' min':''}" data-l="${l.id}" title="${esc(l.name)} — click to minimize or maximize"><span class="eye${l.on?'':' off'}" data-eye="1" title="${l.on?'Hide':'Show'} this reference (R)">${l.on?EYE_ON:EYE_OFF}</span><svg class="li kind"><use href="#i-${l.kind==='video'?'film':'image'}"/></svg><span class="chev">▾</span></button>`;
   }
   box.innerHTML=th;hb.innerHTML=hh;fillRefThumbs();
 }
@@ -57,7 +60,8 @@ async function loadLayerThumbs(l){
     try{r.vthumbs[k]=URL.createObjectURL(await toBlob(c,'image/jpeg',.7))}catch(e){}if(k%8===7)fillRefThumbs()}
   fillRefThumbs();v.removeAttribute('src');v.load();
 }
-$('#hRefs').addEventListener('click',e=>{const b=e.target.closest('.hRef');if(!b)return;const l=layers().find(x=>x.id===b.dataset.l);if(!l)return;l.min=!l.min;saveScene();renderTL()});
+$('#hRefs').addEventListener('click',e=>{const b=e.target.closest('.hRef');if(!b)return;const l=layers().find(x=>x.id===b.dataset.l);if(!l)return;
+  if(e.target.closest('[data-eye]')){l.on=!l.on;saveScene();renderTL();syncRef();return}l.min=!l.min;saveScene();renderTL()});
 $('#rtracks').addEventListener('click',e=>{const t=e.target.closest('.rtrack');if(!t)return;SC.refSel=t.dataset.l;saveScene();syncRef();renderRefTracks()});
 function layerInfo(l){const r=RT.get(l.id);return l.kind==='seq'?`${l.count} image${l.count===1?'':'s'}`:`video${l.dur?' · '+l.dur.toFixed(1)+' s':''}`}
 function renderRefList(){
@@ -85,7 +89,7 @@ function drawLayer(l,r,e){
   const k=Math.min(r.w/sw,r.h/sh)*l.scale/100,w=sw*k,h=sh*k;
   vx.save();vx.beginPath();vx.rect(r.x,r.y,r.w,r.h);vx.clip();
   vx.globalAlpha=l.op/100;if(l.blend==='diff')vx.globalCompositeOperation='difference';
-  vx.translate(r.x+r.w/2+l.x/100*r.w,r.y+r.h/2+l.y/100*r.h);vx.rotate(l.rot*Math.PI/180);
+  vx.translate(r.x+r.w/2+l.x/100*r.w,r.y+r.h/2+l.y/100*r.h);vx.rotate(l.rot*Math.PI/180);if(l.fx||l.fy)vx.scale(l.fx?-1:1,l.fy?-1:1);
   try{vx.drawImage(src,-w/2,-h/2,w,h)}catch(err){rt.last=null}
   vx.restore();
 }
@@ -94,15 +98,18 @@ function syncRef(){
   if(!SC)return;renderRefList();const l=selLayer();$('#refSettings').style.display=l?'flex':'none';$('#bRefDel').disabled=!l;
   if(!l)return;
   $('#refInfo').textContent=`${l.name} · ${layerInfo(l)}`;
-  $$('[data-ref]').forEach(el=>{const k=el.dataset.ref;if(el.type==='checkbox')el.checked=!!l[k];else if(document.activeElement!==el)el.value=l[k]});
+  $$('[data-ref]').forEach(el=>{const k=el.dataset.ref;if(el.type==='checkbox')el.checked=k==='sound'?l.sound!==false:!!l[k];else if(document.activeElement!==el)el.value=l[k]});
+  {const r=RT.get(l.id);$('#refSoundRow').hidden=l.kind!=='video';$('#refNoSound').textContent=r&&r.abuf?'':'(no sound found in this video)'}
   $$('[data-rout]').forEach(el=>el.textContent=+(+l[el.dataset.rout]).toFixed(1));
-  $('#bRefMove').classList.toggle('on',S.refMove);
+  $('#bRefMove').classList.toggle('on',S.refMove);$('#bRefFx').classList.toggle('on',!!l.fx);$('#bRefFy').classList.toggle('on',!!l.fy);
 }
 function setRef(k,v){const l=selLayer();if(!l)return;l[k]=v;saveScene();syncRef();if(['offset','step','loop','on'].includes(k))renderTL()}
 $$('[data-ref]').forEach(el=>{const k=el.dataset.ref;
   el.addEventListener(el.type==='checkbox'||el.tagName==='SELECT'||el.type==='number'?'change':'input',()=>{
-    let v=el.type==='checkbox'?el.checked:el.value;if(typeof REFDEF[k]==='number'){v=Number(v);if(!isFinite(v))return;if(k==='step')v=clamp(Math.round(v),1,24)}setRef(k,v)})});
-$('#bRefReset').addEventListener('click',()=>{const l=selLayer();if(!l)return;Object.assign(l,{x:0,y:0,scale:100,rot:0});saveScene();syncRef()});
+    let v=el.type==='checkbox'?el.checked:el.value;if(typeof REFDEF[k]==='number'){v=Number(v);if(!isFinite(v))return;if(k==='step')v=clamp(Math.round(v),1,24);if(el.min!==''&&el.max!=='')v=clamp(v,+el.min,+el.max)}setRef(k,v)})});
+$('#bRefReset').addEventListener('click',()=>{const l=selLayer();if(!l)return;Object.assign(l,{x:0,y:0,scale:100,rot:0,fx:false,fy:false});saveScene();syncRef()});
+$('#bRefFx').addEventListener('click',()=>{const l=selLayer();if(!l)return toast('Select a reference layer first');setRef('fx',!l.fx)});
+$('#bRefFy').addEventListener('click',()=>{const l=selLayer();if(!l)return toast('Select a reference layer first');setRef('fy',!l.fy)});
 $('#bRefMove').addEventListener('click',()=>{if(!selLayer())return toast('Select a reference layer first');S.refMove=!S.refMove;if(S.refMove&&drawTool)setTool(drawTool);if(S.refMove&&!selLayer().on)setRef('on',true);$('#stage').classList.toggle('move',S.refMove);syncRef()});
 let refDrag=null;
 vc.addEventListener('pointerdown',e=>{const l=selLayer();if(!S.refMove||!l)return;vc.setPointerCapture(e.pointerId);refDrag={x:e.clientX,y:e.clientY,R:{...l}}});

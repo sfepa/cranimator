@@ -5,6 +5,10 @@ function setBusy(t,f,cancellable){$('#busy').classList.add('show');$('#busyT').t
 function hideBusy(){$('#busy').classList.remove('show');$('#busyX').hidden=true}
 $('#busyX').addEventListener('click',()=>{cancelFlag=true;$('#busyT').textContent='Cancelling…'});
 function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
+/* a click outside an open dialog closes it, like Close or Esc (only when the press also started outside) */
+{const out=(d,e)=>{const r=d.getBoundingClientRect();return e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom};let down=null;
+  document.addEventListener('pointerdown',e=>{const d=e.target;down=d&&d.tagName==='DIALOG'&&d.open&&out(d,e)?d:null},true);
+  document.addEventListener('click',e=>{const d=e.target;if(!d||d.tagName!=='DIALOG'||!d.open||d!==down||!out(d,e))return;down=null;if(d.dispatchEvent(new Event('cancel',{cancelable:true})))d.close()},true)}
 function ask(title,fields,ok='OK'){
   return new Promise(res=>{
     const d=$('#dlg'),body=$('#dlgB');$('#dlgT').textContent=title;body.textContent='';
@@ -34,18 +38,19 @@ function ask(title,fields,ok='OK'){
 /* ---------- settings ---------- */
 const DEF={phoneUrl:'',sigUrl:'',phonePhoto:true,stabOn:false,stabLive:true,stabMarks:true,pathOn:true,pathNums:true,onion:50,onionN:1,onionNext:false,onionMode:'normal',shortN:12,loop:false,ping:false,black:false,toggleHz:4,avg:1,delay:0,blackout:false,shutter:true,expo:1,insert:false,
   grid:'none',cross:false,safe:false,mask:'none',maskOp:70,mirror:false,flipV:false,rot:false,turn:0,shutterSnd:'click',deflick:false,cam:'',res:'1920x1080',cw:64,bright:100,contrast:100,
-  drawOn:true,drawOp:100,penColor:'#ff3b30',penSize:2,vol:80,mute:false,hires:false,ivSec:5,ivCount:100,tab:'shoot',histMode:'rgb',exp:null,th:76,side:true,ui:'both',v:9,rtMin:false,hints:false,liveLock:true,onionOn:true,onionNextN:0,proof:'off',proofLast:'matte',keyColor:'#00b140',keyTol:30,keySoft:20,spill:true,keyBg:'checker',bwThr:50,bwSoft:8};
+  drawOn:true,drawOp:100,pathOp:100,pframe:true,camAuto:true,penColor:'#ff3b30',penSize:2,vol:80,mute:false,hires:false,ivSec:5,ivCount:100,tab:'shoot',histMode:'rgb',exp:null,th:76,side:true,ui:'both',v:9,rtMin:false,hints:false,liveLock:true,onionOn:true,onionNextN:0,proof:'off',proofLast:'matte',keyColor:'#00b140',keyTol:30,keySoft:20,spill:true,keyBg:'checker',bwThr:50,bwSoft:8};
 const SET={...DEF};
 let savedV=0;try{const sv=JSON.parse(localStorage.getItem('sf.set')||'{}');savedV=sv.v||0;Object.assign(SET,sv)}catch(e){}
 const saveSet=()=>{try{localStorage.setItem('sf.set',JSON.stringify(SET))}catch(e){}};
 if(savedV<5){SET.ui='both';SET.v=5;saveSet()}
 if(SET.rot){SET.turn=180;SET.rot=false;saveSet()}
-if(SET.shutter===false&&savedV<10){SET.shutterSnd='off'}if(savedV<10){SET.v=10;saveSet()}/* the old Rotate 180° box becomes the Rotate list */
+if(SET.shutter===false&&savedV<10){SET.shutterSnd='off'}if(savedV<10){SET.v=10;saveSet()}
+if(!SET.bestQ){SET.appShot='best';SET.phonePhoto=true;SET.phoneFrame=false;SET.bestQ=1;saveSet()}/* On Capture: best quality by default (once; later choices are kept) *//* the old Rotate 180° box becomes the Rotate list */
 if(savedV<7){SET.hints=false;SET.v=7;saveSet()}
 if(savedV<8){SET.insert=false;SET.liveLock=true;SET.onionOn=true;SET.v=8;saveSet()}
 if(savedV<9){SET.penSize=2;SET.v=9;saveSet()}
 if(SET.liveLock)SET.insert=false;
-const REFDEF={on:true,op:50,blend:'normal',x:0,y:0,scale:100,rot:0,offset:0,step:1,loop:false,min:false};
+const REFDEF={on:true,op:50,blend:'normal',x:0,y:0,scale:100,rot:0,fx:false,fy:false,offset:0,step:1,loop:false,min:false};
 
 /* ---------- IndexedDB ---------- */
 const DB={db:null,
