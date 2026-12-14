@@ -14,6 +14,7 @@ Open **Releases** (right side of this page) and take the file for your computer 
 | `Cranimator-<version>-windows-portable.exe` | Windows, no installation: run it from any folder or a USB stick. Projects are kept in a `Cranimator-data` folder next to it. |
 | `Cranimator-<version>-linux-x86_64.AppImage` | Linux, no installation: make it executable (`chmod +x`) and run. |
 | `Cranimator-<version>.html` | The browser version: open it in Chrome or Edge. |
+| `Cranimator-Camera-<version>.apk` | The phone camera app for Android (see below). |
 
 Windows shows “Windows protected your PC” the first time, because the program is not signed: click **More info → Run anyway**.
 
@@ -28,6 +29,17 @@ My film/
 ```
 
 Copy or move the folder to take the project to another computer, and open the `.cranim` file there (**Project → Open project…**). The app itself keeps only small previews of the frames, to play them back fast. The Windows portable program keeps those previews and its settings in a `Cranimator-data` folder next to it; to do the same with the AppImage, create an empty `Cranimator-data` folder next to it.
+
+## A phone as the camera
+
+Two ways, both in **Project → Phone as a camera**:
+
+- **Browser page** — any phone (Android or iPhone): scan the QR code, nothing to install. Needs internet for pairing.
+- **Cranimator Camera app** (Android 8+) — install the `.apk` (allow installing from this source when the phone asks). Open the app: it shows its address, for example `192.168.1.23`. Type it into Cranimator once; afterwards it reconnects by itself. No internet needed: the phone and the computer only have to be on the same Wi-Fi — or switch on the phone's hotspot and connect the computer to it. The app locks exposure, focus and white balance for real, which keeps frames from flickering.
+
+Both have a **Capture** button on the phone; in the app the volume buttons and a Bluetooth selfie remote take a frame too.
+
+The app's source is in `android/` (Kotlin, CameraX); GitHub Actions builds it (`.github/workflows/android.yml`).
 
 ## Main features
 
