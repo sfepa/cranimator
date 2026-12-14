@@ -12,7 +12,7 @@
   <span id="projName" class="pname"></span>
   <select id="scenesel" title="Scene"></select>
   <span class="sp"></span>
-  <button id="bExport" title="PNG sequence, MP4 or MOV">Export…</button>
+  <button id="bNotes" title="Notes for the project and for this scene: the scene from the script, the shooting setup">Notes</button><button id="bExport" title="PNG sequence, MP4 or MOV">Export…</button>
   <button id="bFull" title="Full screen (F)">Full screen</button>
   <button id="bPanel" title="Show / hide the tools panel (P)">Tools</button>
   <input type="file" id="fImg" accept="image/*,.zip" multiple hidden>
@@ -248,7 +248,7 @@
   <div class="lh lh-r" title="Ruler — drag on it to scrub"></div>
   <div id="hRefs"></div>
   <div class="lh lh-tl" title="Frames"><svg class="li"><use href="#i-camera"/></svg></div>
-  <button class="lh lh-wave" id="hWave" hidden title="Audio — click to minimize or maximize"><svg class="li"><use href="#i-audio"/></svg></button>
+  <button class="lh lh-wave" id="hWave" hidden title="Audio — click to minimize or maximize"><span class="eye" id="aEye" data-eye="1" title="Turn the sound track off or on"></span><svg class="li kind"><use href="#i-audio"/></svg></button>
 </div><div id="tlwrap"><div id="tlin"><div id="rulerBox"><canvas id="ruler"></canvas></div><div id="rtracks"></div><div id="tl"></div><canvas id="wave"></canvas><div id="phead"></div></div></div></div>
 </div>
 
