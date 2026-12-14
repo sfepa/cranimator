@@ -2,7 +2,7 @@
 function changed(){saveScene();renderTL();renderXS()}
 function goTo(i){
   if(P.playing)stopPlay();S.scrubEx=null;const n=len();S.pos=clamp(i,0,n);
-  if(S.pos<n){S.sel=new Set([S.pos]);S.anchor=S.pos;playAudio(exAt(S.pos)/SC.fps,SC.frames[S.pos].hold/SC.fps)}
+  if(S.pos<n){S.sel=new Set([S.pos]);S.anchor=S.pos;playAudio(exAt(S.pos)/SC.fps,Math.max(SC.frames[S.pos].hold/SC.fps,scrubbing?.12:0))}
   else S.sel.clear();
   updSel();
 }

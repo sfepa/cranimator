@@ -125,13 +125,18 @@ async function startPlay(short,rev=false){
   Object.assign(P,{seq,total:t,a:idxs[0],aEx:null,playing:true,t0:performance.now(),cycle:-1,cur:seq[0],ping:SET.ping,selPlay,rev});
   setBtn($(rev?'#bRev':'#bPlay'),'stop','Stop');
 }
-function stopPlay(){if(!P.playing)return;P.playing=false;P.cur=null;stopAudio();setBtn($('#bPlay'),'play','Play');setBtn($('#bRev'),'rplay','Reverse')}
+/* real playback speed: pictures really put on screen against those due, in the last 2 s */
+const FPSM={due:[],shown:[],last:null};
+function fpsNow(now){const c=now-2000;FPSM.due=FPSM.due.filter(t=>t>c);FPSM.shown=FPSM.shown.filter(t=>t>c);if(FPSM.due.length<3)return null;
+  return SC.fps*Math.min(1,FPSM.shown.length/FPSM.due.length)}
+function stopPlay(){if(!P.playing)return;P.playing=false;P.cur=null;P.lastI=null;FPSM.due=[];FPSM.shown=[];FPSM.last=null;stopAudio();setBtn($('#bPlay'),'play','Play');setBtn($('#bRev'),'rplay','Reverse')}
 function tickPlay(now){
   const el=(now-P.t0)/1000;
   if(!SET.loop&&el>=P.total){stopPlay();return}
   const cyc=Math.floor(el/P.total),t=el-cyc*P.total;
   if(cyc!==P.cycle){P.cycle=cyc;if(!P.rev)playAudio((P.aEx!=null?P.aEx:exAt(P.a))/SC.fps,P.ping?P.seq.filter(s=>!s.rev&&s.type==='frame').reduce((x,s)=>x+s.dur,0):null)}
   let i=0;while(i<P.seq.length-1&&P.seq[i+1].t<=t)i++;
+  if(i!==P.lastI){const L=P.seq.length,k=P.lastI==null?1:((i-P.lastI)%L+L)%L||L;for(let j=0;j<k;j++)FPSM.due.push(now);P.lastI=i}
   P.cur=P.seq[i];P.local=t;if(P.cur.type==='tail')P.cur.ex=P.cur.ex0+(t-P.cur.t)*SC.fps;
   for(let k=1;k<=12;k++){const s=P.seq[(i+k)%P.seq.length];if(s.type==='frame')getBmp(SC.frames[s.idx].id)}
 }
