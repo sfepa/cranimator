@@ -1,7 +1,10 @@
 package md.cranimator.camera
 
 import android.Manifest
+import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.os.BatteryManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
@@ -79,6 +82,7 @@ class MainActivity : ComponentActivity(), CamServer.Host {
         const val GREEN = 0xFF30D158.toInt()
         const val RED = 0xFFFF3B30.toInt()
         const val MUTE = 0xFF9A9EA8.toInt()
+        const val DIM_AFTER = 90_000L
         val WB_PRESETS = linkedMapOf(
             "daylight" to CaptureRequest.CONTROL_AWB_MODE_DAYLIGHT,
             "cloudy" to CaptureRequest.CONTROL_AWB_MODE_CLOUDY_DAYLIGHT,
@@ -119,6 +123,12 @@ class MainActivity : ComponentActivity(), CamServer.Host {
     // shutter sound
     private val sound = MediaActionSound()
     private var soundOn = true
+    // the screen dims itself after a while without a touch: the camera keeps working, a tap wakes it
+    private var dimOn = true
+    private var dimmed = false
+    private lateinit var dimView: TextView
+    private val dimTick = Runnable { goDim() }
+    private var pings = 0
 
     private val main = Handler(Looper.getMainLooper())
     private val frameExec = Executors.newSingleThreadExecutor()
@@ -194,6 +204,38 @@ class MainActivity : ComponentActivity(), CamServer.Host {
     override fun onResume() {
         super.onResume()
         hideBars()
+        if (::dimView.isInitialized) poke()
+    }
+
+    // ---------------------------------------------------------------- dimming
+
+    private fun poke() {
+        main.removeCallbacks(dimTick)
+        if (dimmed) wake()
+        if (dimOn) main.postDelayed(dimTick, DIM_AFTER)
+    }
+
+    private fun goDim() {
+        if (!dimOn || dimmed) return
+        dimmed = true
+        dimView.visibility = View.VISIBLE
+        window.attributes = window.attributes.apply { screenBrightness = 0.01f }
+    }
+
+    private fun wake() {
+        dimmed = false
+        dimView.visibility = View.GONE
+        window.attributes = window.attributes.apply { screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE }
+    }
+
+    /** any touch keeps the screen awake; the touch that wakes a dimmed screen does nothing else */
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        if (ev.actionMasked == MotionEvent.ACTION_DOWN) {
+            val was = dimmed
+            if (::dimView.isInitialized) poke()
+            if (was) return true
+        }
+        return super.dispatchTouchEvent(ev)
     }
 
     override fun onDestroy() {
@@ -322,6 +364,14 @@ class MainActivity : ComponentActivity(), CamServer.Host {
             getPreferences(MODE_PRIVATE).edit().putBoolean("sound", soundOn).apply()
         }
         side.addView(soundBtn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10) })
+        dimOn = getPreferences(MODE_PRIVATE).getBoolean("dim", true)
+        val dimBtn = pill(if (dimOn) "Dim: on" else "Dim: off") { v ->
+            dimOn = !dimOn
+            v.text = if (dimOn) "Dim: on" else "Dim: off"
+            getPreferences(MODE_PRIVATE).edit().putBoolean("dim", dimOn).apply()
+            poke()
+        }
+        side.addView(dimBtn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10) })
         root.addView(side, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
             Gravity.END or Gravity.CENTER_VERTICAL).apply { setMargins(0, 0, dp(24), 0) })
 
@@ -332,9 +382,19 @@ class MainActivity : ComponentActivity(), CamServer.Host {
         root.addView(ring, FrameLayout.LayoutParams(dp(70), dp(70)))
         flash = View(this).apply { setBackgroundColor(Color.WHITE); alpha = 0f; isClickable = false }
         root.addView(flash, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        dimView = TextView(this).apply {
+            setBackgroundColor(Color.BLACK)
+            setTextColor(0xFF6E727A.toInt())
+            textSize = 14f
+            gravity = Gravity.CENTER
+            text = "Screen dimmed to save battery\nThe camera keeps working · tap to wake"
+            visibility = View.GONE
+        }
+        root.addView(dimView, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
 
         setContentView(root)
         updateStatus()
+        poke()
     }
 
     private fun setStatus(t: String, color: Int) {
@@ -376,6 +436,8 @@ class MainActivity : ComponentActivity(), CamServer.Host {
     private val pingTick = object : Runnable {
         override fun run() {
             server?.let { if (it.connected) it.sendText("{\"t\":\"ping\"}") }
+            // the battery, for Cranimator, every 10 s
+            if (pings++ % 5 == 0) server?.let { if (it.connected) sendBattery() }
             main.postDelayed(this, 2000)
         }
     }
@@ -430,6 +492,7 @@ class MainActivity : ComponentActivity(), CamServer.Host {
             clientName = name
             updateStatus()
             sendHello()
+            sendBattery()
         }
     }
 
@@ -1025,6 +1088,18 @@ class MainActivity : ComponentActivity(), CamServer.Host {
         ring.animate().cancel()
         ring.alpha = 1f
         ring.animate().alpha(0f).setStartDelay(900).setDuration(400).start()
+    }
+
+    private fun sendBattery() {
+        val i: Intent = try {
+            ContextCompat.registerReceiver(this, null, IntentFilter(Intent.ACTION_BATTERY_CHANGED), ContextCompat.RECEIVER_NOT_EXPORTED)
+        } catch (_: Exception) { null } ?: return
+        val level = i.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+        val scale = i.getIntExtra(BatteryManager.EXTRA_SCALE, 100)
+        if (level < 0 || scale <= 0) return
+        val st = i.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
+        val ch = st == BatteryManager.BATTERY_STATUS_CHARGING || st == BatteryManager.BATTERY_STATUS_FULL
+        server?.sendText(JSONObject().put("t", "battery").put("v", level * 100 / scale).put("ch", ch).toString())
     }
 
     private fun blink() {
