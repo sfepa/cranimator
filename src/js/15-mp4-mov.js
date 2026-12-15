@@ -152,8 +152,10 @@ async function framesDims(a=0,b=len()-1){
   if(!w){w=SC.w||1920;h=SC.h||1080}
   return{w,h,mixed};
 }
-/* export names: Project_sc01_0001.png, Project_sc01_v01.mp4 */
-function expBase(){const n=projScenes().indexOf(SC)+1;return `${safeName(PR?PR.name:'Cranimator').replace(/\s+/g,'_')}_sc${String(Math.max(1,n)).padStart(2,'0')}`}
+/* export names: Project_Scene_0001.png, Project_Scene_v01.mp4 — the scene by its own name once it is renamed,
+   otherwise by its number (Project_sc01_0001.png) */
+function expBase(){const n=projScenes().indexOf(SC)+1,nm=(SC&&SC.name||'').trim(),own=nm&&!/^scene\s*\d+$/i.test(nm);
+  return `${safeName(PR?PR.name:'Cranimator').replace(/\s+/g,'_')}_${own?safeName(nm):'sc'+String(Math.max(1,n)).padStart(2,'0')}`}
 const expKey=o=>safeName((o.prefix||'').trim()||expBase())+'|'+(o.type==='png'?'png':'video');
 function nextExpVer(o,peek){SC.expV=SC.expV||{};const k=expKey(o),v=(SC.expV[k]||0)+1;if(!peek){SC.expV[k]=v;saveScene()}return '_v'+String(v).padStart(2,'0')}
 function expPreview(o){const b=safeName((o.prefix||'').trim()||expBase()),vt=o.ver?nextExpVer(o,true):'';

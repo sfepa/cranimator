@@ -45,7 +45,16 @@ function syncUI(){
   for(const m of ['text','icons','both'])document.body.classList.toggle('ui-'+m,SET.ui===m);
   $('#bProof').classList.toggle('on',SET.proof!=='off');
 }
-function setOpt(k,v){SET[k]=v;saveSet();syncUI();onSet(k)}
+function setOpt(k,v){SET[k]=v;saveSet();syncUI();onSet(k);updOrient()}
+/* camera orientation buttons: lit when mirrored / flipped, the turn written beside them */
+function updOrient(){const m=$('#bCamMir');if(!m)return;m.classList.toggle('on',!!SET.mirror);$('#bCamFlip').classList.toggle('on',!!SET.flipV);
+  const t=((+SET.turn||0)%360+360)%360;$('#camTurn').textContent=t===0?'not turned':t===90?'turned 90° right':t===180?'turned 180°':'turned 90° left';
+  $('#bCamCw').classList.toggle('on',t===90||t===180);$('#bCamCcw').classList.toggle('on',t===270||t===180)}
+$('#bCamMir').addEventListener('click',()=>setOpt('mirror',!SET.mirror));
+$('#bCamFlip').addEventListener('click',()=>setOpt('flipV',!SET.flipV));
+$('#bCamCw').addEventListener('click',()=>setOpt('turn',(((+SET.turn||0)+90)%360)));
+$('#bCamCcw').addEventListener('click',()=>setOpt('turn',(((+SET.turn||0)+270)%360)));
+setTimeout(updOrient,0);
 function onSet(k){
   if(k==='res'){startCam();updResNote();lastDrawRect=''}
   else if(k==='cw'){if(!SC)return;renderTL();tlwrap.scrollLeft=exAt(Math.min(S.pos,len()))*CWe()-tlwrap.clientWidth/2;drawRuler()}
