@@ -21,7 +21,7 @@ import java.nio.ByteBuffer
 class CamServer(port: Int, private val host: Host) : WebSocketServer(InetSocketAddress(port)) {
 
     interface Host {
-        fun onClient(address: String, name: String, proto: Int)
+        fun onClient(address: String, name: String)
         fun onRefused(name: String)
         fun onClientGone()
         fun onText(message: String)
@@ -64,7 +64,7 @@ class CamServer(port: Int, private val host: Host) : WebSocketServer(InetSocketA
         if (old != null && old !== conn) {
             try { old.close(4002, "the same computer connected again") } catch (_: Exception) {}
         }
-        host.onClient(conn.remoteSocketAddress?.address?.hostAddress ?: "", name, param(handshake, "proto").toIntOrNull() ?: 0)
+        host.onClient(conn.remoteSocketAddress?.address?.hostAddress ?: "", name)
     }
 
     /** the phone owner lets the computer go: another one may connect now */
