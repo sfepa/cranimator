@@ -15,7 +15,7 @@ jobs:
       ok: ${{ steps.src.outputs.ok }}
       version: ${{ steps.build.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: Check sources
         id: src
@@ -44,7 +44,7 @@ jobs:
 
       - name: Keep the build (Actions → this run → Artifacts)
         if: steps.src.outputs.ok == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: Cranimator-${{ steps.build.outputs.version }}
           path: web/
@@ -71,19 +71,19 @@ jobs:
         os: [windows-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: Check for the desktop app
         id: has
         shell: bash
         run: if [ -f desktop/package.json ]; then echo "ok=true" >> "$GITHUB_OUTPUT"; else echo "No desktop/ yet — nothing to build"; fi
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         if: steps.has.outputs.ok == 'true'
         with:
           node-version: 22
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         if: steps.has.outputs.ok == 'true'
         with:
           name: Cranimator-${{ needs.build.outputs.version }}
