@@ -79,6 +79,8 @@ class MainActivity : ComponentActivity(), CamServer.Host {
 
     companion object {
         const val PORT = 8765
+        // raised whenever the messages between Cranimator and the app change
+        const val PROTO = 6
         const val GREEN = 0xFF30D158.toInt()
         const val RED = 0xFFFF3B30.toInt()
         const val MUTE = 0xFF9A9EA8.toInt()
@@ -138,6 +140,8 @@ class MainActivity : ComponentActivity(), CamServer.Host {
     private var serverError: String? = null
     private var clientAddr = ""
     private var clientName = ""
+    // what the computer and this app can do together: the same number = everything works
+    private var clientProto = PROTO
     // this phone, for Cranimator: so a computer can tell when another phone answers at the same address
     private val devId: String by lazy {
         val p = getPreferences(MODE_PRIVATE)
@@ -337,41 +341,51 @@ class MainActivity : ComponentActivity(), CamServer.Host {
         side.addView(capBtn, LinearLayout.LayoutParams(dp(92), dp(92)))
         side.addView(label(13f, Color.WHITE, true).apply { text = "Capture"; gravity = Gravity.CENTER; setPadding(0, dp(6), 0, 0) })
         side.addView(label(11f, MUTE).apply { text = "or a volume button"; gravity = Gravity.CENTER })
-        fun pill(t: String, onTap: (TextView) -> Unit) = label(13f, Color.WHITE).apply {
-            text = t
-            gravity = Gravity.CENTER
-            setPadding(dp(12), dp(8), dp(12), dp(8))
-            background = GradientDrawable().apply { cornerRadius = dp(18).toFloat(); setColor(0xCC16171B.toInt()) }
-            isClickable = true
-            setOnClickListener { onTap(this) }
+        // options: toggle buttons, lit (yellow) when on — the same look as the buttons in Cranimator
+        val YEL = 0xFFFFD60A.toInt()
+        fun toggle(t: String, on0: Boolean, onTap: (Boolean) -> Unit): TextView {
+            var on = on0
+            return label(13f, Color.WHITE, true).apply {
+                text = t
+                gravity = Gravity.CENTER
+                setPadding(dp(6), dp(9), dp(6), dp(9))
+                isClickable = true
+                fun look() {
+                    setTextColor(if (on) YEL else MUTE)
+                    background = GradientDrawable().apply {
+                        cornerRadius = dp(10).toFloat()
+                        setColor(if (on) 0xE0262614.toInt() else 0xCC16171B.toInt())
+                        setStroke(dp(if (on) 2 else 1), if (on) YEL else 0xFF3B3F48.toInt())
+                    }
+                    contentDescription = t + if (on) " on" else " off"
+                }
+                look()
+                setOnClickListener { on = !on; look(); onTap(on) }
+            }
         }
-        val onionBtn = pill("Onion: on") { v ->
-            onionOn = !onionOn
-            v.text = if (onionOn) "Onion: on" else "Onion: off"
-            showOnion()
-        }
-        val guidesBtn = pill("Guides: on") { v ->
-            guidesOn = !guidesOn
-            v.text = if (guidesOn) "Guides: on" else "Guides: off"
+        val onionBtn = toggle("Onion", onionOn) { onionOn = it; showOnion() }
+        val guidesBtn = toggle("Guides", guidesOn) {
+            guidesOn = it
             guidesView.visibility = if (guidesOn && guidesView.drawable != null) View.VISIBLE else View.GONE
         }
-        side.addView(onionBtn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(18) })
-        side.addView(guidesBtn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10) })
         soundOn = getPreferences(MODE_PRIVATE).getBoolean("sound", true)
-        val soundBtn = pill(if (soundOn) "Sound: on" else "Sound: off") { v ->
-            soundOn = !soundOn
-            v.text = if (soundOn) "Sound: on" else "Sound: off"
+        val soundBtn = toggle("Sound", soundOn) {
+            soundOn = it
             getPreferences(MODE_PRIVATE).edit().putBoolean("sound", soundOn).apply()
         }
-        side.addView(soundBtn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10) })
         dimOn = getPreferences(MODE_PRIVATE).getBoolean("dim", true)
-        val dimBtn = pill(if (dimOn) "Dim: on" else "Dim: off") { v ->
-            dimOn = !dimOn
-            v.text = if (dimOn) "Dim: on" else "Dim: off"
+        val dimBtn = toggle("Dim", dimOn) {
+            dimOn = it
             getPreferences(MODE_PRIVATE).edit().putBoolean("dim", dimOn).apply()
             poke()
         }
-        side.addView(dimBtn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10) })
+        fun pair(a: View, b: View) = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            addView(a, LinearLayout.LayoutParams(dp(74), ViewGroup.LayoutParams.WRAP_CONTENT))
+            addView(b, LinearLayout.LayoutParams(dp(74), ViewGroup.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(8) })
+        }
+        side.addView(pair(onionBtn, guidesBtn), LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(18) })
+        side.addView(pair(soundBtn, dimBtn), LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
         root.addView(side, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
             Gravity.END or Gravity.CENTER_VERTICAL).apply { setMargins(0, 0, dp(24), 0) })
 
@@ -408,7 +422,9 @@ class MainActivity : ComponentActivity(), CamServer.Host {
         val err = serverError
         when {
             err != null -> setStatus("Cannot wait for Cranimator: $err", RED)
-            server?.connected == true -> setStatus("Connected: $clientName\nOther computers are refused. Hold this panel to release the phone.", GREEN)
+            server?.connected == true -> setStatus("Connected: $clientName\nOther computers are refused. Hold this panel to release the phone." +
+                (if (clientProto < PROTO) "\nCranimator on the computer is older than this app: some functions may not work. Update Cranimator."
+                 else if (clientProto > PROTO) "\nThis app is older than Cranimator on the computer: some functions may not work. Update Cranimator Camera." else ""), GREEN)
             else -> setStatus("Waiting for Cranimator… In Cranimator open Project → Phone as a camera and enter this address. The phone and the computer must be on the same Wi-Fi.", MUTE)
         }
     }
@@ -486,10 +502,11 @@ class MainActivity : ComponentActivity(), CamServer.Host {
         }
     }
 
-    override fun onClient(address: String, name: String) {
+    override fun onClient(address: String, name: String, proto: Int) {
         main.post {
             clientAddr = address
             clientName = name
+            clientProto = proto
             updateStatus()
             sendHello()
             sendBattery()
@@ -618,6 +635,7 @@ class MainActivity : ComponentActivity(), CamServer.Host {
             .put("app", "android")
             .put("dev", devId)
             .put("version", versionName())
+            .put("proto", PROTO)
             .put("caps", capsJson())
             .put("settings", settingsJson())
             .put("photoSrc", "photo")
