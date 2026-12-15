@@ -25,7 +25,7 @@ async function doPNG(o){
   const n=len(),hasFS=!!window.showDirectoryPicker;
   if(!hasFS)o.dest='zip';
   const base=o.prefix+(o.vtag||''),prefix=base,digits=clamp(Math.round(o.pad)||4,1,8);
-  let a=0,b=n-1;if(o.range==='io'){a=SC.inP??0;b=SC.outP??n-1}
+  let a=0,b=n-1;if(o.range==='io'){[a,b]=ioFrames()}
   const list=[],gains=o.deflick?await flickerGains():null;let num=Math.max(0,Math.round(o.start)||0);
   for(let i=a;i<=b;i++){const f=SC.frames[i];for(let r=0;r<(o.expand?f.hold:1);r++)list.push({id:f.id,st:o.stab?stCur(f):null,gn:gains?gains.get(f.id):null,name:`${prefix}_${String(num++).padStart(digits,'0')}.png`})}
   const PW=o.psize==='proj'&&PR?resWH(PR.res):null;

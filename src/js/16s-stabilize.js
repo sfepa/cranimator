@@ -69,33 +69,38 @@ async function stAnalyze(all){
 function stInfo(){const el=$('#stInfo');if(!el)return;const s=SC&&SC.stab;
   if(!s||!s.marks.length){el.textContent='No marks yet';return}
   const ri=SC.frames.findIndex(f=>f.id===s.refId),n=SC.frames.length,done=SC.frames.filter(f=>stCur(f)).length,bad=SC.frames.filter(f=>stCur(f)&&!stCur(f).ok).length;
-  el.textContent=`${s.marks.length} mark${s.marks.length===1?'':'s'} on frame ${ri+1} · ${done}/${n} aligned${bad?` · ${bad} to check`:''}`;
+  el.textContent=`${s.marks.length} mark${s.marks.length===1?'':'s'} on frame ${ri+1} · ${done}/${n} aligned${bad?` · ${bad} to check`:''}${done<n?' — press Analyze':''}`;
   $('#stR').value=s.r*100;$('#stRo').textContent=(s.r*100).toFixed(1)+'%'}
-function stChanged(){const s=stab();s.ver=(s.ver||0)+1;tplCache.key='';liveSt=null;saveScene();renderTL();stInfo();clearTimeout(stChanged.t);stChanged.t=setTimeout(()=>stAnalyze(false),400)}
+/* the marks changed: the old alignment no longer counts; nothing is analysed until Analyze is pressed */
+function stChanged(){const s=stab();s.ver=(s.ver||0)+1;tplCache.key='';liveSt=null;saveScene();renderTL();stInfo()}
 /* live view: measure the marks a few times a second */
 const liveCan=document.createElement('canvas'),liveCtx=liveCan.getContext('2d',{willReadFrequently:true});
 setInterval(async()=>{
   if(liveBusy||!SC||!stabReady()||!camReady()||!SET.stabLive||S.pos<len()||P.playing||S.markTool)return;liveBusy=true;
   try{const {w,h}=camDims();if(liveCan.width!==w||liveCan.height!==h){liveCan.width=w;liveCan.height=h}drawVideoTo(liveCtx,w,h);liveSt=await stCompute(liveCan,w)}catch(e){liveSt=null}finally{liveBusy=false}},200);
 /* mark tool: drag boxes around the crosses on a shot frame */
+/* mark tool: 'set' adds boxes, 'edit' moves and resizes them and the search area */
 function setMarkTool(on){
+  if(on==='edit'&&!(SC&&SC.stab&&SC.stab.marks.length))return toast('Set the marks first');
   if(on){if(!len())return toast('Shoot a frame with the marks first');if(drawTool)setTool(drawTool);
     /* marks already set: edit them on their own frame */
     const s=SC.stab,ri=s&&s.marks.length?SC.frames.findIndex(f=>f.id===s.refId):-1;if(ri>=0)goTo(ri);else if(S.pos>=len())goTo(len()-1)}
   S.markSel=-1;
-  S.markTool=on;$('#stMarks').classList.toggle('on',on);$('#stage').classList.toggle('marking',on)}
+  S.markTool=on||false;$('#stMarks').classList.toggle('on',on==='set');$('#stEdit').classList.toggle('on',on==='edit');$('#stage').classList.toggle('marking',!!on)}
 {const st=$('#stage');let drag=null;
   const toWu=e=>{const d=devicePixelRatio||1,b=vc.getBoundingClientRect(),r=viewRect;return{x:((e.clientX-b.left)*d-r.x)/r.w,y:((e.clientY-b.top)*d-r.y)/r.w}};
   st.addEventListener('pointerdown',e=>{if(!S.markTool||e.button!==0||e.ctrlKey||e.metaKey)return;e.preventDefault();e.stopPropagation();
     if(S.pos>=len())goTo(len()-1);st.setPointerCapture(e.pointerId);const p=toWu(e);
     const s=SC.stab,f=SC.frames[S.pos],k=10/viewRect.w*(devicePixelRatio||1);
-    if(s&&s.marks.length&&f&&f.id===s.refId){for(let i=s.marks.length-1;i>=0;i--){const m=s.marks[i];
+    if(S.markTool==='edit'){if(s&&s.marks.length&&f&&f.id===s.refId){for(let i=s.marks.length-1;i>=0;i--){const m=s.marks[i],R=s.r;
       if(Math.abs(p.x-(m.x+m.w))<k&&Math.abs(p.y-(m.y+m.h))<k){S.markSel=i;drag={edit:'size',i,p0:p,m0:{...m}};return}
+      if(Math.abs(p.x-(m.x+m.w+R))<k&&Math.abs(p.y-(m.y+m.h+R))<k){S.markSel=i;drag={edit:'area',i,p0:p,m0:{...m},r0:R};return}
       if(p.x>=m.x&&p.x<=m.x+m.w&&p.y>=m.y&&p.y<=m.y+m.h){S.markSel=i;drag={edit:'move',i,p0:p,m0:{...m}};return}}}
+      S.markSel=-1;return}
     S.markSel=-1;drag={x0:p.x,y0:p.y,x1:p.x,y1:p.y}},true);
   st.addEventListener('pointermove',e=>{if(!drag)return;const p=toWu(e);
     if(drag.edit){const m=SC.stab.marks[drag.i],a=drag.m0,dx=p.x-drag.p0.x,dy=p.y-drag.p0.y,mn=12/viewRect.w*(devicePixelRatio||1);
-      if(drag.edit==='move'){m.x=a.x+dx;m.y=a.y+dy}else{m.w=Math.max(mn,a.w+dx);m.h=Math.max(mn,a.h+dy)}drag.moved=true;return}
+      if(drag.edit==='move'){m.x=a.x+dx;m.y=a.y+dy}else if(drag.edit==='area'){const s=SC.stab;s.r=clamp(Math.max(p.x-(m.x+m.w),p.y-(m.y+m.h)),.01,.15);$('#stR').value=s.r*100;$('#stRo').textContent=(s.r*100).toFixed(1)+'%'}else{m.w=Math.max(mn,a.w+dx);m.h=Math.max(mn,a.h+dy)}drag.moved=true;return}
     drag.x1=p.x;drag.y1=p.y;S.markDrag=drag},true);
   st.addEventListener('pointerup',e=>{if(!drag)return;const g=drag;drag=null;S.markDrag=null;
     if(g.edit){if(g.moved){SC.frames.forEach(f=>{if(f.st&&f.st.man)delete f.st});stChanged()}return}
@@ -104,18 +109,20 @@ function setMarkTool(on){
     if(s.marks.length>=3)return toast('Up to 3 marks — clear them to start again');
     if(s.refId!==f.id&&s.marks.length)toast('Marks now use this frame as the reference');
     s.refId=f.id;s.marks.push({x,y,w,h});SC.frames.forEach(g=>{if(g.st&&g.st.man)delete g.st});if(!SET.stabOn)setOpt('stabOn',true);stChanged()},true);}
-$('#stMarks').addEventListener('click',()=>setMarkTool(!S.markTool));
-$('#stClear').addEventListener('click',()=>{const s=stab();if(!s.marks.length)return;s.marks=[];s.refId=null;SC.frames.forEach(f=>delete f.st);stChanged();toast('Marks cleared')});
-$('#stRun').addEventListener('click',()=>{if(!stabReady())return toast('Set the marks first');stAnalyze(true)});
+$('#stMarks').addEventListener('click',()=>setMarkTool(S.markTool==='set'?false:'set'));
+$('#stEdit').addEventListener('click',()=>setMarkTool(S.markTool==='edit'?false:'edit'));
+$('#stClear').addEventListener('click',()=>{const s=stab();if(!s.marks.length)return;s.marks=[];s.refId=null;SC.frames.forEach(f=>delete f.st);if(S.markTool==='edit')setMarkTool(false);stChanged();toast('Marks cleared')});
+$('#stRun').addEventListener('click',()=>{if(!stabReady())return toast('Set the marks first');if(S.markTool)setMarkTool(false);stAnalyze(true)});
 $('#stR').addEventListener('input',e=>{$('#stRo').textContent=(+e.target.value).toFixed(1)+'%'});
 $('#stR').addEventListener('change',e=>{const s=stab();s.r=clamp(+e.target.value,1,15)/100;if(s.marks.length)stChanged();else stInfo()});
 function drawMarks(r){
   const s=SC&&SC.stab,d=devicePixelRatio||1;if(!s)return;const show=S.markTool||(SET.stabMarks&&s.marks.length&&(SET.stabOn||lastView&&lastView.type==='live'));
   if(show){vx.save();vx.lineWidth=1.5*d;vx.font=`600 ${11*d}px system-ui`;
     s.marks.forEach((m,i)=>{const x=r.x+m.x*r.w,y=r.y+m.y*r.w,w=m.w*r.w,h=m.h*r.w;
-      if(S.markTool){const R=s.r*r.w;vx.setLineDash([5*d,4*d]);vx.strokeStyle='rgba(90,200,255,.55)';vx.strokeRect(x-R,y-R,w+2*R,h+2*R);vx.setLineDash([])}
+      if(S.markTool){const R=s.r*r.w;vx.setLineDash([5*d,4*d]);vx.strokeStyle='rgba(90,200,255,.55)';vx.strokeRect(x-R,y-R,w+2*R,h+2*R);vx.setLineDash([]);
+        if(S.markTool==='edit'){const z=3.5*d;vx.fillStyle='rgba(90,200,255,.9)';vx.beginPath();vx.arc(x+w+R,y+h+R,z,0,Math.PI*2);vx.fill();vx.strokeStyle='#000';vx.lineWidth=d;vx.stroke();vx.lineWidth=1.5*d}}
       const col=S.markTool&&i===S.markSel?'#ffd60a':'#5ac8ff';vx.strokeStyle='rgba(0,0,0,.6)';vx.lineWidth=3.5*d;vx.strokeRect(x,y,w,h);vx.strokeStyle=col;vx.lineWidth=1.5*d;vx.strokeRect(x,y,w,h);
-      vx.fillStyle=col;vx.fillText(String(i+1),x+3*d,y-4*d);if(S.markTool){const z=4*d;vx.fillRect(x+w-z,y+h-z,2*z,2*z);vx.strokeStyle='#000';vx.lineWidth=d;vx.strokeRect(x+w-z,y+h-z,2*z,2*z)}});vx.restore()}
+      vx.fillStyle=col;vx.fillText(String(i+1),x+3*d,y-4*d);if(S.markTool==='edit'){const z=4*d;vx.fillRect(x+w-z,y+h-z,2*z,2*z);vx.strokeStyle='#000';vx.lineWidth=d;vx.strokeRect(x+w-z,y+h-z,2*z,2*z)}});vx.restore()}
   if(S.markDrag){const g=S.markDrag;vx.save();vx.strokeStyle='#ffd60a';vx.lineWidth=1.5*d;vx.setLineDash([4*d,3*d]);
     vx.strokeRect(r.x+Math.min(g.x0,g.x1)*r.w,r.y+Math.min(g.y0,g.y1)*r.w,Math.abs(g.x1-g.x0)*r.w,Math.abs(g.y1-g.y0)*r.w);vx.restore()}}
 function stHud(){if(!stabReady()||!SET.stabLive||!lastView||lastView.type!=='live')return '';if(!liveSt)return 'marks: …';
