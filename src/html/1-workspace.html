@@ -12,8 +12,9 @@
   <span id="projName" class="pname"></span>
   <select id="scenesel" title="Scene"></select>
   <span class="sp"></span>
-  <button id="bNotes" title="Notes for the project and for this scene: the scene from the script, the shooting setup">Notes</button><button id="bExport" title="PNG sequence, MP4 or MOV">Export…</button>
+  <button id="bExport" title="PNG sequence, MP4 or MOV">Export…</button>
   <button id="bFull" title="Full screen (F)">Full screen</button>
+  <button id="bNotes" title="Notes for the project and for this scene: the scene from the script, the shooting setup">Notes</button>
   <button id="bPanel" title="Show / hide the tools panel (P)">Tools</button>
   <input type="file" id="fImg" accept="image/*,.zip" multiple hidden>
   <input type="file" id="fProj" accept=".zip" hidden>
@@ -57,8 +58,8 @@
       <h4>Onion skin</h4>
       <label><input type="checkbox" data-set="onionOn"> Onion skin on</label>
       <label>Opacity <input type="range" data-set="onion" min="0" max="100"><output data-out="onion"></output></label>
-      <label>Previous frames <input type="number" data-set="onionN" min="1" max="6"></label>
-      <label>Next frames <input type="number" data-set="onionNextN" min="0" max="6"></label>
+      <label class="nrow">Previous frames <input type="number" data-set="onionN" min="1" max="6"></label>
+      <label class="nrow">Next frames <input type="number" data-set="onionNextN" min="0" max="6"></label>
       <p class="hint">Next frames show when LIVE sits between existing frames.</p>
       <label>Mode <select data-set="onionMode"><option value="normal">Blend</option><option value="diff">Difference</option></select></label>
       <p class="hint">Difference shows only what moved: anything unchanged turns black.</p>
@@ -84,9 +85,7 @@
       <span id="histInfo" class="hint">—</span>
       <p class="hint">Shows the live image, or the frame you are on. Keep the mean steady from shot to shot; clipped highlights or shadows lose detail.</p>
       <h4>Orientation</h4>
-      <label><input type="checkbox" data-set="mirror"> Mirror horizontally</label>
-      <label><input type="checkbox" data-set="flipV"> Flip vertically</label>
-      <label>Rotate <select data-set="turn"><option value="0">no</option><option value="90">90° clockwise</option><option value="180">180°</option><option value="270">90° counter-clockwise</option></select></label>
+      <div class="row tgrp orow"><button id="bCamMir" title="Mirror horizontally">Mirror horizontally</button><button id="bCamFlip" title="Flip vertically">Flip vertically</button><button id="bCamCcw" title="Rotate 90° counter-clockwise">Rotate left</button><button id="bCamCw" title="Rotate 90° clockwise">Rotate right</button><span id="camTurn" class="hint"></span></div>
       <p class="hint">For upright (portrait) shots keep the camera or phone sideways on the tripod and turn the picture here: frames are saved already turned.</p>
       <h4>Manual controls</h4>
       <p class="hint">Lock exposure, focus and white balance for animation, or the frames will flicker.</p>
@@ -110,7 +109,7 @@
       <p class="hint">Draw arcs, paths and key poses. The layer never goes into captures. Ctrl+Z undoes a stroke while a tool is active.</p>
       <p class="hint"><b>Curve:</b> click to add points, drag while clicking to pull smooth handles, click the first point to close; Enter finishes and puts the tool away. <b>Edit:</b> click a line to choose it; drag points and handles (Alt+drag a handle breaks it, Alt+drag a sharp point pulls handles out); click on the chosen line to add a point there; choose an end point and click elsewhere to carry the line on; a chosen point goes with Delete. Colour and size apply to the selected curve.</p>
       <h4>Motion path</h4>
-      <div class="row tgrp"><span class="tgl">Path</span><button data-tool="path" title="Draw a path: click for points, drag for smooth handles, Enter to finish">Draw path</button><button data-tool="pedit" title="Edit paths: click a path to choose it; drag points and handles; Alt+drag a sharp point to pull handles out; click on the chosen path to add a point; choose an end point and click elsewhere to carry the path on; Delete removes the chosen point; Enter to finish">Edit path</button></div>
+      <div class="row tgrp"><span class="tgl">Path</span><button data-tool="path" title="Draw a path: click for points, drag for smooth handles, Enter to finish">Draw path</button><button data-tool="pedit" title="Edit paths: click a path to choose it; drag points and handles; Alt+drag a sharp point to pull handles out; click on the chosen path to add a point; choose an end point and click elsewhere to carry the path on; Delete removes the chosen point; Enter to finish">Edit path</button><button id="mpTrash" title="Delete the selected point, or the selected path">Delete</button></div>
       <div class="row"><label><input type="checkbox" data-set="pathOn"> Show</label><label><input type="checkbox" data-set="pathNums"> Numbers</label></div>
       <label>Opacity <input type="range" data-set="pathOp" min="10" max="100"><output data-out="pathOp"></output></label>
       <div id="mpBox" hidden>
@@ -180,13 +179,13 @@
     <div class="pane" id="p-fix">
       <h4>Stabilize by registration marks</h4>
       <p class="hint">For drawings with registration crosses that shift a little from sheet to sheet. Set the marks once on a shot frame; every frame is then aligned to it. The original shots are not changed.</p>
-      <div class="row"><button id="stMarks" title="Drag a box around each cross on a shot frame (1–3 marks; 2 also fix rotation)">Set marks</button><button id="stClear">Clear marks</button></div>
+      <div class="row"><button id="stMarks" title="Drag a box around each cross on a shot frame (1–3 marks; 2 also fix rotation)">Set marks</button><button id="stEdit" title="Move a mark, resize it by its corner, or drag the corner of the dashed search area; Delete removes the chosen mark">Edit marks</button><button id="stClear">Clear marks</button></div>
       <label>Search area <input type="range" id="stR" min="1" max="15" step="0.5" value="5"><output id="stRo">5.0%</output></label>
       <label><input type="checkbox" data-set="stabOn"> Show frames aligned (S)</label>
       <label><input type="checkbox" data-set="stabLive"> Align the live view and show the offset</label>
       <label><input type="checkbox" data-set="stabMarks"> Show mark boxes</label>
-      <div class="row"><button id="stRun">Analyze all frames</button><span id="stInfo" class="hint"></span></div>
-      <p class="hint">To correct a mark later press Set marks again: drag a box to move it, its corner to resize it; Delete removes the chosen one. Use two marks far apart to also correct rotation. Keep only one cross inside each dashed search area. Frames where the marks were not found get “!” on the timeline: view one and use Alt + arrows to nudge it (Shift = 10 px), Alt + [ / ] to rotate. Gaps at the edges are hidden later by a mask.</p>
+      <div class="row"><button id="stRun" title="Find the marks on every frame and align them. Nothing is analysed until you press this">Analyze all frames</button><span id="stInfo" class="hint"></span></div>
+      <p class="hint">Set the marks, check them with Edit marks (move, resize, search area), then press Analyze all frames. To correct a mark later use Edit marks and analyze again. Use two marks far apart to also correct rotation. Keep only one cross inside each dashed search area. Frames where the marks were not found get “!” on the timeline: view one and use Alt + arrows to nudge it (Shift = 10 px), Alt + [ / ] to rotate. Gaps at the edges are hidden later by a mask.</p>
       <h4>Reduce flicker</h4>
       <label><input type="checkbox" data-set="deflick"> Even out brightness between shots</label>
       <p class="hint">For light that changes a little from shot to shot (daylight, mains-powered lamps, a camera in auto mode). Each frame is brought to the brightness and colour of its neighbours; slow, deliberate changes stay. The shots themselves are not changed: tick it in Export to apply it to the exported files.</p>
@@ -248,7 +247,7 @@
   <div class="lh lh-r" title="Ruler — drag on it to scrub"></div>
   <div id="hRefs"></div>
   <div class="lh lh-tl" title="Frames"><svg class="li"><use href="#i-camera"/></svg></div>
-  <button class="lh lh-wave" id="hWave" hidden title="Audio — click to minimize or maximize"><span class="eye" id="aEye" data-eye="1" title="Turn the sound track off or on"></span><svg class="li kind"><use href="#i-audio"/></svg></button>
+  <div class="lh lh-wave" id="hWave" hidden><span class="eye" id="aEye" data-eye="1" title="Turn the sound track off or on"></span><span class="kind" id="aKind" data-min="1"></span></div>
 </div><div id="tlwrap"><div id="tlin"><div id="rulerBox"><canvas id="ruler"></canvas></div><div id="rtracks"></div><div id="tl"></div><canvas id="wave"></canvas><div id="phead"></div></div></div></div>
 </div>
 

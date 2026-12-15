@@ -41,10 +41,10 @@ function drawRuler(){
   const g=ruler.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,Wc,24);
   const total=sceneEx(),fEnd=exAt(len());
   if(fEnd<total){g.fillStyle='rgba(111,179,255,.07)';g.fillRect(xOf(fEnd)-sl,0,xEnd(total)-xOf(fEnd),24)}
-  if(SC.inP!=null||SC.outP!=null){const a=xOf(exAt(SC.inP??0))-sl,b=xEnd(exAt((SC.outP??len()-1)+1))-sl;g.fillStyle='rgba(255,210,122,.18)';g.fillRect(a,0,b-a,24);
-    /* In / Out handles: drag them along the ruler */
-    g.fillStyle='#ffd27a';if(SC.inP!=null){g.fillRect(a,0,2,24);g.beginPath();g.moveTo(a,0);g.lineTo(a+9,0);g.lineTo(a+2,9);g.closePath();g.fill()}
-    if(SC.outP!=null){g.fillRect(b-2,0,2,24);g.beginPath();g.moveTo(b,0);g.lineTo(b-9,0);g.lineTo(b-2,9);g.closePath();g.fill()}}
+  normIO();if(hasIn()||hasOut()){const a=xOf(ioA()??0)-sl,b=xEnd(ioB()??total)-sl;g.fillStyle='rgba(255,210,122,.18)';g.fillRect(a,0,b-a,24);
+    /* In / Out handles: drag them along the ruler, over the frames and the reference */
+    g.fillStyle='#ffd27a';if(hasIn()){g.fillRect(a,0,2,24);g.beginPath();g.moveTo(a,0);g.lineTo(a+9,0);g.lineTo(a+2,9);g.closePath();g.fill()}
+    if(hasOut()){g.fillRect(b-2,0,2,24);g.beginPath();g.moveTo(b,0);g.lineTo(b-9,0);g.lineTo(b-2,9);g.closePath();g.fill()}}
   g.fillStyle='rgba(63,185,80,.16)';g.fillRect(L*CW-sl,0,LW,24);
   const steps=[1,2,5,10,20,50,100,200,500,1000,2000,5000];const major=steps.find(s=>s*CW>=56)||10000;const minor=steps.filter(s=>s<=major&&major%s===0&&s*CW>=7).shift()||major;
   const e0=Math.max(0,Math.floor((sl-LW)/CW)),e1=Math.ceil((sl+Wc)/CW);
@@ -72,11 +72,19 @@ function scrubAt(e){const r=tlwrap.getBoundingClientRect(),x=e.clientX-r.left+tl
   if(i>=len()){const tailEx=ex>=exAt(len())&&ex<sceneEx()?ex:null;if(S.pos<len()||P.playing||S.scrubEx!==tailEx){goLive();S.scrubEx=tailEx;if(tailEx!=null)playAudio(tailEx/SC.fps,Math.max(1/SC.fps,.12))}}
   else if(i!==S.pos||P.playing||S.scrubEx!=null)goTo(i)}
 let ioDrag=null;
-function ioHit(e){if(!SC||(SC.inP==null&&SC.outP==null))return null;const r=tlwrap.getBoundingClientRect(),x=e.clientX-r.left+tlwrap.scrollLeft;
-  if(SC.inP!=null&&Math.abs(x-xOf(exAt(SC.inP)))<7)return'in';if(SC.outP!=null&&Math.abs(x-xEnd(exAt(SC.outP+1)))<7)return'out';return null}
-function ioMove(e){const r=tlwrap.getBoundingClientRect(),x=e.clientX-r.left+tlwrap.scrollLeft;let ex=exAtX(Math.max(0,x));if(ex==='live')ex=exAt(len());
-  const n=len();if(!n)return;if(ioDrag==='in'){const i=clamp(exToFrame(ex),0,n-1);SC.inP=SC.outP!=null?Math.min(i,SC.outP):i}
-  else{const i=clamp(exToFrame(Math.max(0,ex-1)),0,n-1);SC.outP=SC.inP!=null?Math.max(i,SC.inP):i}drawRuler()}
+function ioHit(e){if(!SC||(!hasIn()&&!hasOut()))return null;const r=tlwrap.getBoundingClientRect(),x=e.clientX-r.left+tlwrap.scrollLeft;
+  if(hasIn()&&Math.abs(x-xOf(ioA()))<7)return'in';if(hasOut()&&Math.abs(x-xEnd(ioB()))<7)return'out';return null}
+/* put In on exposure ex (start) or Out at exposure end ex (exclusive): on a frame or on the reference past the frames */
+function ioPut(k,ex){const n=len(),fEnd=exAt(n),tot=sceneEx();
+  if(k==='in'){ex=clamp(ex,0,Math.max(0,tot-1));const b=ioB();if(b!=null)ex=Math.min(ex,b-1);
+    if(ex>=fEnd){SC.inT=ex;SC.inP=null}else{SC.inP=clamp(exToFrame(ex),0,Math.max(0,n-1));SC.inT=null}}
+  else{ex=clamp(ex,1,Math.max(1,tot));const a=ioA();if(a!=null)ex=Math.max(ex,a+1);
+    if(ex>fEnd){SC.outT=ex;SC.outP=null}else{SC.outP=clamp(exToFrame(ex-1),0,Math.max(0,n-1));SC.outT=null}}}
+function ioMove(e){const r=tlwrap.getBoundingClientRect(),x=e.clientX-r.left+tlwrap.scrollLeft,CW=CWe(),L=liveEx(),LW=liveW();
+  if(!sceneEx())return;let ex;
+  if(x>=L*CW&&x<L*CW+LW)ex=L;else ex=Math.round((x>=L*CW+LW?x-LW:x)/CW);
+  if(ioDrag==='in'){const n=len();if(ex<exAt(n))ex=exAt(clamp(exToFrame(ex),0,n))}else{const n=len();if(ex<=exAt(n)&&ex>0){const i=exToFrame(ex-1);ex=exAt(i+1)}}
+  ioPut(ioDrag,ex);drawRuler()}
 ruler.addEventListener('pointerdown',e=>{ruler.setPointerCapture(e.pointerId);const h=ioHit(e);if(h){ioDrag=h;pushUndo();return}scrubbing=true;scrubAt(e)});
 ruler.addEventListener('pointermove',e=>{if(ioDrag){ioMove(e);return}if(scrubbing)scrubAt(e);else ruler.style.cursor=ioHit(e)?'col-resize':''});
 ruler.addEventListener('pointerup',()=>{scrubbing=false;if(ioDrag){ioDrag=null;changed()}});ruler.addEventListener('pointercancel',()=>{scrubbing=false;if(ioDrag){ioDrag=null;changed()}});

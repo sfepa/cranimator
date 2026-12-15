@@ -4,9 +4,10 @@
 <label class="fld"><span>Camera resolution</span><span class="cwrap"><span class="reswarn" hidden tabindex="0">!</span><select id="psCam" class="camres"></select></span></label>
 
 <label class="fld"><span>Frame rate for new scenes</span><input type="number" id="psFps" min="1" max="60"></label>
-<div class="fld"><span>Folder on disk</span><span id="psDir" class="hint"></span></div>
-<div class="row"><button type="button" id="psDirBtn">Choose folder…</button><button type="button" id="psDirOff">Use browser storage only</button></div>
-<p class="hint" id="psInfo"></p><div class="fld"><span>Project size</span><span id="psSize" class="hint">…</span></div>
+<h3 class="psh">Project info</h3>
+<div class="psfold"><span>Folder on disk</span><span class="pathrow"><input type="text" id="psDir" spellcheck="false" autocomplete="off"><button type="button" id="psOpen" title="Open the folder">Open folder</button></span></div>
+<div class="row" id="psDirRow"><button type="button" id="psDirBtn">Choose folder…</button><button type="button" id="psDirOff">Use browser storage only</button></div>
+<p class="hint" id="psInfo"></p><div class="fld psz"><span>Project size</span><span id="psSize" class="hint">…</span></div>
 <div class="row"><button type="button" id="psPurge" title="Delete frames you removed and data nothing uses any more">Purge unused data…</button><span class="hint" id="psJunk"></span></div>
 <p class="hint" id="storeInfo"></p>
 <p class="hint">Frames are kept in this browser’s storage on this computer. With a folder, shots and project files are also written to disk.</p>
@@ -72,7 +73,6 @@
 <div id="mkPop" hidden><div class="sw"></div><textarea placeholder="Comment (shown on the picture when this frame is on screen)" maxlength="200"></textarea><div class="row"><button class="del">Remove mark</button><button class="ok">Done</button></div></div>
 <dialog id="dAbout" class="pd"><form method="dialog"><h3>About Cranimator</h3>
 <p><span class="logo"><svg aria-hidden="true"><use href="#i-logo"/></svg><span class="lgt"><span class="wm"><i>cr</i>animator</span><small id="abVer"></small><small class="crtag"></small></span></span></p>
-<p class="hint">Stop-motion capture studio.</p>
 <menu><button type="button" id="abHist">Version history…</button><button value="ok">Close</button></menu></form></dialog>
 <dialog id="dHist" class="pd"><form method="dialog"><h3>Version history</h3><div class="histw"><table id="abBuilds"></table></div>
 <menu><button value="ok">Close</button></menu></form></dialog>

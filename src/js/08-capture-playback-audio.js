@@ -102,8 +102,9 @@ function togglePlay(short,rev){if(P.playing){stopPlay();return}startPlay(short,r
 async function startPlay(short,rev=false){
   const fr=SC.frames,refEnd=refLenEx();
   /* past the shot frames (or with none shot yet): play the reference on its own, from where the playhead is */
-  if(!short&&!rev&&(!fr.length||S.scrubEx!=null)){const e0=S.scrubEx!=null?S.scrubEx:exAt(fr.length);
-    if(refEnd>e0){const seq=[{type:'tail',ex0:e0,ex:e0,dur:(refEnd-e0)/SC.fps,t:0}];let t=seq[0].dur;if(SET.black){seq.push({type:'black',dur:1,t});t+=1}
+  normIO();
+  if(!short&&!rev&&(!fr.length||S.scrubEx!=null||SC.inT!=null)){let e0=SC.inT!=null?SC.inT:S.scrubEx!=null?S.scrubEx:exAt(fr.length);const e1=SC.outT!=null?SC.outT:refEnd;
+    if(e1>e0){const seq=[{type:'tail',ex0:e0,ex:e0,dur:(e1-e0)/SC.fps,t:0}];let t=seq[0].dur;if(SET.black){seq.push({type:'black',dur:1,t});t+=1}
       S.scrubEx=null;Object.assign(P,{seq,total:t,a:0,aEx:e0,playing:true,t0:performance.now(),cycle:-1,cur:seq[0],ping:false,selPlay:false,rev:false});setBtn($('#bPlay'),'stop','Stop');return}
     if(!fr.length)return toast('No frames yet')}
   const selIdx=[...S.sel].filter(i=>i<fr.length).sort((x,y)=>x-y);let idxs,selPlay=false,tail=false;
@@ -114,10 +115,10 @@ async function startPlay(short,rev=false){
     else{if(S.pos<fr.length&&SC.inP==null&&!SET.loop&&S.pos<b)a=S.pos;if(SC.inP!=null)a=SC.inP;if(SC.outP!=null)b=SC.outP}
     if(b<a)return;idxs=[];for(let i=a;i<=b;i++)idxs.push(i);
     if(rev)idxs.reverse();
-    tail=!short&&!rev&&SC.outP==null&&b===fr.length-1&&!SET.ping&&refLenEx()>exAt(fr.length)}
+    tail=!short&&!rev&&SC.outP==null&&b===fr.length-1&&!SET.ping&&(SC.outT??refLenEx())>exAt(fr.length)}
   const fps=SC.fps,seq=idxs.map(i=>({type:'frame',idx:i,dur:fr[i].hold/fps}));
   if(SET.ping)for(let k=idxs.length-2;k>0;k--)seq.push({type:'frame',idx:idxs[k],dur:fr[idxs[k]].hold/fps,rev:true});
-  if(tail){const e0=exAt(fr.length);seq.push({type:'tail',ex0:e0,ex:e0,dur:(refLenEx()-e0)/fps})}
+  if(tail){const e0=exAt(fr.length);seq.push({type:'tail',ex0:e0,ex:e0,dur:((SC.outT??refLenEx())-e0)/fps})}
   if(SET.black)seq.push({type:'black',dur:1});
   let t=0;for(const s of seq){s.t=t;t+=s.dur}
   await preload(seq.filter(s=>s.type==='frame').map(s=>fr[s.idx].id));
@@ -170,15 +171,15 @@ async function setAudio(file){
   catch(e){toast('Could not read the audio: '+e.message)}
 }
 $('#bAudio').addEventListener('click',()=>$('#fAudio').click());
-$('#hWave').addEventListener('click',e=>{if(!SC)return;if(e.target.closest('[data-eye]')){SC.audOff=!SC.audOff;saveScene();if(SC.audOff)stopAudio();drawWave();return}SC.audMin=!SC.audMin;saveScene();drawWave()});
+$('#hWave').addEventListener('click',e=>{if(!SC)return;if(e.target.closest('[data-eye]')){SC.audOff=!SC.audOff;saveScene();if(SC.audOff)stopAudio();drawWave();return}if(e.target.closest('[data-min]')){SC.audMin=!SC.audMin;saveScene();drawWave()}});
 $('#fAudio').addEventListener('change',e=>{if(e.target.files[0])setAudio(e.target.files[0]);e.target.value=''});
 $('#bAudioDel').addEventListener('click',async()=>{await DB.del('blobs','audio:'+SC.id);await loadAudio();renderTL()});
 $('#aOff').addEventListener('change',e=>{SC.audioOffset=Number(e.target.value)||0;saveScene();renderTL()});
 function drawWave(){
   const cv=$('#wave');$('#hWave').hidden=!(A.buf&&SC);if(!A.buf||!SC){cv.style.display='none';return}
-  const mini=!!SC.audMin;$('#hWave').classList.toggle('min',mini);{const ey=$('#aEye');ey.innerHTML=SC.audOff?EYE_OFF:EYE_ON;ey.classList.toggle('off',!!SC.audOff);ey.title=SC.audOff?'The sound track is off — click to turn it on':'Turn the sound track off'}cv.style.opacity=SC.audOff?.35:1;
+  const mini=!!SC.audMin;$('#hWave').classList.toggle('min',mini);{const ey=$('#aEye');ey.innerHTML=SC.audOff?EYE_OFF:EYE_ON;ey.classList.toggle('off',!!SC.audOff);ey.title=SC.audOff?'The sound track is off — click to turn it on':'Turn the sound track off'}{const k=$('#aKind');k.outerHTML=kindBtn('audio',mini,'sound lane').replace('class="kind"','class="kind" id="aKind"')}cv.style.opacity=SC.audOff?.35:1;
   const fps=SC.fps,CW=CWe(),pps=CW*fps,off=SC.audioOffset||0,LW=liveW(),g0=liveEx()*CW,g1=g0+LW;
-  const W=Math.min(32000,Math.max(tlW(),Math.ceil((A.buf.duration+off)*pps)+LW+4)),H=mini?13:46;
+  const W=Math.min(32000,Math.max(tlW(),Math.ceil((A.buf.duration+off)*pps)+LW+4)),H=mini?17:46;
   cv.style.display='block';cv.width=W;cv.height=H;cv.style.width=W+'px';cv.style.height=H+'px';
   const g=cv.getContext('2d');g.fillStyle='#12151a';g.fillRect(0,0,W,H);
   if(mini){/* folded: just where the sound is */const a0=Math.max(0,off*fps),a1=(off+A.buf.duration)*fps;g.fillStyle='#2b4f6e';g.fillRect(Math.round(a0*CW),3,Math.max(1,Math.round((a1-a0)*CW)),H-6);return}

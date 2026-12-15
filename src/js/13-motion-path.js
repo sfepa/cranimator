@@ -82,6 +82,8 @@ $('#mpStart').addEventListener('change',e=>mpEdit(c=>c.start=Math.max(1,Math.rou
 $('#mpHere').addEventListener('click',()=>mpEdit(c=>c.start=insIdx()+1));
 $('#mpEase').addEventListener('change',e=>mpEdit(c=>{c.preset=e.target.value;if(EASE[c.preset])c.ease=EASE[c.preset].slice()}));
 $('#mpRev').addEventListener('click',()=>mpEdit(c=>{c.p.reverse();c.p.forEach(q=>{[q.ix,q.ox]=[q.ox,q.ix];[q.iy,q.oy]=[q.oy,q.iy]})}));
+$('#mpTrash').addEventListener('click',()=>{if(!isPathTool()){if(PSel>=0&&paths()[PSel])return $('#mpDel').click();return toast('Choose Edit path, then a point or a path')}
+  if(deletePointSel())return;if(deleteCurveSel()){PSel=-1;drawCurves();return}toast('Click a point or a path first')});
 $('#mpDel').addEventListener('click',()=>{const c=curPath();if(!c)return;curveHist.push({k:'paths',j:JSON.stringify(paths())});paths().splice(PSel,1);PSel=paths().length-1;CVsel=isPathTool()?PSel:CVsel;CVpt=-1;CVnew=false;saveScene();drawCurves()});
 mpG.addEventListener('pointerdown',e=>{const c=curPath();if(!c)return;const d=devicePixelRatio||1,b=mpG.getBoundingClientRect(),x=(e.clientX-b.left)*d,y=(e.clientY-b.top)*d,ea=c.ease||EASE.linear;
   const h=[gxy(ea[0],ea[1]),gxy(ea[2],ea[3])].map(([hx,hy])=>Math.hypot(hx-x,hy-y));mpDrag=h[0]<14*d&&h[0]<=h[1]?0:h[1]<14*d?1:-1;

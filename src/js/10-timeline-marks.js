@@ -5,7 +5,7 @@ async function loadThumbs(){
 }
 function calcCum(){const c=[0];for(const f of SC.frames)c.push(c[c.length-1]+f.hold);S.cum=c}
 function renderTL(){
-  calcCum();const CW=CWe(),full=CW>=maxCW()-1,fr=SC.frames,n=fr.length,io=SC.inP!=null||SC.outP!=null,a=SC.inP??0,b=SC.outP??n-1,ins=insIdx(),LW=liveW();let h='';
+  calcCum();const CW=CWe(),full=CW>=maxCW()-1,fr=SC.frames,n=fr.length,io=hasIn()||hasOut(),[a,b]=ioFrames(),ins=insIdx(),LW=liveW();let h='';
   const live=`<div class="cell live${SET.liveLock?' locked':''}" data-i="live" draggable="${!SET.liveLock}" style="width:${LW}px" title="${SET.liveLock?'LIVE — the next shot goes here. Unlock the padlock to move it between frames':'LIVE — drag it to where the next shots should go; lock to return it to the end'}"><svg class="li"><use href="#i-camera"/></svg><span class="lt">LIVE</span><button class="lock" title="${SET.liveLock?'Unlock to move LIVE':'Lock LIVE at the end'}"><svg class="li"><use href="#i-${SET.liveLock?'lock':'unlock'}"/></svg></button></div>`;
   for(let i=0;i<n;i++){if(i===ins)h+=live;const f=fr[i],u=thumbs.get(f.id);
     let cls='cell';if(io&&(i<a||i>b))cls+=' out';if(SC.inP===i)cls+=' inm';if(SC.outP===i)cls+=' outm';

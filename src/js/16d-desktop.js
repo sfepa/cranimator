@@ -11,8 +11,7 @@ window.__crFlush=async()=>{try{await flushSave();if(projSaveT){clearTimeout(proj
 if(window.crDesktop){
   const D=crDesktop,join=(...a)=>a.filter(Boolean).join('/').replace(/\\/g,'/').replace(/\/+/g,'/');
   document.body.classList.add('desktop');
-  D.info().then(i=>{DK.info=i;const el=$('#abDesk');if(el)el.textContent=`Desktop app${i.portable?' (portable)':''}. Projects live in their own folders. The app keeps only previews of the frames, to play them back fast, in ${i.dataDir}`}).catch(()=>{});
-  const ab=$('#dAbout .hint');if(ab)ab.insertAdjacentHTML('afterend','<p class="hint" id="abDesk"></p>');
+  D.info().then(i=>{DK.info=i}).catch(()=>{});
   const projOf=sc=>sc?projects.find(p=>p.id===sc.projectId):null;
   const extOf=n=>{const m=/\.[a-z0-9]{1,5}$/i.exec(n||'');return m?m[0].toLowerCase():'.bin'};
   const write=(base,rel,data)=>D.fs('write',base,rel,data);
@@ -156,8 +155,11 @@ if(window.crDesktop){
     catch(e){hideBusy();toast('Could not copy the project: '+e.message,6000)}};
 
   /* ---- Project settings: the folder is shown and opened, not changed ---- */
-  {const u=updPsDir;updPsDir=function(){u();$('#psDir').textContent=PR.path||'(no folder yet)';$('#psDirBtn').textContent='Open folder';$('#psDirBtn').disabled=!PR.path;$('#psDirOff').hidden=true}}
-  $('#psDirBtn').addEventListener('click',e=>{e.stopImmediatePropagation();if(PR&&PR.path)D.openPath(PR.path)},true);
+  /* the folder is shown in an address line, as in a file manager: select or copy it, or type another folder and press Enter to open it */
+  {const u=updPsDir;updPsDir=function(){u();const el=$('#psDir');el.value=PR.path||'';el.placeholder='(no folder yet)';el.readOnly=false;el.title=PR.path||'';
+    $('#psOpen').hidden=false;$('#psOpen').disabled=!PR.path;$('#psDirRow').hidden=true}}
+  $('#psOpen').addEventListener('click',()=>{const v=$('#psDir').value.trim()||(PR&&PR.path);if(v)D.openPath(v)});
+  $('#psDir').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#psOpen').click()}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();updPsDir()}});
   {const u=updProjUI;updProjUI=function(){u();const el=$('#projName');if(PR&&PR.path)el.title=`${PR.name} · ${PR.res.replace('x','×')} · ${PR.fps} fps · ${PR.path}`}}
   /* removing a project from the list never touches its folder */
   async function forget(p){const own=scenes.filter(s=>s.projectId===p.id);

@@ -57,10 +57,10 @@ function hud(v){
   {const st=[];if(ivT)st.push(`<span class="vs tl">● Time-lapse · ${ivLeft} left${ivLeft>0?` · next in ${Math.max(0,Math.ceil((ivNext-performance.now())/1000))} s`:''}</span>`);
     if(P.playing){const f=fpsNow(performance.now());if(f!=null){const slow=f<SC.fps*.9;st.push(`<span class="vs fps${slow?' slow':''}" title="${slow?'Frames are not shown in time: the computer cannot keep up':'Playback keeps the frame rate'}">▶ ${f.toFixed(1)} / ${SC.fps} fps</span>`)}}
     if(PH.connected&&PH.batt&&PH.batt.v<=15&&!PH.batt.ch)st.push(`<span class="vs bat">Phone battery ${PH.batt.v}% — plug it in</span>`);
-    if(SET.stabOn)st.push(stabReady()?'<span class="vs stb">Stabilized</span>':'<span class="vs stb off">Stabilization on · no marks yet</span>');
-    const h=st.join('');if(h!==S.vstate){S.vstate=h;$('#vstate').innerHTML=h}}{const m=stHud();if(m)fl.push(m)}if(S.markTool)fl.push('marks: drag a box around each cross · drag a box to move it, its corner to resize · Delete removes the chosen one');if(S.zoom>1)fl.push('zoom ×'+S.zoom);
+    if(SET.stabOn)st.push(!stabReady()?'<span class="vs stb off">Stabilization on · no marks yet</span>':SC.frames.some(f=>!stCur(f))?'<span class="vs stb off">Stabilization on · press Analyze</span>':'<span class="vs stb">Stabilized</span>');
+    const h=st.join('');if(h!==S.vstate){S.vstate=h;$('#vstate').innerHTML=h}}{const m=stHud();if(m)fl.push(m)}if(S.markTool)fl.push(S.markTool==='edit'?'marks: drag a box to move it, its corner to resize, the corner of the dashed area to change the search area · Delete removes the chosen one · then Analyze':'marks: drag a box around each cross (up to 3) · then Edit marks or Analyze');if(S.zoom>1)fl.push('zoom ×'+S.zoom);
   $('#bNotes').classList.toggle('has',!!((PR&&PR.notes)||(SC&&SC.notes)));
-  {const f=S.pos<n?SC.frames[S.pos]:null;$('#tMark').classList.toggle('on',!!(f&&f.mark));$('#tIn').classList.toggle('on',SC.inP!=null);$('#tOut').classList.toggle('on',SC.outP!=null)}
+  {const f=S.pos<n?SC.frames[S.pos]:null;$('#tMark').classList.toggle('on',!!(f&&f.mark));$('#tIn').classList.toggle('on',hasIn());$('#tOut').classList.toggle('on',hasOut())}
   const out=s+(fl.length?`<div class="fl">${fl.join(' · ')}</div>`:'');
   if(out!==hudStr){hudStr=out;$('#hud').innerHTML=out}
 }

@@ -100,7 +100,7 @@ $('#spClose').addEventListener('click',closeSplash);
 function openProjSettings(){
   if(!PR)return;$('#psName').value=PR.name;$('#psRes').value=PR.res;$('#psFps').value=PR.fps;updPsDir();projInfo();$('#dProj').showModal();
 }
-function updPsDir(){$('#psDir').textContent=PR.dir?PR.dir.name:'Browser storage only';$('#psDirOff').hidden=!PR.dir;$('#psDirBtn').disabled=!window.showDirectoryPicker}
+function updPsDir(){const el=$('#psDir');el.value=PR.dir?PR.dir.name:'Browser storage only';el.readOnly=true;el.title=el.value;$('#psOpen').hidden=true;$('#psDirOff').hidden=!PR.dir;$('#psDirBtn').disabled=!window.showDirectoryPicker}
 $('#psName').addEventListener('change',()=>{const v=$('#psName').value.trim();if(v){PR.name=v;saveProj();updProjUI()}});
 $('#psRes').addEventListener('change',()=>{if(!PR)return;PR.res=$('#psRes').value;saveProj();updProjUI();lastDrawRect='';updResLists()});
 $('#psFps').addEventListener('change',()=>{PR.fps=clamp(Math.round(+$('#psFps').value)||12,1,60);$('#psFps').value=PR.fps;saveProj();updProjUI()});

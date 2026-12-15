@@ -29,6 +29,9 @@ function refLenEx(){if(!SC)return 0;let m=0;for(const l of layers())m=Math.max(m
 function sceneEx(){return Math.max(exAt(len()),refLenEx())}
 const getRefBmp=(l,i)=>{const r=rtOf(l),sid=SC.id;return lru(r.cache,r.pend,40,i,()=>DB.get('blobs',`rs:${sid}:${l.id}:${i}`).then(x=>x?createImageBitmap(x.prev):null))};
 const EYE_ON='<svg class="li" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',EYE_OFF='<svg class="li" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.1 3.9M6.3 6.3A17 17 0 0 0 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.2-1.5"/></svg>';
+/* the kind icon of a lane: on hover an arrow, a click folds the lane to a thin strip or opens it again */
+const AR_UP='<svg class="li ar" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg>',AR_DN='<svg class="li ar" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>';
+const kindBtn=(icon,min,what)=>`<span class="kind" data-min="1" title="${min?'Open':'Fold'} this ${what}"><svg class="li ki"><use href="#i-${icon}"/></svg>${min?AR_UP:AR_DN}</span>`;
 function renderRefTracks(){
   const box=$('#rtracks'),hb=$('#hRefs'),L=layers();if(!SC||!L.length){box.innerHTML='';hb.innerHTML='';return}
   const CW=CWe(),W=tlW();let th='',hh='';
@@ -41,7 +44,7 @@ function renderRefTracks(){
     else if(l.dur&&isFinite(l.dur)){const N=Math.min(3000,Math.ceil(l.dur*SC.fps));
       for(let k=0;k<N;k++){const e=k-off;if(e<0)continue;const x=e===liveEx()?e*CW:xOf(e),x2=xEnd(e+1);if(x>W)break;c+=`<div data-v="${k}" style="left:${x}px;width:${x2-x}px"></div>`}}
     th+=`<div class="rtrack${l.min?' min':''}${l.on?'':' off'}${l.id===SC.refSel?' rsel':''}" data-l="${l.id}" style="width:${W}px"><div class="rtCells">${c}</div></div>`;
-    hh+=`<button class="lh hRef${l.min?' min':''}" data-l="${l.id}" title="${esc(l.name)} — click to minimize or maximize"><span class="eye${l.on?'':' off'}" data-eye="1" title="${l.on?'Hide':'Show'} this reference (R)">${l.on?EYE_ON:EYE_OFF}</span><svg class="li kind"><use href="#i-${l.kind==='video'?'film':'image'}"/></svg><span class="chev">▾</span></button>`;
+    hh+=`<div class="lh hRef${l.min?' min':''}" data-l="${l.id}" title="${esc(l.name)}"><span class="eye${l.on?'':' off'}" data-eye="1" title="${l.on?'Hide':'Show'} this reference (R)">${l.on?EYE_ON:EYE_OFF}</span>${kindBtn(l.kind==='video'?'film':'image',l.min,'reference lane')}</div>`;
   }
   box.innerHTML=th;hb.innerHTML=hh;fillRefThumbs();
 }
@@ -61,7 +64,7 @@ async function loadLayerThumbs(l){
   fillRefThumbs();v.removeAttribute('src');v.load();
 }
 $('#hRefs').addEventListener('click',e=>{const b=e.target.closest('.hRef');if(!b)return;const l=layers().find(x=>x.id===b.dataset.l);if(!l)return;
-  if(e.target.closest('[data-eye]')){l.on=!l.on;saveScene();renderTL();syncRef();return}l.min=!l.min;saveScene();renderTL()});
+  if(e.target.closest('[data-eye]')){l.on=!l.on;saveScene();renderTL();syncRef();return}if(e.target.closest('[data-min]')){l.min=!l.min;saveScene();renderTL()}});
 $('#rtracks').addEventListener('click',e=>{const t=e.target.closest('.rtrack');if(!t)return;SC.refSel=t.dataset.l;saveScene();syncRef();renderRefTracks()});
 function layerInfo(l){const r=RT.get(l.id);return l.kind==='seq'?`${l.count} image${l.count===1?'':'s'}`:`video${l.dur?' · '+l.dur.toFixed(1)+' s':''}`}
 function renderRefList(){

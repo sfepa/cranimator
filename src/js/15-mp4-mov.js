@@ -97,7 +97,7 @@ async function encodeAudio(start,dur,mov){
 async function doVideo(o){
   const n=len();
   const fps=clamp(Math.round(o.fps)||SC.fps,1,60),mov=o.type==='mov';
-  let a=0,b=n-1;if(o.range==='io'){a=SC.inP??0;b=SC.outP??n-1}
+  let a=0,b=n-1;if(o.range==='io'){[a,b]=ioFrames()}
   const fd=await framesDims(a,b);let W=fd.w,H=fd.h;const prj=o.size==='proj'&&PR;const tgt=prj?0:+o.size;if(prj)[W,H]=resWH(PR.res);else if(tgt&&H!==tgt){W=W*tgt/H;H=tgt}
   W=Math.max(2,2*Math.round(W/2));H=Math.max(2,2*Math.round(H/2));
   const list=[];for(let i=a;i<=b;i++)for(let r=0;r<SC.frames[i].hold;r++)list.push(SC.frames[i].id);
@@ -152,8 +152,10 @@ async function framesDims(a=0,b=len()-1){
   if(!w){w=SC.w||1920;h=SC.h||1080}
   return{w,h,mixed};
 }
-/* export names: Project_sc01_0001.png, Project_sc01_v01.mp4 */
-function expBase(){const n=projScenes().indexOf(SC)+1;return `${safeName(PR?PR.name:'Cranimator').replace(/\s+/g,'_')}_sc${String(Math.max(1,n)).padStart(2,'0')}`}
+/* export names: Project_Scene_0001.png, Project_Scene_v01.mp4 — the scene by its own name once it is renamed,
+   otherwise by its number (Project_sc01_0001.png) */
+function expBase(){const n=projScenes().indexOf(SC)+1,nm=(SC&&SC.name||'').trim(),own=nm&&!/^scene\s*\d+$/i.test(nm);
+  return `${safeName(PR?PR.name:'Cranimator').replace(/\s+/g,'_')}_${own?safeName(nm):'sc'+String(Math.max(1,n)).padStart(2,'0')}`}
 const expKey=o=>safeName((o.prefix||'').trim()||expBase())+'|'+(o.type==='png'?'png':'video');
 function nextExpVer(o,peek){SC.expV=SC.expV||{};const k=expKey(o),v=(SC.expV[k]||0)+1;if(!peek){SC.expV[k]=v;saveScene()}return '_v'+String(v).padStart(2,'0')}
 function expPreview(o){const b=safeName((o.prefix||'').trim()||expBase()),vt=o.ver?nextExpVer(o,true):'';
@@ -164,7 +166,7 @@ async function exportMenu(){
   const n=len();if(!n)return toast('No frames in this scene');
   const fd=await framesDims();if(fd.w&&(SC.w!==fd.w||SC.h!==fd.h)){SC.w=fd.w;SC.h=fd.h;saveScene()}
   const up=t=>fd.h<t?' — upscaled':'';
-  const hasFS=!!window.showDirectoryPicker,hasV=!!window.VideoEncoder,io=SC.inP!=null||SC.outP!=null,E=SET.exp||{},V=['mp4','mov'];
+  const hasFS=!!window.showDirectoryPicker,hasV=!!window.VideoEncoder,io=hasIn()||hasOut(),E=SET.exp||{},V=['mp4','mov'];
   const o=await ask('Export',[
     {name:'type',label:'Export as',type:'select',value:E.type||'png',options:[['png','PNG image sequence'],['mp4','MP4 video (H.264)',!hasV],['mov','MOV video (H.264, QuickTime)',!hasV]]},
     {name:'range',label:'Range',type:'select',value:io?(E.range||'all'):'all',options:[['all',`All frames (${n})`],['io','In to Out',!io]]},
