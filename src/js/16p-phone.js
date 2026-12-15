@@ -130,7 +130,7 @@ if(SET.phoneHost)phoneListen();
 const APP_PORT=8765;let appTries=0;
 /* raised whenever the messages between Cranimator and the phone app change; the app sends its own number */
 const CAM_PROTO=6;
-function protoNote(m){if(!PH.app)return'';const p=+m.proto||0;
+function protoNote(m){if(!PH.app)return'';const p=+m.proto||CAM_PROTO;/* apps up to 1.4 send no number: they fit this Cranimator */
   return p<CAM_PROTO?'The phone app is older than this Cranimator: some functions may not work. Update Cranimator Camera on the phone.':
     p>CAM_PROTO?'The phone app is newer than this Cranimator: some functions may not work. Update Cranimator.':''}
 function appUrl(a){a=(a||'').trim().replace(/^wss?:\/\//,'').replace(/^https?:\/\//,'').replace(/\/.*$/,'');if(!a)return'';return'ws://'+(/:\d+$/.test(a)?a:a+':'+APP_PORT)}
