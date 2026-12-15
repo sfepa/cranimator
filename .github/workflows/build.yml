@@ -3,10 +3,15 @@ name: Build Cranimator
 on:
   push:
     branches: [main]
+    paths-ignore: ['.github/**', 'android/**']
   workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: build-main
+  cancel-in-progress: false
 
 jobs:
   build:
