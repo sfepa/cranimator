@@ -85,6 +85,7 @@ function phoneChannel(dc){
     if(m.t==='hello'){PH.label=m.label||'Phone';PH.caps=m.caps||{};PH.settings=m.settings||{};PH.photo=m.photo||null;PH.photoMax=m.photoMax||null;PH.photoSrc=m.photoSrc||'photo';
       keepCamDefs(camKey(),PH.settings||{});
       updCam();buildCamCtl();phoneStatus(`Connected: ${PH.label}`,'ok');
+      {const nt=protoNote(m);PH.protoNote=nt;if(nt){if(PH.app)PH.app.note=nt;toast(nt,8000)}}
       const [w,h]=SET.res.split('x').map(Number);phoneSend({t:'photoRes',w,h});if(PH.app)phoneSend({t:'quality',v:appQuality()});if(phoneShot()==='frame')phoneSend({t:'hires',on:true});else if(m.photoSrc==='video'||phoneShot()==='live')phoneSend({t:'res',w,h})}
     else if(m.t==='settings'){PH.settings=m.settings||PH.settings;if(m.err)toast('Phone rejected the setting: '+m.err);syncPhoneCtl();updFocLock();updCam()}
     else if(m.t==='focused'){if(S.focusAt)S.focusAt.ok=!!m.ok}
@@ -127,11 +128,16 @@ if(SET.phoneHost)phoneListen();
 /* ---------- the Android app Cranimator Camera: the phone listens, Cranimator connects to ws://<address>:8765 ----------
    text = the same JSON messages as the browser page; binary = 1 byte kind (1 live JPEG, 2 piece of a photo) + data */
 const APP_PORT=8765;let appTries=0;
+/* raised whenever the messages between Cranimator and the phone app change; the app sends its own number */
+const CAM_PROTO=6;
+function protoNote(m){if(!PH.app)return'';const p=+m.proto||0;
+  return p<CAM_PROTO?'The phone app is older than this Cranimator: some functions may not work. Update Cranimator Camera on the phone.':
+    p>CAM_PROTO?'The phone app is newer than this Cranimator: some functions may not work. Update Cranimator.':''}
 function appUrl(a){a=(a||'').trim().replace(/^wss?:\/\//,'').replace(/^https?:\/\//,'').replace(/\/.*$/,'');if(!a)return'';return'ws://'+(/:\d+$/.test(a)?a:a+':'+APP_PORT)}
 function appStatus(t,cls){const el=$('#phAppStat');if(el){el.textContent=t;el.className='hint'+(cls?' '+cls:'')}}
 function appFrame(A,buf){if(A.busy){A.next=buf;return}A.busy=true;
   createImageBitmap(new Blob([buf],{type:'image/jpeg'})).then(b=>{if(PH.app===A){if(A.cv.width!==b.width||A.cv.height!==b.height){A.cv.width=b.width;A.cv.height=b.height}A.cx.drawImage(b,0,0);
-      if(!A.gotFrame){A.gotFrame=true;appStatus('Connected: '+(PH.label||'phone'),'ok')}}b.close()})
+      if(!A.gotFrame){A.gotFrame=true;appStatus('Connected: '+(PH.label||'phone')+(PH.protoNote?' — '+PH.protoNote:''),PH.protoNote?'bad':'ok')}}b.close()})
     .catch(()=>{}).finally(()=>{A.busy=false;if(A.next&&PH.app===A){const n=A.next;A.next=null;appFrame(A,n)}})}
 const deskName=()=>'Cranimator'+(PR&&PR.name?' — '+PR.name:'');
 /* another phone answers at the remembered address (the router gave the address to someone else's phone):
@@ -148,7 +154,7 @@ function appConnect(){
   if(location.protocol==='https:'){appStatus('This page is opened from a secure web address and cannot reach the app. Open Cranimator from the file or use the desktop app.','bad');return}
   if(PH.connected&&!PH.app){phoneSend({t:'bye'});phoneLost('user')}
   if(!SET.deskId){SET.deskId=Math.random().toString(36).slice(2,12);saveSet()}
-  let ws;try{ws=new WebSocket(url+'/?id='+SET.deskId+'&name='+encodeURIComponent(deskName()))}catch(e){appStatus('Wrong address: '+e.message,'bad');return}
+  let ws;try{ws=new WebSocket(url+'/?id='+SET.deskId+'&name='+encodeURIComponent(deskName())+'&proto='+CAM_PROTO)}catch(e){appStatus('Wrong address: '+e.message,'bad');return}
   ws.binaryType='arraybuffer';
   const dc={readyState:'connecting',binaryType:'arraybuffer',onmessage:null,onclose:null,send:t=>{if(ws.readyState===1)ws.send(t)}};
   const A={ws,dc,cv:null,cx:null,busy:false,next:null,gotFrame:false,last:performance.now()};PH.app=A;
