@@ -348,7 +348,7 @@ class MainActivity : ComponentActivity(), CamServer.Host {
             return label(13f, Color.WHITE, true).apply {
                 text = t
                 gravity = Gravity.CENTER
-                setPadding(dp(6), dp(9), dp(6), dp(9))
+                setPadding(dp(6), dp(7), dp(6), dp(7))
                 isClickable = true
                 fun look() {
                     setTextColor(if (on) YEL else MUTE)
@@ -379,13 +379,10 @@ class MainActivity : ComponentActivity(), CamServer.Host {
             getPreferences(MODE_PRIVATE).edit().putBoolean("dim", dimOn).apply()
             poke()
         }
-        fun pair(a: View, b: View) = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            addView(a, LinearLayout.LayoutParams(dp(74), ViewGroup.LayoutParams.WRAP_CONTENT))
-            addView(b, LinearLayout.LayoutParams(dp(74), ViewGroup.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(8) })
+        // one column under the Capture button, as wide as it, so they stay inside the side strip
+        listOf(onionBtn, guidesBtn, soundBtn, dimBtn).forEachIndexed { i, v ->
+            side.addView(v, LinearLayout.LayoutParams(dp(92), ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(if (i == 0) 14 else 6) })
         }
-        side.addView(pair(onionBtn, guidesBtn), LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(18) })
-        side.addView(pair(soundBtn, dimBtn), LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
         root.addView(side, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
             Gravity.END or Gravity.CENTER_VERTICAL).apply { setMargins(0, 0, dp(24), 0) })
 
