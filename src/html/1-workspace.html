@@ -58,8 +58,8 @@
       <h4>Onion skin</h4>
       <label><input type="checkbox" data-set="onionOn"> Onion skin on</label>
       <label>Opacity <input type="range" data-set="onion" min="0" max="100"><output data-out="onion"></output></label>
-      <label>Previous frames <input type="number" data-set="onionN" min="1" max="6"></label>
-      <label>Next frames <input type="number" data-set="onionNextN" min="0" max="6"></label>
+      <label class="nrow">Previous frames <input type="number" data-set="onionN" min="1" max="6"></label>
+      <label class="nrow">Next frames <input type="number" data-set="onionNextN" min="0" max="6"></label>
       <p class="hint">Next frames show when LIVE sits between existing frames.</p>
       <label>Mode <select data-set="onionMode"><option value="normal">Blend</option><option value="diff">Difference</option></select></label>
       <p class="hint">Difference shows only what moved: anything unchanged turns black.</p>
@@ -85,9 +85,7 @@
       <span id="histInfo" class="hint">—</span>
       <p class="hint">Shows the live image, or the frame you are on. Keep the mean steady from shot to shot; clipped highlights or shadows lose detail.</p>
       <h4>Orientation</h4>
-      <label><input type="checkbox" data-set="mirror"> Mirror horizontally</label>
-      <label><input type="checkbox" data-set="flipV"> Flip vertically</label>
-      <label>Rotate <select data-set="turn"><option value="0">no</option><option value="90">90° clockwise</option><option value="180">180°</option><option value="270">90° counter-clockwise</option></select></label>
+      <div class="row tgrp orow"><button id="bCamMir" title="Mirror horizontally">Mirror horizontally</button><button id="bCamFlip" title="Flip vertically">Flip vertically</button><button id="bCamCcw" title="Rotate 90° counter-clockwise">Rotate left</button><button id="bCamCw" title="Rotate 90° clockwise">Rotate right</button><span id="camTurn" class="hint"></span></div>
       <p class="hint">For upright (portrait) shots keep the camera or phone sideways on the tripod and turn the picture here: frames are saved already turned.</p>
       <h4>Manual controls</h4>
       <p class="hint">Lock exposure, focus and white balance for animation, or the frames will flicker.</p>
