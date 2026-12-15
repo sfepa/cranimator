@@ -300,7 +300,7 @@ class MainActivity : ComponentActivity(), CamServer.Host {
             setPadding(dp(14), dp(10), dp(14), dp(12))
             background = GradientDrawable().apply { cornerRadius = dp(12).toFloat(); setColor(0xCC16171B.toInt()) }
         }
-        val title = label(14f, Color.WHITE, true).apply { text = "cranimator camera" }
+        val title = label(14f, Color.WHITE, true).apply { text = "cranimator camera " + versionName() }
         addrBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val addrHint = label(12f, MUTE).apply { text = "Phone address — type it into Cranimator:" }
         addrText = label(34f, Color.WHITE, true).apply { typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD); text = "…" }
