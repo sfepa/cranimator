@@ -172,11 +172,13 @@ function updFocLock(){updWB();const row=document.querySelector('#camctl .focblk:
   row.querySelectorAll('[data-f]').forEach(b=>{const f=b.dataset.f;b.classList.toggle('on',f===m||(m==='lock'&&f==='manual'));b.disabled=f==='lock'?m==='auto':m==='lock'});
   const r=row.querySelector('#focDist');if(r){r.disabled=m!=='manual';const v=(PH.connected?PH.settings:{}).focusDistance;if(v!=null&&document.activeElement!==r){r.value=v;r.nextElementSibling.textContent=fmtNum(v)}}
   const h=row.querySelector('.fhint');if(h)h.textContent=m==='auto'?'The phone focuses by itself. Press Manual to choose the point yourself':m==='manual'?'Click the picture or tap the phone screen to focus there; press Manual again for Auto':'Locked: clicks, taps and the slider do not change the focus. Press Lock to unlock'}
-/* ---------- White balance: Auto / Lock / Pick (eyedropper) and light presets ----------
+/* ---------- White balance: Auto / Manual (kelvin slider) / Pick (eyedropper) / Lock, and light presets ----------
+   Lock holds whichever of them is on; while it is on, the others and the slider wait.
    Pick: click something white or light grey. A phone app that allows colour gains sets them itself;
    any other camera locks its own balance and Cranimator corrects the colours of the picture and of every shot. */
 const WBI={auto:'<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="6.3"/><path d="M5.7 11 8 5l2.3 6M6.5 9.2h3" stroke-width="1.3"/></svg>',
   lock:FI.lock,
+  manual:'<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2.5 5h11M2.5 11h11"/><circle cx="6" cy="5" r="1.7" fill="currentColor"/><circle cx="10.5" cy="11" r="1.7" fill="currentColor"/></svg>',
   pick:'<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="m9.2 4.3 2.5 2.5M2.5 13.5l1-3 6-6 2.5 2.5-6 6z"/><path d="M10.4 3.1a1.8 1.8 0 0 1 2.5 2.5l-1.2 1.2-2.5-2.5z" fill="currentColor"/></svg>'};
 const WB_PRESETS={daylight:'Daylight',cloudy:'Cloudy',shade:'Shade',incandescent:'Incandescent (warm lamp)',fluorescent:'Fluorescent','warm-fluorescent':'Warm fluorescent',twilight:'Twilight'};
 document.body.insertAdjacentHTML('beforeend','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="wbFix" color-interpolation-filters="linearRGB"><feColorMatrix id="wbFixM" type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0"/></filter></svg>');
@@ -187,17 +189,17 @@ function wbBlock(box,caps,st){
   const man=caps.whiteBalanceMode.includes('manual'),ct=caps.colorTemperature&&typeof caps.colorTemperature==='object'&&caps.colorTemperature.max>caps.colorTemperature.min?caps.colorTemperature:null;
   const pre=PH.connected&&PH.app&&Array.isArray(caps.wbPresets)?caps.wbPresets.filter(k=>WB_PRESETS[k]):[];
   const row=document.createElement('div');row.className='cc focblk wbblk';
-  row.innerHTML='<span>White balance</span><div class="fseg">'+[['auto','Auto','The camera adjusts the colours to the light by itself — they can drift from frame to frame'],['pick','Pick','Click something white or light grey in the picture: the colours are set so it becomes neutral, and stay so'],['lock','Lock','Keep the colours exactly as they are now. While Lock is on, Auto, Pick and the light source wait until Lock is pressed again']]
-    .filter(([k])=>k!=='lock'||man).map(([k,t,ti])=>`<button type="button" data-w="${k}" title="${ti}">${WBI[k]}<span>${t}</span></button>`).join('')+'</div>';
+  row.innerHTML='<span>White balance</span><div class="fseg">'+[['auto','Auto','The camera adjusts the colours to the light by itself — they can drift from frame to frame'],['manual','Manual','Set the colour temperature with the slider'],['pick','Pick','Click something white or light grey in the picture: the colours are set so it becomes neutral, and stay so'],['lock','Lock','Keep the colours exactly as they are now (Auto, Manual or Pick). While Lock is on, the others wait until Lock is pressed again']]
+    .filter(([k])=>(k!=='lock'||man)&&(k!=='manual'||ct)).map(([k,t,ti])=>`<button type="button" data-w="${k}" title="${ti}">${WBI[k]}<span>${t}</span></button>`).join('')+'</div>';
   if(pre.length){const sel=document.createElement('select');sel.id='wbPre';sel.innerHTML='<option value="">Light source…</option>'+pre.map(k=>`<option value="${k}">${WB_PRESETS[k]}</option>`).join('');
     sel.title='Set the colours for this kind of light';sel.addEventListener('change',()=>{if(sel.value)setWB('preset',sel.value)});row.append(sel)}
   if(ct){const r=document.createElement('input');r.type='range';r.id='wbK';r.min=ct.min;r.max=ct.max;r.step=ct.step||50;r.value=st.colorTemperature??5000;
-    const out=document.createElement('output');out.textContent=fmtNum(r.value)+' K';r.title='Colour temperature of the light, in kelvin (works with Lock)';
-    r.addEventListener('input',()=>{out.textContent=fmtNum(r.value)+' K';applyCam({whiteBalanceMode:'manual',colorTemperature:+r.value})});row.append(r,out)}
+    const out=document.createElement('output');out.textContent=fmtNum(r.value)+' K';r.title='Colour temperature of the light, in kelvin (press Manual first)';
+    r.addEventListener('input',()=>{out.textContent=fmtNum(r.value)+' K';if(wbMode()==='manual'&&!wbLocked())applyCam({whiteBalanceMode:'manual',colorTemperature:+r.value})});row.append(r,out)}
   const h=document.createElement('span');h.className='hint fhint';row.append(h);
   row.querySelectorAll('[data-w]').forEach(b=>b.addEventListener('click',()=>setWB(b.dataset.w)));
   box.append(row);updWB();return true}
-function wbMode(){if(wbFixOn())return'pick';
+function wbMode(){if(wbFixOn())return'pick';if(S.wbMan&&S.wbMan===camKey())return'manual';
   if(PH.connected){const st=PH.settings;return st.wb||(st.whiteBalanceMode==='manual'?'lock':'auto')}
   const st=track&&track.getSettings?track.getSettings():{};return st.whiteBalanceMode==='manual'?'lock':'auto'}
 function wbArm(on){S.wbPick=on;$('#stage').classList.toggle('pick',on||S.picking);if(on)toast('Click something white or light grey in the picture');updWB()}
@@ -206,12 +208,16 @@ function setWB(k,preset){
   if(k==='lock'){if(wbLocked()){S.wbHold=false;if(wbMode()==='lock'){wbSend('auto')}else updWB()}else{wbArm(false);if(wbMode()==='auto')wbSend('lock');else{S.wbHold=true;updWB()}}return}
   if(wbLocked()){toast('White balance is locked — press Lock first');updWB();return}
   if(k==='pick'){wbArm(!S.wbPick);return}
+  /* Manual: the slider sets the colour temperature; pressed again, back to Auto */
+  if(k==='manual'){if(wbMode()==='manual'){wbSend('auto');return}wbArm(false);if(SET.wbFix){SET.wbFix=null;saveSet();wbFixApply()}
+    const r=document.querySelector('#wbK');S.wbMan=camKey();if(PH.connected&&PH.app){PH.settings.wb='manual';PH.settings.wbPreset=''}
+    applyCam({whiteBalanceMode:'manual',colorTemperature:r?+r.value:5000});if(PH.connected)PH.settings.whiteBalanceMode='manual';updWB();return}
   wbSend(k,preset)}
 function wbSend(k,preset){
-  wbArm(false);if(SET.wbFix){SET.wbFix=null;saveSet();wbFixApply()}
+  wbArm(false);S.wbMan=null;if(SET.wbFix){SET.wbFix=null;saveSet();wbFixApply()}
   if(PH.connected&&PH.app){PH.settings.wb=k;PH.settings.wbPreset=preset||'';PH.settings.whiteBalanceMode=k==='auto'?'continuous':'manual';phoneSend({t:'wb',mode:k,preset:preset||''});updWB();return}
   applyCam({whiteBalanceMode:k==='auto'?'continuous':'manual'});if(PH.connected){PH.settings.whiteBalanceMode=k==='auto'?'continuous':'manual';updWB()}else camChain.then(()=>updWB())}
-function wbPickAt(p){wbArm(false);
+function wbPickAt(p){wbArm(false);S.wbMan=null;
   const vw=video.videoWidth,vh=video.videoHeight;if(!vw)return;const c=document.createElement('canvas');c.width=c.height=9;const g=c.getContext('2d',{willReadFrequently:true});
   g.drawImage(video,Math.round(p.u*vw)-4,Math.round(p.v*vh)-4,9,9,0,0,9,9);const d=g.getImageData(0,0,9,9).data;let r=0,gg=0,b=0,n=0,hi=0;
   for(let i=0;i<d.length;i+=4){r+=d[i];gg+=d[i+1];b+=d[i+2];n++;hi=Math.max(hi,d[i],d[i+1],d[i+2])}r/=n;gg/=n;b/=n;
@@ -229,9 +235,10 @@ function updWB(){const row=document.querySelector('#camctl .wbblk');if(!row)retu
   const L=wbLocked();
   row.querySelectorAll('[data-w]').forEach(b=>{const w=b.dataset.w;b.classList.toggle('on',w==='lock'?L:w==='pick'?(S.wbPick||m==='pick'):w===m&&!L);b.disabled=w!=='lock'&&L});
   const sel=row.querySelector('#wbPre');if(sel){sel.value=m==='preset'?(PH.settings.wbPreset||''):'';sel.classList.toggle('on',m==='preset');sel.disabled=L}
-  const k=row.querySelector('#wbK');if(k)k.disabled=!L;
+  const k=row.querySelector('#wbK');if(k)k.disabled=L||m!=='manual';
   const h=row.querySelector('.fhint');if(h)h.textContent=L?'Locked: the colours stay exactly as they are'+(m==='pick'?' (set from the picked point)':m==='preset'?' ('+(WB_PRESETS[PH.settings.wbPreset]||'light source')+')':'')+'. Press Lock to unlock':S.wbPick?'Click something white or light grey in the picture (press Pick again to cancel)':
-    m==='auto'?'The camera follows the light by itself — colours can drift between frames. For animation use Lock, Pick or a light source':
+    m==='auto'?'The camera follows the light by itself — colours can drift between frames. For animation use Lock, Manual, Pick or a light source':
+    m==='manual'?'Set the colour temperature with the slider, then press Lock':
     m==='preset'?'Set for: '+(WB_PRESETS[PH.settings.wbPreset]||'the chosen light'):
     'Set from the picked point'+(wbFixOn()?' — corrected in Cranimator, on the picture and on every shot':' — on the phone')}
 /* click on the live picture of the app camera: focus there */
