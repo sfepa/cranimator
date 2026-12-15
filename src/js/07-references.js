@@ -31,7 +31,7 @@ const getRefBmp=(l,i)=>{const r=rtOf(l),sid=SC.id;return lru(r.cache,r.pend,40,i
 const EYE_ON='<svg class="li" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',EYE_OFF='<svg class="li" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.1 3.9M6.3 6.3A17 17 0 0 0 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.2-1.5"/></svg>';
 /* the kind icon of a lane: on hover an arrow, a click folds the lane to a thin strip or opens it again */
 const AR_UP='<svg class="li ar" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg>',AR_DN='<svg class="li ar" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>';
-const kindBtn=(icon,min,what)=>`<span class="kind" data-min="1" title="${min?'Open':'Fold'} this ${what}"><svg class="li ki"><use href="#i-${icon}"/></svg>${min?AR_DN:AR_UP}</span>`;
+const kindBtn=(icon,min,what)=>`<span class="kind" data-min="1" title="${min?'Open':'Fold'} this ${what}"><svg class="li ki"><use href="#i-${icon}"/></svg>${min?AR_UP:AR_DN}</span>`;
 function renderRefTracks(){
   const box=$('#rtracks'),hb=$('#hRefs'),L=layers();if(!SC||!L.length){box.innerHTML='';hb.innerHTML='';return}
   const CW=CWe(),W=tlW();let th='',hh='';
