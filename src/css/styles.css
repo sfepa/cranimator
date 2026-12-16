@@ -67,7 +67,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 320px;min-height:0}
 #tlwrap{overflow-x:auto;overflow-y:hidden;background:#0e0f12}
 #tl{display:flex;height:var(--th);width:max-content}
 .cell{position:relative;flex:none;height:var(--th);background-color:#1d1f24;background-repeat:no-repeat;background-position:center;background-size:cover;box-shadow:inset -1px 0 0 #000;cursor:pointer}
-.cell .stw{position:absolute;left:2px;top:19px;min-width:14px;height:14px;padding:0 3px;border-radius:3px;background:#ff9f0a;color:#111;font:700 10px/14px system-ui;text-align:center;z-index:2}.cell .stw.man{background:rgba(0,0,0,.6);color:#fff;font-weight:400}
+.cell .sti{position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:4px;background:rgba(0,0,0,.6);display:grid;place-items:center;z-index:2;cursor:pointer}.cell .sti:hover{background:rgba(0,0,0,.85)}.cell .sti.off svg{opacity:.5}.cell .sti.off::after{content:'';position:absolute;left:2px;right:2px;top:7px;height:1.6px;background:#ff5a52;transform:rotate(-45deg)}.cell .stw{position:absolute;left:10px;top:11px;min-width:14px;height:14px;padding:0 3px;border-radius:3px;background:#ff9f0a;color:#111;font:700 10px/14px system-ui;text-align:center;z-index:2}.cell .stw.man{background:rgba(0,0,0,.6);color:#fff;font-weight:400}
 #stage.marking,#stage.marking canvas{cursor:crosshair}
 .cell .th{position:absolute;left:0;top:0;bottom:0;background:#1d1f24 center/cover no-repeat;box-shadow:inset -1px 0 0 rgba(0,0,0,.6);pointer-events:none}
 .cell.held{background:repeating-linear-gradient(135deg,#3a3c42 0 6px,#34363c 6px 12px)}
