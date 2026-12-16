@@ -10,7 +10,7 @@ function renderTL(){
   for(let i=0;i<n;i++){if(i===ins)h+=live;const f=fr[i],u=thumbs.get(f.id);
     let cls='cell';if(io&&(i<a||i>b))cls+=' out';if(SC.inP===i)cls+=' inm';if(SC.outP===i)cls+=' outm';
     if(f.hold>1)cls+=' held';if(f.pend)cls+=' pend';const mk=f.mark;
-    h+=`<div class="${cls}" data-i="${i}" draggable="true" style="width:${f.hold*CW}px"><span class="th" style="width:${CW}px;${u?`background-image:url(${u})`:''}"></span><em class="rg"></em>${mk?`<i class="mks" style="background:${mkCol(mk)}"></i>`:''}${(()=>{const t=stCur(f);return t&&!t.ok?'<span class="stw" title="Registration marks not found — check this frame (Alt + arrows to nudge)">!</span>':t&&t.man?'<span class="stw man" title="Aligned by hand">✋</span>':''})()}<b>${i+1}</b><s class="mk${mk?'':' empty'}" style="${mk?`color:${mkCol(mk)}`:''}" title="${mk?(MK_SIMPLE?'Marked — click to write a comment':'Marked — click to change colour, comment or remove'):'Mark this frame'}">${mk?STAR_OUT:'<svg class="i"><use href="#i-star"/></svg>'}</s>${f.hold>1?`<i>×${f.hold}</i>`:''}${f.note?'<u></u>':''}</div>`}
+    h+=`<div class="${cls}" data-i="${i}" draggable="true" style="width:${f.hold*CW}px"><span class="th" style="width:${CW}px;${u?`background-image:url(${u})`:''}"></span><em class="rg"></em>${mk?`<i class="mks" style="background:${mkCol(mk)}"></i>`:''}${SET.stabOn&&stabReady()&&stCur(f)?`<span class="sti${f.stOff?' off':''}" title="${f.stOff?'Left out of stabilization — click to stabilize this frame again':'Stabilized — click to leave this frame as shot'}">${STI}</span>`:''}${(()=>{const t=stCur(f);return t&&!t.ok?'<span class="stw" title="Registration marks not found — check this frame (Alt + arrows to nudge)">!</span>':t&&t.man?'<span class="stw man" title="Aligned by hand">✋</span>':''})()}<b>${i+1}</b><s class="mk${mk?'':' empty'}" style="${mk?`color:${mkCol(mk)}`:''}" title="${mk?(MK_SIMPLE?'Marked — click to write a comment':'Marked — click to change colour, comment or remove'):'Mark this frame'}">${mk?STAR_OUT:'<svg class="i"><use href="#i-star"/></svg>'}</s>${f.hold>1?`<i>×${f.hold}</i>`:''}${f.note?'<u></u>':''}</div>`}
   if(ins>=n)h+=live;
   tl.innerHTML=h;tl.classList.toggle('tiny',CW<30);
   fr.forEach((f,i)=>{if(f.note){const u=tl.querySelector(`.cell[data-i="${i}"] u`);if(u)u.textContent=f.note;const m=tl.querySelector(`.cell[data-i="${i}"] .mk`);if(m&&f.mark)m.title=f.note}});
@@ -28,6 +28,8 @@ tl.addEventListener('click',e=>{
   if(S.markTool)setMarkTool(false);
   const c=e.target.closest('.cell');if(!c)return;
   const mkb=e.target.closest('.mk');if(mkb&&c.dataset.i!=='live'){e.stopPropagation();markClick(+c.dataset.i,mkb);return}
+  if(e.target.closest('.sti')&&c.dataset.i!=='live'){e.stopPropagation();const f=SC.frames[+c.dataset.i];if(!f)return;pushUndo();if(f.stOff)delete f.stOff;else f.stOff=true;
+    toast(f.stOff?'This frame is left as shot — not stabilized':'This frame is stabilized again');saveScene();renderTL();return}
   if(P.playing)stopPlay();
   if(c.dataset.i==='live'){if(e.target.closest('.lock')){toggleLiveLock();return}return goLive()}
   const i=+c.dataset.i;

@@ -52,10 +52,11 @@ async function capture(){
    Capture is free again as soon as the phone has taken the photo, so the puppet can be moved while the photo travels. */
 async function phoneCapture(){
   $('#count').textContent='…';$('#count').classList.add('show');
-  if(PH.busy)await PH.busy;
+  /* the flash and the sound answer the press at once; with a photo still on its way, the shot waits for it without a second flash */
+  const waited=!!PH.busy;if(waited){$('#black').classList.remove('show');shutter();$('#stage').classList.add('flash');setTimeout(()=>$('#stage').classList.remove('flash'),110);await PH.busy}
   const sc=SC,p=PR,n=(sc.capCount||0)+1,job=phoneShoot();
   const {w,h}=camDims(),c=document.createElement('canvas');c.width=w;c.height=h;drawVideoTo(c.getContext('2d'),w,h);
-  $('#black').classList.remove('show');shutter();$('#stage').classList.add('flash');setTimeout(()=>$('#stage').classList.remove('flash'),110);
+  if(!waited){$('#black').classList.remove('show');shutter();$('#stage').classList.add('flash');setTimeout(()=>$('#stage').classList.remove('flash'),110)}
   const id=await storeFrame(await toBlob(c,'image/png'),c,w,h,'cap');
   if(!sc.w){sc.w=w;sc.h=h;ensureDrawSize()}
   pushUndo();const at=insIdx(),nf={id,hold:SET.expo,note:'',at:Date.now(),src:'phone · live picture',pend:true};sc.frames.splice(at,0,nf);PH.lastShotId=id;
