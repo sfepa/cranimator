@@ -151,20 +151,30 @@
 
     <div class="pane" id="p-key">
       <h4>Soft proof</h4>
+      <div class="row"><button id="bProof" title="Soft proof on / off (K)">Proof</button></div>
+      <label>Mode <select data-set="proof"><option value="gray">Black and white (tones)</option><option value="matte">Key matte (black / white)</option><option value="comp">Key composite</option><option value="even">Background evenness</option><option value="bw">High-contrast B/W</option></select></label>
+      <div class="pgrp" data-modes="gray">
       <p class="hint"><b>Black and white (tones):</b> see the scene without colour — its values, accents and patches of light and dark. Also in the full-resolution view (B/W there, or the B key). The onion skin stays on in this mode.</p>
-      <p class="hint">The other modes check the lighting for chroma or luma keying while you shoot. Works on live view and shot frames; never affects captures or export. Onion skin is hidden while the proof is on. Toggle with K.</p>
-      <div class="row"><button id="bProof" title="Keying soft proof on / off (K)">Proof</button></div>
-      <label>Mode <select data-set="proof"><option value="off">Off</option><option value="gray">Black and white (tones)</option><option value="matte">Key matte (black / white)</option><option value="comp">Key composite</option><option value="even">Background evenness</option><option value="bw">High-contrast B/W</option></select></label>
-      <p class="hint"><b>Matte:</b> the subject should be solid white and the screen solid black. Grey on the screen means uneven light or shadows; grey inside the subject means spill or colours too close to the key. <b>Evenness:</b> the screen should be one colour band. Several bands mean uneven light — move or soften the screen lights. Keep the subject away from the screen to avoid shadows and spill.</p>
+      </div>
+      <div class="pgrp" data-modes="bw">
+      <p class="hint">Check the lighting for chroma or luma keying while you shoot. Works on live view and shot frames; never affects captures or export. Onion skin is hidden while the proof is on. Toggle with K.</p>
+      </div>
+      <div class="pgrp" data-modes="matte comp even">
+      <p class="hint">Check the lighting for chroma or luma keying while you shoot. Works on live view and shot frames; never affects captures or export. Onion skin is hidden while the proof is on. Toggle with K. <b>Matte:</b> the subject should be solid white and the screen solid black. Grey on the screen means uneven light or shadows; grey inside the subject means spill or colours too close to the key. <b>Evenness:</b> the screen should be one colour band. Several bands mean uneven light — move or soften the screen lights. Keep the subject away from the screen to avoid shadows and spill.</p>
+      </div>
+      <div class="pgrp" data-modes="bw">
+      <h4>High-contrast B/W</h4>
+      <div class="sl"><span>Threshold</span><input type="range" data-set="bwThr" min="0" max="100"><output data-out="bwThr"></output></div>
+      <div class="sl"><span>Softness</span><input type="range" data-set="bwSoft" min="0" max="50"><output data-out="bwSoft"></output></div>
+      </div>
+      <div class="pgrp" data-modes="matte comp even">
       <h4>Key colour</h4>
       <div class="row"><input type="color" data-set="keyColor" title="Key colour"><button id="bPick">Pick from view</button><button id="kGreen">Green</button><button id="kBlue">Blue</button></div>
       <div class="sl"><span>Tolerance</span><input type="range" data-set="keyTol" min="0" max="100"><output data-out="keyTol"></output></div>
       <div class="sl"><span>Softness</span><input type="range" data-set="keySoft" min="0" max="100"><output data-out="keySoft"></output></div>
       <label><input type="checkbox" data-set="spill"> Spill suppression (composite)</label>
       <label>Composite over <select data-set="keyBg"><option value="checker">Checkerboard</option><option value="black">Black</option><option value="white">White</option><option value="magenta">Magenta</option></select></label>
-      <h4>High-contrast B/W</h4>
-      <div class="sl"><span>Threshold</span><input type="range" data-set="bwThr" min="0" max="100"><output data-out="bwThr"></output></div>
-      <div class="sl"><span>Softness</span><input type="range" data-set="bwSoft" min="0" max="50"><output data-out="bwSoft"></output></div>
+      </div>
     </div>
 
     <div class="pane" id="p-audio">
