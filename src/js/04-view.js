@@ -51,12 +51,13 @@ function hud(v){
   else s='■ black';
   const fl=[];if(SET.onionOn&&SET.onion>0&&v.type==='live'&&!v.raw)fl.push((SET.onionMode==='diff'?'difference':'onion '+SET.onion+'%'));
   if(P.playing&&P.selPlay)fl.push('selection');if(SET.loop)fl.push('loop');if(SET.ping)fl.push('ping-pong');if(SET.black)fl.push('black');if(S.auto)fl.push('auto-toggle');
-  if(SET.insert)fl.push('insert');if(SET.hires)fl.push('Hi-Res');if(SET.mute)fl.push('muted');if(layers().some(l=>l.on))fl.push('reference');if(S.refMove)fl.push('move reference');if(SET.proof!=='off')fl.push('proof: '+{gray:'black and white',matte:'key matte',comp:'key composite',even:'evenness',bw:'B/W'}[SET.proof]);
+  if(SET.insert)fl.push('insert');if(SET.hires)fl.push('Hi-Res');if(SET.mute)fl.push('muted');if(layers().some(l=>l.on))fl.push('reference');if(S.refMove)fl.push('move reference');
   if(PH.connected&&PH.batt)fl.push(`phone battery ${PH.batt.v}%${PH.batt.ch?' · charging':''}`);
   /* states that change what is shot or shown get their own readable badge at the top right */
   {const st=[];if(ivT)st.push(`<span class="vs tl">● Time-lapse · ${ivLeft} left${ivLeft>0?` · next in ${Math.max(0,Math.ceil((ivNext-performance.now())/1000))} s`:''}</span>`);
     if(P.playing){const f=fpsNow(performance.now());if(f!=null){const slow=f<SC.fps*.9;st.push(`<span class="vs fps${slow?' slow':''}" title="${slow?'Frames are not shown in time: the computer cannot keep up':'Playback keeps the frame rate'}">▶ ${f.toFixed(1)} / ${SC.fps} fps</span>`)}}
     if(PH.connected&&PH.batt&&PH.batt.v<=15&&!PH.batt.ch)st.push(`<span class="vs bat">Phone battery ${PH.batt.v}% — plug it in</span>`);
+    if(SET.proof!=='off')st.push(`<span class="vs">Proof · ${{gray:'black and white',matte:'key matte',comp:'key composite',even:'background evenness',bw:'high-contrast B/W'}[SET.proof]||SET.proof}</span>`);
     if(SET.stabOn)st.push(!stabReady()?'<span class="vs stb off">Stabilization on · no marks yet</span>':SC.frames.some(f=>!stCur(f))?'<span class="vs stb off">Stabilization on · press Analyze</span>':'<span class="vs stb">Stabilized</span>');
     const h=st.join('');if(h!==S.vstate){S.vstate=h;$('#vstate').innerHTML=h}}{const m=stHud();if(m)fl.push(m)}if(S.markTool)fl.push(S.markTool==='edit'?'marks: drag a box to move it, its corner to resize, the corner of the dashed area to change the search area · Delete removes the chosen one · then Analyze':'marks: drag a box around each cross (up to 3) · then Edit marks or Analyze');if(S.zoom>1)fl.push('zoom ×'+S.zoom);
   $('#bNotes').classList.toggle('has',!!((PR&&PR.notes)||(SC&&SC.notes)));
