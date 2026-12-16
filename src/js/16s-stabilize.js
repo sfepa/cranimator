@@ -2,8 +2,9 @@
 const STAB_MIN=0.6;
 const stab=()=>SC?(SC.stab||(SC.stab={marks:[],refId:null,r:0.05,ver:0})):null;
 const stabReady=()=>!!(SC&&SC.stab&&SC.stab.marks.length&&SC.stab.refId&&SC.frames.some(f=>f.id===SC.stab.refId));
+const STI='<svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="#5ac8ff" stroke-width="1.4"><rect x="1.5" y="1.5" width="9" height="9" rx="1"/><path d="M6 3.5v5M3.5 6h5"/></svg>';
 const stCur=f=>f&&f.st&&SC.stab&&f.st.v===SC.stab.ver?f.st:null;
-const frameSt=f=>SET.stabOn&&!S.markTool&&stabReady()?stCur(f):null;
+const frameSt=f=>SET.stabOn&&!S.markTool&&stabReady()&&!f.stOff?stCur(f):null;
 function stApply(ctx,ox,oy,dw,st){ctx.translate(ox+dw*st.tx,oy+dw*st.ty);ctx.rotate(st.a);ctx.translate(-ox,-oy)}
 let tplCache={key:'',t:null},liveSt=null,liveBusy=false,stRunning=false;
 const gcan=document.createElement('canvas'),gctx=gcan.getContext('2d',{willReadFrequently:true});

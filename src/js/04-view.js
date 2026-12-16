@@ -8,7 +8,7 @@ const turnQ=()=>((Math.round((+SET.turn||0)/90)%4)+4)%4;
 function camDims(src=video){const w=src.videoWidth||src.width||0,h=src.videoHeight||src.height||0;return turnQ()%2?{w:h,h:w}:{w,h}}
 function camXform(ctx){ctx.scale(SET.mirror?-1:1,SET.flipV?-1:1);ctx.rotate(turnQ()*Math.PI/2)}
 function drawVideoTo(ctx,w,h,src=video){ctx.save();if(wbFixOn())ctx.filter='url(#wbFix)';ctx.translate(w/2,h/2);camXform(ctx);const q=turnQ()%2,a=q?h:w,b=q?w:h;ctx.drawImage(src,-a/2,-b/2,a,b);ctx.restore()}
-function drawLive(r){const {w,h}=camDims();const k=Math.min(r.w/w,r.h/h);const dw=w*k,dh=h*k;vx.save();if(wbFixOn())vx.filter=(vx.filter&&vx.filter!=='none'?vx.filter+' ':'')+'url(#wbFix)';
+function drawLive(r){const {w,h}=camDims();const k=Math.min(r.w/w,r.h/h);const dw=w*k,dh=h*k;vx.save();if(wbFixOn()){const f0=(vx.filter&&vx.filter!=='none'?vx.filter:'').replace(/\s*grayscale\(100%\)/,'');vx.filter=(f0?f0+' ':'')+'url(#wbFix)'+(grayOn()?' grayscale(100%)':'')}
   if(SET.stabOn&&SET.stabLive&&liveSt&&liveSt.ok&&!S.markTool&&stabReady()){vx.beginPath();vx.rect(r.x,r.y,r.w,r.h);vx.clip();stApply(vx,r.x+r.w/2-dw/2,r.y+r.h/2-dh/2,dw,liveSt)}vx.translate(r.x+r.w/2,r.y+r.h/2);camXform(vx);{const q=turnQ()%2,a=q?dh:dw,b=q?dw:dh;vx.drawImage(video,-a/2,-b/2,a,b)}vx.restore()}
 function aspect(){if(SC&&SC.w)return SC.w/SC.h;{const d=camDims();if(d.w)return d.w/d.h}return 16/9}
 function fitRect(W,H){const a=aspect();let w=W,h=W/a;if(h>H){h=H;w=H*a}return{x:Math.round((W-w)/2),y:Math.round((H-h)/2),w:Math.round(w),h:Math.round(h)}}
@@ -51,12 +51,13 @@ function hud(v){
   else s='■ black';
   const fl=[];if(SET.onionOn&&SET.onion>0&&v.type==='live'&&!v.raw)fl.push((SET.onionMode==='diff'?'difference':'onion '+SET.onion+'%'));
   if(P.playing&&P.selPlay)fl.push('selection');if(SET.loop)fl.push('loop');if(SET.ping)fl.push('ping-pong');if(SET.black)fl.push('black');if(S.auto)fl.push('auto-toggle');
-  if(SET.insert)fl.push('insert');if(SET.hires)fl.push('Hi-Res');if(SET.mute)fl.push('muted');if(layers().some(l=>l.on))fl.push('reference');if(S.refMove)fl.push('move reference');if(SET.proof!=='off')fl.push('proof: '+{matte:'key matte',comp:'key composite',even:'evenness',bw:'B/W'}[SET.proof]);
+  if(SET.insert)fl.push('insert');if(SET.hires)fl.push('Hi-Res');if(SET.mute)fl.push('muted');if(layers().some(l=>l.on))fl.push('reference');if(S.refMove)fl.push('move reference');
   if(PH.connected&&PH.batt)fl.push(`phone battery ${PH.batt.v}%${PH.batt.ch?' · charging':''}`);
   /* states that change what is shot or shown get their own readable badge at the top right */
   {const st=[];if(ivT)st.push(`<span class="vs tl">● Time-lapse · ${ivLeft} left${ivLeft>0?` · next in ${Math.max(0,Math.ceil((ivNext-performance.now())/1000))} s`:''}</span>`);
     if(P.playing){const f=fpsNow(performance.now());if(f!=null){const slow=f<SC.fps*.9;st.push(`<span class="vs fps${slow?' slow':''}" title="${slow?'Frames are not shown in time: the computer cannot keep up':'Playback keeps the frame rate'}">▶ ${f.toFixed(1)} / ${SC.fps} fps</span>`)}}
     if(PH.connected&&PH.batt&&PH.batt.v<=15&&!PH.batt.ch)st.push(`<span class="vs bat">Phone battery ${PH.batt.v}% — plug it in</span>`);
+    if(SET.proof!=='off')st.push(`<span class="vs">Proof · ${{gray:'black and white',matte:'key matte',comp:'key composite',even:'background evenness',bw:'high-contrast B/W'}[SET.proof]||SET.proof}</span>`);
     if(SET.stabOn)st.push(!stabReady()?'<span class="vs stb off">Stabilization on · no marks yet</span>':SC.frames.some(f=>!stCur(f))?'<span class="vs stb off">Stabilization on · press Analyze</span>':'<span class="vs stb">Stabilized</span>');
     const h=st.join('');if(h!==S.vstate){S.vstate=h;$('#vstate').innerHTML=h}}{const m=stHud();if(m)fl.push(m)}if(S.markTool)fl.push(S.markTool==='edit'?'marks: drag a box to move it, its corner to resize, the corner of the dashed area to change the search area · Delete removes the chosen one · then Analyze':'marks: drag a box around each cross (up to 3) · then Edit marks or Analyze');if(S.zoom>1)fl.push('zoom ×'+S.zoom);
   $('#bNotes').classList.toggle('has',!!((PR&&PR.notes)||(SC&&SC.notes)));
@@ -117,7 +118,7 @@ function render(now){
   if(z!==1||S.px||S.py){vx.translate(W/2+S.px,H/2+S.py);vx.scale(z,z);vx.translate(-W/2,-H/2)}
   if(S.zoom>1){const cx=S.mx*W,cy=S.my*H;vx.translate(cx,cy);vx.scale(S.zoom,S.zoom);vx.translate(-cx,-cy)}
   const lb=SET.deflick&&v.type==='frame'&&SC.frames[v.idx]?lumaGain(FLK.gain.get(SC.frames[v.idx].id)):1;
-  if(SET.bright!==100||SET.contrast!==100||lb!==1)vx.filter=`brightness(${SET.bright*lb}%) contrast(${SET.contrast}%)`;
+  {const fl=[];if(SET.bright!==100||SET.contrast!==100||lb!==1)fl.push(`brightness(${SET.bright*lb}%) contrast(${SET.contrast}%)`);if(grayOn())fl.push('grayscale(100%)');if(fl.length)vx.filter=fl.join(' ')}
   if(v.type==='black'){vx.fillStyle='#000';vx.fillRect(r.x,r.y,r.w,r.h)}
   else if(v.type==='frame'){const f=SC.frames[v.idx];if(f){let b=(!P.playing&&SET.hires)?getFull(f.id):null;b=b||getBmp(f.id);
       if(b){contain(vx,b,r,frameSt(f));lastBmp=b;if(P.playing&&FPSM.last!==v.idx+':'+P.lastI){FPSM.last=v.idx+':'+P.lastI;FPSM.shown.push(now)}}else if(lastBmp){try{contain(vx,lastBmp,r)}catch(e){lastBmp=null}}}}
@@ -125,7 +126,7 @@ function render(now){
   else{vx.fillStyle='#555';vx.font=`${14*d}px system-ui`;vx.textAlign='center';vx.fillText('no camera image',r.x+r.w/2,r.y+r.h-20*d)}
   vx.filter='none';
   if(S.pickAt){pickColor(S.pickAt);S.pickAt=null}
-  if(SET.proof!=='off'&&v.type!=='black')applyProof(W,H,rT);
+  if(SET.proof!=='off'&&!grayOn()&&v.type!=='black')applyProof(W,H,rT);
   else if(v.type==='live'&&!v.raw&&!P.playing)drawOnion(r);
   if(v.type!=='black')drawRefs(r,v.type==='frame'?exAt(v.idx):v.type==='tail'?Math.floor(v.ex):S.scrubEx!=null?S.scrubEx:exAt(insIdx()));
   vx.restore();

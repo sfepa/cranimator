@@ -32,12 +32,22 @@ async function storeFrame(png,src,w,h,kind){const id=uid();const d=await derivs(
 
 /* ---------- settings ↔ UI ---------- */
 const PCT=['onion','bright','contrast','maskOp','drawOp','pathOp','vol'];
+/* Proof: the Mode list names a mode (Off is the Proof button); only the options of that mode are shown */
+const PF_TIP={gray:'<b>Black and white (tones):</b> the scene without colour — its values, accents and patches of light and dark. Also in the full-resolution view (B/W there, or the B key). The onion skin stays on.',
+  matte:'<b>Key matte:</b> the subject should be solid white and the screen solid black. Grey on the screen means uneven light or shadows; grey inside the subject means spill or colours too close to the key. Key colour, Tolerance and Softness set what counts as the screen.',
+  comp:'<b>Key composite:</b> the subject cut out over a checkerboard or a colour, as it will look after keying. Key colour, Tolerance and Softness set what is cut away; Spill suppression takes the screen colour off the edges.',
+  even:'<b>Background evenness:</b> the screen is painted in bands of brightness, the subject is dimmed. One band means even light; several bands mean move or soften the screen lights. Key colour, Tolerance and Softness set which part of the picture is the screen.',
+  bw:'<b>High-contrast B/W:</b> everything brighter than the threshold turns white, the rest black — to check that a luma key (a black or white background) will separate cleanly.'};
+const PF_TAIL='<br><br>Works on live view and shot frames; never changes captures or export. Toggle with K.';
+function updProofOpts(){const m=SET.proof!=='off'?SET.proof:(SET.proofLast||'gray');const sel=$('select[data-set=proof]');if(sel&&document.activeElement!==sel)sel.value=m;
+  const pi=$('#pfInfo');if(pi){pi.dataset.tip=(PF_TIP[m]||'')+PF_TAIL+(m!=='gray'?' The onion skin is hidden in this mode.':'');pi.setAttribute('aria-label',pi.dataset.tip.replace(/<[^>]+>/g,''))}
+  $$('#p-key .pgrp').forEach(g=>{g.hidden=!g.dataset.modes.split(' ').includes(m)})}
 function syncUI(){
   $$('[data-set]').forEach(el=>{const k=el.dataset.set;if(el.type==='checkbox')el.checked=!!SET[k];else if(document.activeElement!==el)el.value=SET[k]});
   $$('[data-out]').forEach(el=>el.textContent=SET[el.dataset.out]+(PCT.includes(el.dataset.out)?'%':''));
   $$('[data-tog]').forEach(el=>el.classList.toggle('on',!!SET[el.dataset.tog]));
   $('#bAuto').classList.toggle('on',S.auto);$$('[data-expo]').forEach(b=>b.classList.toggle('on',+b.dataset.expo===SET.expo));
-  $('#draw').style.opacity=SET.drawOp/100;$('#mpath').style.opacity=SET.pathOp/100;
+  updProofOpts();$('#draw').style.opacity=SET.drawOp/100;$('#mpath').style.opacity=SET.pathOp/100;
   const mcw=maxCW();if(SET.cw>mcw)SET.cw=mcw;$$('[data-set=cw]').forEach(el=>{el.max=mcw;el.value=SET.cw});$$('[data-out=cw]').forEach(el=>el.textContent=SET.cw);
   document.body.style.setProperty('--th',SET.th+'px');
   document.body.classList.toggle('hints',!!SET.hints);
@@ -60,7 +70,7 @@ function onSet(k){
   else if(k==='cw'){if(!SC)return;renderTL();tlwrap.scrollLeft=exAt(Math.min(S.pos,len()))*CWe()-tlwrap.clientWidth/2;drawRuler()}
   else if(k==='insert'){S.insAt=SET.insert?(S.pos<len()?S.pos+1:len()):null;updSel()}
   else if(k==='penColor'||k==='penSize'){if(vecOn()&&CVsel>=0&&curves()[CVsel]){const c=curves()[CVsel];curvePush();c.color=SET.penColor;c.size=SET.penSize;drawCurves();saveScene()}else if(!drawTool)setTool('pen')}
-  else if(k==='proof'){if(SET.proof!=='off'){SET.proofLast=SET.proof;saveSet()}}
+  else if(k==='proof'){if(SET.proof!=='off'){SET.proofLast=SET.proof;saveSet()}updProofOpts()}
   else if(k==='th'){if(SC)renderTL()}
   else if(k==='shutterSnd')playShutter(SET.shutterSnd);
   else if(k==='turn'){liveSt=null;tplCache.key='';if(SC&&SC.w&&len()){const d=camDims();if(d.w&&(d.w>d.h)!==(SC.w>SC.h))toast('This scene was shot the other way round. New shots will not match its frames — start a new scene for upright shots.',7000)}}

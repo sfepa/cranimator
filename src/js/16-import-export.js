@@ -27,7 +27,7 @@ async function doPNG(o){
   const base=o.prefix+(o.vtag||''),prefix=base,digits=clamp(Math.round(o.pad)||4,1,8);
   let a=0,b=n-1;if(o.range==='io'){[a,b]=ioFrames()}
   const list=[],gains=o.deflick?await flickerGains():null;let num=Math.max(0,Math.round(o.start)||0);
-  for(let i=a;i<=b;i++){const f=SC.frames[i];for(let r=0;r<(o.expand?f.hold:1);r++)list.push({id:f.id,st:o.stab?stCur(f):null,gn:gains?gains.get(f.id):null,name:`${prefix}_${String(num++).padStart(digits,'0')}.png`})}
+  for(let i=a;i<=b;i++){const f=SC.frames[i];for(let r=0;r<(o.expand?f.hold:1);r++)list.push({id:f.id,st:o.stab&&!f.stOff?stCur(f):null,gn:gains?gains.get(f.id):null,name:`${prefix}_${String(num++).padStart(digits,'0')}.png`})}
   const PW=o.psize==='proj'&&PR?resWH(PR.res):null;
   const pngCache=new Map(),pngOf=async it=>{if(!PW&&(!it.st||(!it.st.a&&!it.st.tx&&!it.st.ty))&&!it.gn)return(await frameRec(it.id)).png;let b=pngCache.get(it.id);if(!b){b=PW?await projRender(it.id,it.st,it.gn,PW[0],PW[1]):await stRender(it.id,it.st,it.gn);pngCache.set(it.id,b)}return b};
   try{

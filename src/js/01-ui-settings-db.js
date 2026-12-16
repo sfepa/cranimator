@@ -36,12 +36,19 @@ function ask(title,fields,ok='OK'){
 }
 
 /* ---------- settings ---------- */
+const grayOn=()=>SET.proof==='gray';
 const DEF={phoneUrl:'',sigUrl:'',phonePhoto:true,stabOn:false,stabLive:true,stabMarks:true,pathOn:true,pathNums:true,onion:50,onionN:1,onionNext:false,onionMode:'normal',shortN:12,loop:false,ping:false,black:false,toggleHz:4,avg:1,delay:0,blackout:false,shutter:true,expo:1,insert:false,
   grid:'none',cross:false,safe:false,mask:'none',maskOp:70,mirror:false,flipV:false,rot:false,turn:0,shutterSnd:'click',deflick:false,cam:'',res:'1920x1080',cw:64,bright:100,contrast:100,
-  drawOn:true,drawOp:100,pathOp:100,pframe:true,camAuto:true,penColor:'#ff3b30',penSize:2,vol:80,mute:false,hires:false,ivSec:5,ivCount:100,tab:'shoot',histMode:'rgb',exp:null,th:76,side:true,ui:'both',v:9,rtMin:false,hints:false,liveLock:true,onionOn:true,onionNextN:0,proof:'off',proofLast:'matte',keyColor:'#00b140',keyTol:30,keySoft:20,spill:true,keyBg:'checker',bwThr:50,bwSoft:8};
+  drawOn:true,drawOp:100,pathOp:100,pframe:true,camAuto:true,penColor:'#ff3b30',penSize:2,vol:80,mute:false,hires:false,ivSec:5,ivCount:100,tab:'shoot',histMode:'rgb',exp:null,th:76,side:true,ui:'both',v:9,rtMin:false,hints:false,liveLock:true,onionOn:true,onionNextN:0,proof:'off',proofLast:'matte',keyColor:'#00b140',keyTol:30,keySoft:20,spill:true,keyBg:'checker',bwThr:50,bwSoft:8,gray:false};
 const SET={...DEF};
 let savedV=0;try{const sv=JSON.parse(localStorage.getItem('sf.set')||'{}');savedV=sv.v||0;Object.assign(SET,sv)}catch(e){}
-const saveSet=()=>{try{localStorage.setItem('sf.set',JSON.stringify(SET))}catch(e){}};
+const saveSet=()=>{try{localStorage.setItem('sf.set',JSON.stringify(SET))}catch(e){}try{keepView()}catch(e){}};
+/* what is switched on while working (onion, stabilization, frames and guides, loop, proof, orientation…) belongs to the project:
+   a new project starts with all of it off, a project in work keeps its own */
+const PVIEW={onionOn:false,onionNext:false,stabOn:false,pframe:false,grid:'none',cross:false,safe:false,mask:'none',loop:false,ping:false,black:false,proof:'off',deflick:false,mirror:false,flipV:false,turn:0,insert:false};
+function keepView(){if(!PR)return;const v={};for(const k in PVIEW)v[k]=SET[k];if(JSON.stringify(v)===JSON.stringify(PR.view||null))return;PR.view=v;saveProj()}
+function applyView(p){if(!p.view){p.view={};for(const k in PVIEW)p.view[k]=SET[k]}/* a project from before: keeps what was on */
+  const ch=[];for(const k in PVIEW){const v=k in p.view?p.view[k]:PVIEW[k];if(SET[k]!==v){SET[k]=v;ch.push(k)}}return ch}
 if(savedV<5){SET.ui='both';SET.v=5;saveSet()}
 if(SET.rot){SET.turn=180;SET.rot=false;saveSet()}
 if(SET.shutter===false&&savedV<10){SET.shutterSnd='off'}if(savedV<10){SET.v=10;saveSet()}

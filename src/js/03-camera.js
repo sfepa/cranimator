@@ -152,7 +152,7 @@ const FI={auto:'<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stro
 function focusBlock(box,caps,st){if(!Array.isArray(caps.focusMode)||!caps.focusMode.length)return false;
   const man=caps.focusMode.includes('manual'),fd=caps.focusDistance&&typeof caps.focusDistance==='object'&&caps.focusDistance.max>caps.focusDistance.min?caps.focusDistance:null;
   const row=document.createElement('div');row.className='cc focblk';
-  row.innerHTML='<span>Focus</span><div class="fseg">'+[['auto','Auto','The camera focuses by itself all the time'],['manual','Manual','Press to set the focus yourself: '+(PH.app&&PH.connected?'click the picture, tap the phone screen or use the slider':'use the slider')+'. Press again to go back to Auto'],['lock','Lock','In Manual: nothing changes the focus — not a click, a tap or the slider. Auto and Manual wait until Lock is pressed again']]
+  row.innerHTML='<span>Focus</span><div class="fseg">'+[['auto','Auto','The camera focuses by itself all the time'],['manual','Manual','Press to set the focus yourself: '+(PH.app&&PH.connected?'click the picture, tap the phone screen or use the slider':'use the slider')+'. Press again to go back to Auto'],['lock','Lock','Keep the focus where it is now: let Auto focus, or set it in Manual, then press Lock. Nothing changes it — not a click, a tap or the slider — until Lock is pressed again']]
     .filter(([k])=>k==='auto'||man).map(([k,t,ti])=>`<button type="button" data-f="${k}" title="${ti}">${FI[k]}<span>${t}</span></button>`).join('')+'</div>';
   if(fd){const r=document.createElement('input');r.type='range';r.id='focDist';r.min=fd.min;r.max=fd.max;r.step=fd.step||((fd.max-fd.min)/200);r.value=st.focusDistance??fd.min;
     const out=document.createElement('output');out.textContent=fmtNum(r.value);r.dataset.k='focusDistance';
@@ -162,16 +162,21 @@ function focusBlock(box,caps,st){if(!Array.isArray(caps.focusMode)||!caps.focusM
   box.append(row);updFocLock();return true}
 const focMode=()=>{const st=PH.connected?PH.settings:(track&&track.getSettings?track.getSettings():{});return st.focusMode==='manual'?(focLocked()?'lock':'manual'):'auto'};
 const focLocked=()=>PH.connected?!!PH.settings.focusLock:!!S.focLock;
+/* Lock keeps the focus where it is now — after Auto has focused, or where it was set in Manual;
+   pressed again, back to the mode it was locked from */
 function setFocus(k){const cur=focMode();let m;
-  if(k==='lock'){if(cur==='auto')return;m=cur==='lock'?'manual':'lock'}
+  if(k==='lock'){if(cur==='lock')m=S.focFrom==='auto'?'auto':'manual';else{S.focFrom=cur;m='lock'}}
   else{if(cur==='lock')return toast('Focus is locked — press Lock first');m=k==='manual'&&cur==='manual'?'auto':k}
-  if(PH.connected){PH.settings.focusLock=m==='lock';PH.settings.focusMode=m==='auto'?'continuous':'manual';
-    if(m==='lock'||cur==='lock')phoneSend({t:'focusLock',v:m==='lock'});else applyCam({focusMode:PH.settings.focusMode});updFocLock();return}
-  S.focLock=m==='lock';if(m==='lock'||cur==='lock'){updFocLock();return}applyCam({focusMode:m==='auto'?'continuous':'manual'});camChain.then(()=>updFocLock())}
+  if(PH.connected){
+    if(m==='lock'){PH.settings.focusLock=true;PH.settings.focusMode='manual';phoneSend({t:'focusLock',v:true});updFocLock();return}
+    if(cur==='lock'){PH.settings.focusLock=false;phoneSend({t:'focusLock',v:false});if(m==='auto'){PH.settings.focusMode='continuous';applyCam({focusMode:'continuous'})}updFocLock();return}
+    PH.settings.focusLock=false;PH.settings.focusMode=m==='auto'?'continuous':'manual';applyCam({focusMode:PH.settings.focusMode});updFocLock();return}
+  if(m==='lock'){S.focLock=true;if(cur==='auto'){const d=track&&track.getSettings?track.getSettings().focusDistance:null;applyCam({focusMode:'manual',...(d!=null?{focusDistance:d}:{})});camChain.then(()=>updFocLock())}else updFocLock();return}
+  S.focLock=false;if(cur==='lock'&&m==='manual'){updFocLock();return}applyCam({focusMode:m==='auto'?'continuous':'manual'});camChain.then(()=>updFocLock())}
 function updFocLock(){updWB();const row=document.querySelector('#camctl .focblk:not(.wbblk)');if(!row)return;const m=focMode();
-  row.querySelectorAll('[data-f]').forEach(b=>{const f=b.dataset.f;b.classList.toggle('on',f===m||(m==='lock'&&f==='manual'));b.disabled=f==='lock'?m==='auto':m==='lock'});
+  row.querySelectorAll('[data-f]').forEach(b=>{const f=b.dataset.f;b.classList.toggle('on',f===m||(m==='lock'&&f===(S.focFrom==='auto'?'auto':'manual')));b.disabled=f!=='lock'&&m==='lock'});
   const r=row.querySelector('#focDist');if(r){r.disabled=m!=='manual';const v=(PH.connected?PH.settings:{}).focusDistance;if(v!=null&&document.activeElement!==r){r.value=v;r.nextElementSibling.textContent=fmtNum(v)}}
-  const h=row.querySelector('.fhint');if(h)h.textContent=m==='auto'?'The phone focuses by itself. Press Manual to choose the point yourself':m==='manual'?'Click the picture or tap the phone screen to focus there; press Manual again for Auto':'Locked: clicks, taps and the slider do not change the focus. Press Lock to unlock'}
+  const h=row.querySelector('.fhint');if(h)h.textContent=m==='auto'?'The phone focuses by itself. Press Lock to keep this focus, or Manual to choose the point yourself':m==='manual'?'Click the picture or tap the phone screen to focus there; press Manual again for Auto':'Locked: clicks, taps and the slider do not change the focus. Press Lock to unlock'}
 /* ---------- White balance: Auto / Manual (kelvin slider) / Pick (eyedropper) / Lock, and light presets ----------
    Lock holds whichever of them is on; while it is on, the others and the slider wait.
    Pick: click something white or light grey. A phone app that allows colour gains sets them itself;
