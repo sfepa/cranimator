@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.0 — 2026-12-16
+
+Scenes are named Scene 01, Scene 02…; black and white view (Onion tab, View levels, and B/W in the full-resolution view, key B); what is switched on while working — onion skin, stabilization, project frame and guides, loop, proof, camera orientation and so on — belongs to each project: a new project starts with it all off, a project in work keeps its own; focus Lock works from Auto too: let the camera focus, then press Lock.
+
 ## 0.15.0 — 2026-12-15
 
 In and Out can sit anywhere on the timeline, on the shot frames or on the reference past them, and playback follows them; white balance gets a Manual button (the kelvin slider works only in Manual) and Lock holds whichever of Auto, Manual or Pick is on; Project settings: a Project info section with the folder in an address line (select, copy, or type a folder and press Enter) and an Open folder button at its end, the project size under it, the dialog keeps its size; Notes button between Full screen and Tools; Path tools get a Delete button; timeline lane headers are wider, the eye and the lane icon side by side, the lane icon turns into an arrow under the pointer and folds the lane, a folded lane keeps its icons; Tools headings fold only by their arrow; stabilization: Set marks, Edit marks (move, resize, search area by the corner of the dashed box), Clear marks, and nothing is analysed until Analyze all frames is pressed; Cranimator and the phone app tell when one of them is older than the other; About without the description. Camera orientation: Mirror, Flip, Rotate left and Rotate right as icon buttons. Onion: the boxes for previous and next frames line up. Export names: Project_Scene_0001.png with the scene name once the scene is renamed, Project_sc01_0001.png otherwise.
