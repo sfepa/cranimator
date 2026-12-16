@@ -2,7 +2,7 @@
 
 ## 0.16.0 — 2026-12-16
 
-Scenes are named Scene 01, Scene 02…; black and white view of the tones: a new Proof mode, Black and white (tones), also B/W in the full-resolution view (key B); what is switched on while working — onion skin, stabilization, project frame and guides, loop, proof, camera orientation and so on — belongs to each project: a new project starts with it all off, a project in work keeps its own; focus Lock works from Auto too: let the camera focus, then press Lock. Proof tab: the Mode list has no Off (the Proof button turns it off), and only the options of the chosen mode are shown — High-contrast B/W settings for that mode, Key colour for the keying modes.
+Scenes are named Scene 01, Scene 02…; black and white view of the tones: a new Proof mode, Black and white (tones), also B/W in the full-resolution view (key B); what is switched on while working — onion skin, stabilization, project frame and guides, loop, proof, camera orientation and so on — belongs to each project: a new project starts with it all off, a project in work keeps its own; focus Lock works from Auto too: let the camera focus, then press Lock. Proof tab: the Mode list has no Off (the Proof button turns it off), and only the options of the chosen mode are shown — High-contrast B/W settings for that mode, Key colour for the keying modes. The Key tab is called Proof now: keying is one of its soft proof modes. Stabilized frames carry a small blue mark-frame badge on the timeline; a click on it leaves that frame as shot (the badge is crossed out), another click stabilizes it again. With a phone, the flash and the shutter sound answer the press at once, also when the previous photo is still on its way.
 
 ## 0.15.0 — 2026-12-15
 
