@@ -19,7 +19,7 @@ const projTag=p=>safeName(p?p.name:'Cranimator').replace(/\s+/g,'_');
 function shotPath(kind,n,sc=SC,p=PR){const t=scTag(sc),k=kind==='import'?'import':'cap';return{dir:`${t}_${k}`,name:`${projTag(p)}_${t}_${k}_${String(n).padStart(4,'0')}.png`}}
 async function newScene(name){const s=newSceneObj(name);s.projectId=PR.id;s.fps=PR.fps||12;sceneNum(s);scenes.push(s);await DB.put('scenes',s);await openScene(s)}
 $('#scenesel').addEventListener('change',e=>{const s=scenes.find(x=>x.id===e.target.value);if(s)openScene(s)});
-async function addScene(){const o=await ask('Add scene',[{name:'name',label:'Name',value:'Scene '+(projScenes().length+1)},{name:'fps',label:'Frames per second',type:'number',value:SC?SC.fps:12,min:1,max:60}],'Create');
+async function addScene(){const o=await ask('Add scene',[{name:'name',label:'Name',value:'Scene '+String(projScenes().length+1).padStart(2,'0')},{name:'fps',label:'Frames per second',type:'number',value:SC?SC.fps:12,min:1,max:60}],'Create');
   if(!o)return;const s=newSceneObj(o.name.trim()||'Scene');s.projectId=PR.id;s.fps=clamp(o.fps||12,1,60);sceneNum(s);scenes.push(s);await DB.put('scenes',s);await openScene(s);toast(`Scene “${s.name}” created`)}
 async function renameScene(){const o=await ask('Rename scene',[{name:'name',label:'Name',value:SC.name}],'Save');if(!o||!o.name.trim())return;SC.name=o.name.trim();saveScene();renderScenes()}
 async function dupScene(){
@@ -33,7 +33,7 @@ async function dupScene(){
 async function deleteScene(){
   const o=await ask('Delete scene “'+SC.name+'”?',[{type:'note',text:`All ${len()} frames of this scene, its audio, drawing and reference will be deleted. This cannot be undone. If you need a copy, save the project or export first.`+(projScenes().length===1?' This is the only scene in the project, so a new empty scene will be created.':'')}],'Delete');
   if(!o)return;const id=SC.id,name=SC.name;clearRefs();await delAllRefs(SC);for(const k of ['audio:','draw:'])await DB.del('blobs',k+id);await DB.del('scenes',id);
-  scenes=scenes.filter(s=>s.id!==id);SC=null;const rest=projScenes();if(!rest.length)await newScene('Scene 1');else await openScene(rest[rest.length-1]);toast(`Scene “${name}” deleted`);
+  scenes=scenes.filter(s=>s.id!==id);SC=null;const rest=projScenes();if(!rest.length)await newScene('Scene 01');else await openScene(rest[rest.length-1]);toast(`Scene “${name}” deleted`);
 }
 const smenu=$('#sceneMenu'),pmenu=$('#projMenu');
 function closeMenus(){$$('.menu').forEach(m=>m.hidden=true)}
@@ -56,14 +56,15 @@ pmenu.addEventListener('click',e=>{const b=e.target.closest('[data-pm]');if(!b)r
 let projects=[],PR=null,projSaveT=null,npDir=null;
 const projScenes=()=>scenes.filter(s=>PR&&s.projectId===PR.id).sort((a,b)=>a.created-b.created);
 function saveProj(){if(!PR)return;clearTimeout(projSaveT);const p=PR;projSaveT=setTimeout(()=>{projSaveT=null;DB.put('projects',p).catch(e=>toast('Could not save project settings: '+e.message))},300)}
-const newProjObj=(name,res,fps,dir)=>({id:uid(),name,res,cam:'auto',fps,dir:dir||null,created:Date.now(),opened:Date.now(),lastScene:null});
+const newProjObj=(name,res,fps,dir)=>({id:uid(),name,res,cam:'auto',fps,dir:dir||null,created:Date.now(),opened:Date.now(),lastScene:null,view:{...PVIEW}});
 function updProjUI(){const el=$('#projName');el.textContent=PR?PR.name:'';el.title=PR?`${PR.name} · ${PR.res.replace('x','×')} · ${PR.fps} fps${PR.dir?' · folder: '+PR.dir.name:''}`:'';document.title=PR?`${PR.name} — Cranimator`:'Cranimator';updDir()}
 async function openProject(p){
   if(SC)await flushSave();stopPlay();
-  PR=p;p.opened=Date.now();await DB.put('projects',p);
+  const vch=applyView(p);PR=p;p.opened=Date.now();await DB.put('projects',p);
   {const cr=p.cam||p.res;SET.camAuto=cr==='auto';const v=SET.camAuto?autoRes():cr;if(v&&SET.res!==v){SET.res=v;saveSet();syncUI();if(stream)startCam()}else saveSet()}lastDrawRect='';updResLists();
   SC=null;const list=projScenes();list.forEach(sceneNum);
-  if(!list.length)await newScene('Scene 1');else await openScene(list.find(s=>s.id===p.lastScene)||list[list.length-1]);
+  if(!list.length)await newScene('Scene 01');else await openScene(list.find(s=>s.id===p.lastScene)||list[list.length-1]);
+  saveSet();syncUI();vch.forEach(k=>{try{onSet(k)}catch(e){}});try{updOrient()}catch(e){}
   updProjUI();hideSplash();
 }
 const fmtAgo=t=>{const m=(Date.now()-t)/60000;if(m<1)return'just now';if(m<60)return Math.round(m)+' min ago';const h=m/60;if(h<24)return Math.round(h)+' h ago';const d=h/24;if(d<30)return Math.round(d)+' days ago';return new Date(t).toLocaleDateString()};
