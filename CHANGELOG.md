@@ -2,7 +2,7 @@
 
 ## 0.16.0 — 2026-12-16
 
-Scenes are named Scene 01, Scene 02…; black and white view (Onion tab, View levels, and B/W in the full-resolution view, key B); what is switched on while working — onion skin, stabilization, project frame and guides, loop, proof, camera orientation and so on — belongs to each project: a new project starts with it all off, a project in work keeps its own; focus Lock works from Auto too: let the camera focus, then press Lock.
+Scenes are named Scene 01, Scene 02…; black and white view of the tones: a new Proof mode, Black and white (tones), also B/W in the full-resolution view (key B); what is switched on while working — onion skin, stabilization, project frame and guides, loop, proof, camera orientation and so on — belongs to each project: a new project starts with it all off, a project in work keeps its own; focus Lock works from Auto too: let the camera focus, then press Lock.
 
 ## 0.15.0 — 2026-12-15
 

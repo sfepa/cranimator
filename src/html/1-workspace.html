@@ -69,7 +69,6 @@
       <p class="hint">Affect only what you see on screen, never the captured frames.</p>
       <label>Brightness <input type="range" data-set="bright" min="40" max="250"><output data-out="bright"></output></label>
       <label>Contrast <input type="range" data-set="contrast" min="40" max="250"><output data-out="contrast"></output></label>
-      <label><input type="checkbox" data-set="gray"> Black and white (also in the full-resolution view)</label>
       <div class="row"><button id="bLvReset">Reset levels</button></div>
       <label><input type="checkbox" data-set="hires"> Show full-resolution PNG when stopped (Hi-Res)</label>
     </div>
@@ -151,10 +150,11 @@
     </div>
 
     <div class="pane" id="p-key">
-      <h4>Soft proof for keying</h4>
-      <p class="hint">Check the lighting for chroma or luma keying while you shoot. Works on live view and shot frames; never affects captures or export. Onion skin is hidden while the proof is on. Toggle with K.</p>
+      <h4>Soft proof</h4>
+      <p class="hint"><b>Black and white (tones):</b> see the scene without colour — its values, accents and patches of light and dark. Also in the full-resolution view (B/W there, or the B key). The onion skin stays on in this mode.</p>
+      <p class="hint">The other modes check the lighting for chroma or luma keying while you shoot. Works on live view and shot frames; never affects captures or export. Onion skin is hidden while the proof is on. Toggle with K.</p>
       <div class="row"><button id="bProof" title="Keying soft proof on / off (K)">Proof</button></div>
-      <label>Mode <select data-set="proof"><option value="off">Off</option><option value="matte">Key matte (black / white)</option><option value="comp">Key composite</option><option value="even">Background evenness</option><option value="bw">High-contrast B/W</option></select></label>
+      <label>Mode <select data-set="proof"><option value="off">Off</option><option value="gray">Black and white (tones)</option><option value="matte">Key matte (black / white)</option><option value="comp">Key composite</option><option value="even">Background evenness</option><option value="bw">High-contrast B/W</option></select></label>
       <p class="hint"><b>Matte:</b> the subject should be solid white and the screen solid black. Grey on the screen means uneven light or shadows; grey inside the subject means spill or colours too close to the key. <b>Evenness:</b> the screen should be one colour band. Several bands mean uneven light — move or soften the screen lights. Keep the subject away from the screen to avoid shadows and spill.</p>
       <h4>Key colour</h4>
       <div class="row"><input type="color" data-set="keyColor" title="Key colour"><button id="bPick">Pick from view</button><button id="kGreen">Green</button><button id="kBlue">Blue</button></div>
