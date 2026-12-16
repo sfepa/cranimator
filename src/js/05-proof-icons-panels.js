@@ -40,7 +40,7 @@ function pickColor(p){
   const x=clamp(Math.round(p.x)-2,0,vc.width-5),y=clamp(Math.round(p.y)-2,0,vc.height-5),d=vx.getImageData(x,y,5,5).data;let r=0,g=0,b=0;
   for(let i=0;i<d.length;i+=4){r+=d[i];g+=d[i+1];b+=d[i+2]}const h=v=>Math.round(v/25).toString(16).padStart(2,'0');
   setOpt('keyColor','#'+h(r)+h(g)+h(b));$('#stage').classList.remove('pick');S.picking=false;$('#bPick').classList.remove('on');
-  if(SET.proof==='off'||SET.proof==='bw')setOpt('proof','matte');toast('Key colour set to '+SET.keyColor);
+  if(SET.proof==='off'||SET.proof==='bw'||SET.proof==='gray')setOpt('proof','matte');toast('Key colour set to '+SET.keyColor);
 }
 function toggleProof(){setOpt('proof',SET.proof==='off'?(SET.proofLast||'matte'):'off')}
 $('#bProof').addEventListener('click',toggleProof);
