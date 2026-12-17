@@ -1,5 +1,5 @@
 // Cranimator desktop: the same one-file app, in its own window, with its own Chromium.
-const { app, BrowserWindow, session, shell, ipcMain, dialog } = require('electron');
+const { app, BrowserWindow, session, shell, ipcMain, dialog, Menu, systemPreferences } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
@@ -111,6 +111,13 @@ app.whenReady().then(() => {
   ses.setPermissionRequestHandler((wc, perm, cb) => cb(ALLOW.has(perm)));
   ses.setPermissionCheckHandler((wc, perm) => ALLOW.has(perm));
   ses.setDevicePermissionHandler(() => true);
+  if (process.platform === 'darwin') {
+    // macOS keeps one menu for the whole app: without it Cmd+Q, Cmd+H and copy/paste in text fields stop working
+    Menu.setApplicationMenu(Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }, { role: 'windowMenu' }]));
+    // ask for the camera once, at the first start
+    try { if (systemPreferences.getMediaAccessStatus('camera') === 'not-determined') systemPreferences.askForMediaAccess('camera').catch(() => {}); } catch (err) {}
+  }
   createWindow();
 });
 app.on('window-all-closed', () => app.quit());
+app.on('activate', () => { if (!win && app.isReady()) createWindow(); });

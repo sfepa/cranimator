@@ -58,6 +58,28 @@
       "synopsis": "Stop-motion capture studio",
       "artifactName": "Cranimator-${version}-linux-${arch}.${ext}"
     },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "category": "public.app-category.graphics-design",
+      "icon": "build/icon.png",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "artifactName": "Cranimator-${version}-mac-universal.${ext}",
+      "extendInfo": {
+        "NSCameraUsageDescription": "Cranimator uses the camera to take the frames of your animation.",
+        "NSLocalNetworkUsageDescription": "Cranimator connects to the Cranimator Camera app on your phone over your Wi-Fi network."
+      }
+    },
+    "dmg": {
+      "title": "Cranimator ${version}"
+    },
     "publish": null
   }
 }

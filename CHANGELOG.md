@@ -2,7 +2,7 @@
 
 ## 0.17.0 — 2026-12-17
 
-One Camera dialog (Project menu, Camera…, the button on the Camera tab, and Connect camera… in the view) for a webcam or a phone; at start no camera is opened by itself, the view offers the dialog with the last camera chosen in it. The no-camera card shows only on LIVE; on shot frames a small No camera badge at the top right leaves them free to edit. One Rotate button, a quarter turn each press. The timeline height slider by the playback buttons is gone: drag the bar above the frames, or Alt + wheel. Video export: every size but As shot keeps the project’s shape. Curves follow the drawing layer opacity at once. Stabilization: Analyze works again after a cancelled run. The shortcut list calls K the soft proof.
+One Camera dialog (Project menu, Camera…, the button on the Camera tab, and Connect camera… in the view) for a webcam or a phone; at start no camera is opened by itself, the view offers the dialog with the last camera chosen in it. The no-camera card shows only on LIVE; on shot frames a small No camera badge at the top right leaves them free to edit. One Rotate button, a quarter turn each press. The timeline height slider by the playback buttons is gone: drag the bar above the frames, or Alt + wheel. Video export: every size but As shot keeps the project’s shape. Curves follow the drawing layer opacity at once. Stabilization: Analyze works again after a cancelled run. The shortcut list calls K the soft proof. Desktop: a macOS build (universal, for Intel and Apple silicon Macs, macOS 13 or later), unsigned for now; it asks for the camera and the local network on first use and has the usual Mac menu (Cmd+Q, copy and paste in text fields).
 
 ## 0.16.0 — 2026-12-16
 
