@@ -54,7 +54,8 @@ function hud(v){
   if(SET.insert)fl.push('insert');if(SET.hires)fl.push('Hi-Res');if(SET.mute)fl.push('muted');if(layers().some(l=>l.on))fl.push('reference');if(S.refMove)fl.push('move reference');
   if(PH.connected&&PH.batt)fl.push(`phone battery ${PH.batt.v}%${PH.batt.ch?' · charging':''}`);
   /* states that change what is shot or shown get their own readable badge at the top right */
-  {const st=[];if(ivT)st.push(`<span class="vs tl">● Time-lapse · ${ivLeft} left${ivLeft>0?` · next in ${Math.max(0,Math.ceil((ivNext-performance.now())/1000))} s`:''}</span>`);
+  updNoCam();
+  {const st=[];if(!stream&&SC&&(S.pos<len()||P.playing))st.push('<span class="vs off">No camera</span>');if(ivT)st.push(`<span class="vs tl">● Time-lapse · ${ivLeft} left${ivLeft>0?` · next in ${Math.max(0,Math.ceil((ivNext-performance.now())/1000))} s`:''}</span>`);
     if(P.playing){const f=fpsNow(performance.now());if(f!=null){const slow=f<SC.fps*.9;st.push(`<span class="vs fps${slow?' slow':''}" title="${slow?'Frames are not shown in time: the computer cannot keep up':'Playback keeps the frame rate'}">▶ ${f.toFixed(1)} / ${SC.fps} fps</span>`)}}
     if(PH.connected&&PH.batt&&PH.batt.v<=15&&!PH.batt.ch)st.push(`<span class="vs bat">Phone battery ${PH.batt.v}% — plug it in</span>`);
     if(SET.proof!=='off')st.push(`<span class="vs">Proof · ${{gray:'black and white',matte:'key matte',comp:'key composite',even:'background evenness',bw:'high-contrast B/W'}[SET.proof]||SET.proof}</span>`);

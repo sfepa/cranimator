@@ -95,9 +95,10 @@ async function listCams(){
   if(!ds.length&&!track){const o=document.createElement('option');o.textContent='No camera found';o.disabled=true;sel.append(o)}
   return ds.length;
 }
+function updNoCam(){const live=!SC||S.pos>=len();$('#nocam').classList.toggle('hide',!!stream||!live||P.playing)}
 function updCam(){
   updResLists();const ok=!!stream;
-  $('#nocam').classList.toggle('hide',ok);
+  updNoCam();
   const s=track&&track.getSettings();
   if(PH.connected){const cs=$('#camsel');let po=cs.querySelector('option[value="__phone"]');if(!po){po=document.createElement('option');po.value='__phone';cs.prepend(po)}po.textContent='Phone: '+(PH.label||'phone');cs.value='__phone';
     const md=phoneShot(),st=PH.settings||{},L=PH.last;
@@ -109,7 +110,6 @@ function updCam(){
 if(navigator.mediaDevices&&navigator.mediaDevices.addEventListener)navigator.mediaDevices.addEventListener('devicechange',()=>{listCams()});
 video.addEventListener('loadedmetadata',updCam);video.addEventListener('resize',updCam);
 $('#camsel').addEventListener('change',e=>{if(e.target.value==='__phone')return;SET.cam=e.target.value;saveSet();restartCam()});
-$('#bCamStart').addEventListener('click',restartCam);
 $('#bCamRe').addEventListener('click',restartCam);
 $('#bCamList').addEventListener('click',async()=>{$('#dPhone').close();if(PH.connected)return showTab('cam');if(!stream)await restartCam();else{const n=await listCams();toast(`Cameras found: ${n}. Choose one on the Camera tab.`)}showTab('cam')});
 
