@@ -117,12 +117,21 @@ $('#phCopy').addEventListener('click',async()=>{const l=phoneLink();if(!l)return
 $('#phUrl').placeholder=PHONE_DEFAULT+' (default)';
 const phoneShot=()=>PH.app?(SET.appShot==='live'?'live':'photo'):SET.phonePhoto===false?'live':SET.phoneFrame?'frame':'photo';
 const appQuality=()=>SET.appShot==='std'?'std':'best';
-function openPhone(){$('#phAddr').value=SET.appAddr||'';$('#phAppShot').value=SET.appShot||'best';if(PH.app&&PH.connected)appStatus('Connected: '+(PH.label||'phone'),'ok');$('#phUrl').value=SET.phoneUrl||'';$('#phSig').value=SET.sigUrl||'';$('#phShot').value=SET.phonePhoto===false?'live':SET.phoneFrame?'frame':'photo';$('#dPhone').showModal();phoneWait()}
+/* webcam section of the Camera dialog */
+async function dcFill(){const sel=$('#dcCam');sel.textContent='';let ds=[];try{ds=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput')}catch(e){}
+  ds.forEach((d,i)=>{const o=document.createElement('option');o.value=d.deviceId;o.textContent=d.label||('Camera '+(i+1));sel.append(o)});
+  if(!ds.length){const o=document.createElement('option');o.textContent='No camera found';o.disabled=true;sel.append(o)}
+  const cur=track&&!PH.connected&&track.getSettings?track.getSettings().deviceId:'';if(cur||SET.cam)sel.value=cur||SET.cam;
+  $('#dcStat').textContent=stream&&!PH.connected?'Connected: '+(track&&track.label||'camera'):'The browser asks once for permission to use the camera.';$('#dcStat').className='hint'+(stream&&!PH.connected?' ok':'')}
+$('#dcGo').addEventListener('click',async()=>{const v=$('#dcCam').value;if(PH.app||PH.appWant)appStop();if(v&&!$('#dcCam').selectedOptions[0].disabled){SET.cam=v;saveSet()}
+  $('#dcStat').textContent='Connecting…';await restartCam();await dcFill();if(stream&&!PH.connected)setTimeout(()=>{if($('#dPhone').open)$('#dPhone').close()},700)});
+$('#dcOff').addEventListener('click',()=>{if(PH.connected)return;stopCam();updCam();dcFill()});
+function openPhone(){dcFill();$('#phAddr').value=SET.appAddr||'';$('#phAppShot').value=SET.appShot||'best';if(PH.app&&PH.connected)appStatus('Connected: '+(PH.label||'phone'),'ok');$('#phUrl').value=SET.phoneUrl||'';$('#phSig').value=SET.sigUrl||'';$('#phShot').value=SET.phonePhoto===false?'live':SET.phoneFrame?'frame':'photo';$('#dPhone').showModal();phoneWait()}
 $('#phShot').addEventListener('change',e=>{const v=e.target.value;SET.phonePhoto=v!=='live';SET.phoneFrame=v==='frame';saveSet();
   if(PH.connected&&!PH.app){phoneSend({t:'hires',on:v==='frame'});if(v==='live')applyRes()}updCam()});
-$('#bCamRe').insertAdjacentHTML('afterend','<button id="bPhoneC" title="Use a phone as the camera">Phone…</button>');
-$('#bCamStart').insertAdjacentHTML('afterend','<button id="bPhoneN">Use a phone…</button>');
-$('#bPhoneC').addEventListener('click',openPhone);$('#bPhoneN').addEventListener('click',openPhone);
+$('#bCamRe').insertAdjacentHTML('afterend','<button id="bPhoneC" title="Choose the camera: a webcam or a phone">Camera…</button>');
+
+$('#bPhoneC').addEventListener('click',openPhone);$('#bCamStart').addEventListener('click',openPhone);
 $('#projMenu').addEventListener('click',e=>{if(e.target.closest('[data-pm=phone]')){e.stopImmediatePropagation();closeMenus();openPhone()}},true);
 if(SET.phoneHost)phoneListen();
 /* ---------- the Android app Cranimator Camera: the phone listens, Cranimator connects to ws://<address>:8765 ----------
@@ -186,7 +195,7 @@ $('#phAppGo').addEventListener('click',()=>{const a=$('#phAddr').value.trim();if
 $('#phAddr').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#phAppGo').click()}});
 $('#phAppOff').addEventListener('click',appStop);
 $('#phAppShot').addEventListener('change',e=>{SET.appShot=e.target.value;saveSet();if(PH.app&&PH.connected){phoneSend({t:'quality',v:appQuality()});updResLists()}updCam()});
-if(SET.appOn&&SET.appAddr){PH.appWant=true;appConnect()}
+/* the app is not connected by itself at start: the Camera dialog keeps its address ready */
 /* ---------- layers for the phone, each switched on the phone itself:
    Onion — the phone keeps its own last photo and uses it; only when the onion frame is a different one (a frame deleted,
            insert mode, the playhead moved back, another camera) Cranimator sends that frame as a small JPEG;
