@@ -3,7 +3,7 @@
   <span class="logo"><svg aria-hidden="true"><use href="#i-logo"/></svg><span class="lgt"><span class="wm"><i>cr</i>animator</span><small id="hdVer"></small></span></span>
   <div class="mwrap"><button id="bProjMenu" aria-haspopup="true">Project ▾</button>
     <div class="menu" id="projMenu" hidden>
-      <button data-pm="new">New project…</button><button data-pm="open">Open project…</button><button data-pm="import">Import frames…</button><button data-pm="save">Save project <kbd>Ctrl+S</kbd></button><button data-pm="settings">Project settings…</button><button data-pm="phone">Phone as a camera…</button>
+      <button data-pm="new">New project…</button><button data-pm="open">Open project…</button><button data-pm="import">Import frames…</button><button data-pm="save">Save project <kbd>Ctrl+S</kbd></button><button data-pm="settings">Project settings…</button><button data-pm="phone">Camera…</button>
       <hr><div class="sub"><button data-pm="ui">Buttons <span>▸</span></button><div class="menu submenu" id="uiMenu" hidden><button data-pm="ui-text">Text</button><button data-pm="ui-icons">Icons</button><button data-pm="ui-both">Icons + text</button></div></div><button data-pm="hints">Show descriptions</button><button data-pm="keys">Keyboard shortcuts <kbd>?</kbd></button>
       <hr><button data-pm="help">Help</button><button data-pm="about">About Cranimator</button>
     </div></div>
@@ -29,7 +29,7 @@
     <canvas id="draw"></canvas>
     <canvas id="curv"></canvas><canvas id="mpath"></canvas><div id="pfwrap"><div id="pframe"><span></span></div></div>
     <div id="hud"></div><div id="vstate" aria-live="polite"></div>
-    <div id="nocam"><p>No camera connected</p><button id="bCamStart">Connect camera</button><p class="hint">Your browser will ask for permission to use the camera</p></div>
+    <div id="nocam"><p>No camera connected</p><button id="bCamStart">Connect camera…</button><p class="hint">A webcam on this computer, or a phone</p></div>
     <div id="count"></div>
     <div id="zbadge" title="View zoom — click to fit (Ctrl + wheel to zoom, Ctrl + drag to pan)">100%</div>
     <video id="vid" playsinline muted hidden></video>
@@ -85,7 +85,7 @@
       <span id="histInfo" class="hint">—</span>
       <p class="hint">Shows the live image, or the frame you are on. Keep the mean steady from shot to shot; clipped highlights or shadows lose detail.</p>
       <h4>Orientation</h4>
-      <div class="row tgrp orow"><button id="bCamMir" title="Mirror horizontally">Mirror horizontally</button><button id="bCamFlip" title="Flip vertically">Flip vertically</button><button id="bCamCcw" title="Rotate 90° counter-clockwise">Rotate left</button><button id="bCamCw" title="Rotate 90° clockwise">Rotate right</button><span id="camTurn" class="hint"></span></div>
+      <div class="row tgrp orow"><button id="bCamMir" title="Mirror horizontally">Mirror horizontally</button><button id="bCamFlip" title="Flip vertically">Flip vertically</button><button id="bCamCw" title="Rotate 90° clockwise; each press turns a quarter more">Rotate</button><span id="camTurn" class="hint"></span></div>
       <p class="hint">For upright (portrait) shots keep the camera or phone sideways on the tripod and turn the picture here: frames are saved already turned.</p>
       <h4>Manual controls</h4>
       <p class="hint">Lock exposure, focus and white balance for animation, or the frames will flicker.</p>
