@@ -91,7 +91,10 @@ function setZoomMode(m){
   else{const sw=srcW();S.vz=sw?sw/fitR.w:1;S.px=0;S.py=0}
   updZoomUI();
 }
-function updZoomUI(){const b=$('#bZoom');setBtn(b,'zoom',{fit:'Fit',custom:'Custom',actual:'1:1'}[S.zmode]);b.classList.toggle('on',S.zmode!=='fit')}
+function updZoomUI(){const b=$('#bZoom');setBtn(b,'zoom',{fit:'Camera',project:'Project',custom:'Custom',actual:'1:1'}[S.zmode]);b.classList.toggle('on',S.zmode!=='fit')}
+/* Project: the project frame fills the window (only when its shape differs from the camera picture) */
+function hasProjBox(){const r=fitR;return !!(r&&r.w>1&&projBox(r.w,r.h))}
+function nextZoomMode(){const m=S.zmode;if(m==='fit')return hasProjBox()?'project':'actual';if(m==='project')return 'actual';if(m==='actual')return S.customZ?'custom':'fit';return 'fit'}
 function zoomView(f,clientX,clientY){
   const st=$('#stage'),br=st.getBoundingClientRect(),d=devicePixelRatio||1,[W,H]=stageWH,cx=W/2,cy=H/2;
   const mx=(clientX-br.left)*d,my=(clientY-br.top)*d,z0=S.vz,sw=srcW(),maxZ=Math.max(4,(sw?sw/fitR.w:1)*8),z1=clamp(z0*f,0.1,maxZ);
@@ -111,6 +114,7 @@ function render(now){
   vx.fillStyle='#000';vx.fillRect(0,0,W,H);if(!SC||!W||!H)return;
   const r=fitRect(W,H);fitR=r;stageWH=[W,H];
   if(S.zmode==='actual'){const sw=srcW();if(sw)S.vz=sw/r.w}
+  if(S.zmode==='project'){const b=projBox(r.w,r.h);if(b){const z=Math.min(W/b.w,H/b.h);S.vz=z;S.px=-(r.x+b.x+b.w/2-W/2)*z;S.py=-(r.y+b.y+b.h/2-H/2)*z}else{S.vz=1;S.px=0;S.py=0}}
   const z=S.vz,rT={x:W/2+S.px+(r.x-W/2)*z,y:H/2+S.py+(r.y-H/2)*z,w:r.w*z,h:r.h*z};viewRect=rT;
   {const sw=srcW(),pct=sw?Math.round(z*r.w/sw*100)+'%':Math.round(z*100)+'%';const zb=$('#zbadge');if(zb.textContent!==pct)zb.textContent=pct}
   vx.fillStyle='#0c0c0e';vx.fillRect(rT.x,rT.y,rT.w,rT.h);
