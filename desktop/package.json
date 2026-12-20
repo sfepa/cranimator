@@ -3,9 +3,10 @@
   "productName": "Cranimator",
   "version": "0.0.0",
   "description": "Stop-motion capture studio",
+  "license": "GPL-3.0-or-later",
   "homepage": "https://github.com/sfepa/cranimator",
   "author": {
-    "name": "Cranimator",
+    "name": "Stepan Crani",
     "email": "cranimator@users.noreply.github.com"
   },
   "main": "main.js",
@@ -21,6 +22,7 @@
   "build": {
     "appId": "app.cranimator.desktop",
     "productName": "Cranimator",
+    "copyright": "Copyright © 2026 Stepan Crani",
     "files": [
       "main.js",
       "preload.js",

@@ -3,7 +3,7 @@
 *(formerly Holdframe)*
 
 A stop-motion capture studio for Windows and Linux, and in the browser as one HTML file.
-Made for teaching animation; not a commercial product.
+Made for teaching animation. Free and open-source software under the GNU GPL v3 or later.
 
 ## Download and run
 
@@ -73,3 +73,13 @@ On every push to `main`, GitHub Actions builds the file and publishes it in **Re
 
 - macOS desktop version
 - Phone as a camera with full-resolution photos (companion apps for Android and iOS)
+
+## License
+
+Copyright © 2026 Stepan Crani
+
+Cranimator is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
+
+Cranimator is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License in [LICENSE](LICENSE) for more details.
+
+This applies to the whole repository: the desktop and browser program, the phone page and the Cranimator Camera app for Android. Third-party parts keep their own licences: Electron and PeerJS (MIT), AndroidX and CameraX (Apache 2.0), Java-WebSocket (MIT).
