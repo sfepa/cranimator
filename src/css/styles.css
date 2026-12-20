@@ -211,7 +211,7 @@ body.ui-both .tabs button.ib{flex-direction:column;gap:1px;font-size:11px;paddin
 .sl2{display:grid;grid-template-columns:120px 1fr 44px;gap:8px;align-items:center;margin:8px 0}.sl2 input{width:100%}
 button.primary{background:var(--sel);border-color:var(--sel);color:#fff;font-weight:600;padding:8px 18px}
 button.danger,.danger{color:#ff8f8f}
-#dAbout{width:auto;min-width:0;max-width:340px}#dAbout h3{display:none}#dAbout p{margin:6px 0}#dAbout .logo svg{width:44px;height:44px}#dAbout .logo .wm{font-size:26px}#dAbout .logo small{font-size:11.5px;margin-top:2px}#bHome,#bPrev,#bRev,#bPlay,#bNext{padding-left:6px;padding-right:6px;min-width:0}
+#dAbout{width:auto;min-width:0;max-width:340px}#dAbout h3{display:none}#dAbout p{margin:6px 0}#dAbout .ablic{font-size:11.5px;line-height:1.45;color:var(--mute);margin-top:12px}#dAbout .ablic a{color:inherit}#dAbout .logo svg{width:44px;height:44px}#dAbout .logo .wm{font-size:26px}#dAbout .logo small{font-size:11.5px;margin-top:2px}#bHome,#bPrev,#bRev,#bPlay,#bNext{padding-left:6px;padding-right:6px;min-width:0}
 #dHist .histw{max-height:60vh;overflow:auto}#abBuilds{border-collapse:collapse;font-size:12px;margin-top:8px}#abBuilds td{padding:4px 10px 4px 0;border-top:1px solid var(--line);vertical-align:top}#abBuilds td:first-child{font-family:ui-monospace,monospace;color:#ffd27a;white-space:nowrap}#abBuilds td:nth-child(2){white-space:nowrap;color:var(--mute)}
 #splash{position:fixed;inset:0;z-index:35;background:rgba(8,9,11,.84);display:grid;place-items:center;backdrop-filter:blur(4px)}
 #splash[hidden]{display:none}
