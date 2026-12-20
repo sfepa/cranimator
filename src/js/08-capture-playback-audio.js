@@ -94,7 +94,15 @@ function toggleIv(){
   ivLeft=SET.ivCount;const tick=()=>{if(ivLeft<=0){toggleIv();return}ivLeft--;ivNext=performance.now()+Math.max(1,SET.ivSec)*1000;capture();updIv()};
   tick();if(ivLeft>0)ivT=setInterval(tick,Math.max(1,SET.ivSec)*1000);updIv();
 }
-function updIv(){$('#bIv').textContent=ivT?'Stop':'Start time-lapse';$('#bIv').classList.toggle('on',!!ivT);$('#ivStat').textContent=ivT?`${ivLeft} left`:''}
+function updIv(){$('#bIv').textContent=ivT?'Stop':'Start time-lapse';$('#bIv').classList.toggle('on',!!ivT);$('#ivStat').textContent=ivT?`${ivLeft} left`:'';keepAwake(!!ivT)}
+/* Keep the computer and the screen awake while a time-lapse runs: the browser’s screen wake lock (Chrome, Edge, the desktop app),
+   and in the desktop app also the system power blocker, which holds even when the window is minimised */
+let awakeOn=false,wakeLock=null;
+async function grabWake(){if(!awakeOn||wakeLock||document.visibilityState!=='visible'||!navigator.wakeLock)return;try{wakeLock=await navigator.wakeLock.request('screen');wakeLock.addEventListener('release',()=>{wakeLock=null})}catch(e){wakeLock=null}}
+function keepAwake(on){if(on===awakeOn)return;awakeOn=on;
+  try{window.crDesktop&&crDesktop.keepAwake&&crDesktop.keepAwake(on)}catch(e){}
+  if(on)grabWake();else if(wakeLock){wakeLock.release().catch(()=>{});wakeLock=null}}
+document.addEventListener('visibilitychange',grabWake);
 $('#bIv').addEventListener('click',toggleIv);
 
 /* ---------- playback ---------- */

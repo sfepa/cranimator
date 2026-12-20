@@ -1,5 +1,5 @@
 // Cranimator desktop: the same one-file app, in its own window, with its own Chromium.
-const { app, BrowserWindow, session, shell, ipcMain, dialog, Menu, systemPreferences } = require('electron');
+const { app, BrowserWindow, session, shell, ipcMain, dialog, Menu, systemPreferences, powerSaveBlocker } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
@@ -58,6 +58,13 @@ function createWindow() {
 
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
 
+// time-lapse: keep the system and the display awake until the page says it is done
+let awakeId = null;
+ipcMain.handle('cr:keepAwake', (e, on) => {
+  if (on && awakeId === null) awakeId = powerSaveBlocker.start('prevent-display-sleep');
+  if (!on && awakeId !== null) { powerSaveBlocker.stop(awakeId); awakeId = null; }
+  return awakeId !== null;
+});
 ipcMain.handle('cr:info', () => ({ version: app.getVersion(), dataDir: app.getPath('userData'), portable: !!PORTABLE, platform: process.platform, docs: app.getPath('documents') }));
 ipcMain.handle('cr:openData', () => shell.openPath(app.getPath('userData')));
 ipcMain.handle('cr:openPath', (e, p) => (typeof p === 'string' && path.isAbsolute(p)) ? shell.openPath(p) : null);
