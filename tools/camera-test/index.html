@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Holdframe — phone camera test</title>
+<title>Cranimator — phone camera test</title>
 <style>
 :root{--bg:#16171b;--panel:#202228;--line:#30333b;--text:#e8e8ea;--mute:#9a9ea8;--acc:#ff3b30;--ok:#30d158;--warn:#ff9f0a}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,sans-serif}
@@ -30,7 +30,7 @@ textarea{width:100%;min-height:180px;background:#111216;color:var(--text);border
 <body>
 <header>
   <svg viewBox="0 0 32 32"><rect x="1.5" y="1.5" width="29" height="29" rx="7.5" fill="#ff3b30"/><path d="M7 12V7h5M20 7h5v5M25 20v5h-5M12 25H7v-5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/><rect x="11.8" y="10.5" width="3.3" height="11" rx="1" fill="#fff"/><rect x="16.9" y="10.5" width="3.3" height="11" rx="1" fill="#fff"/></svg>
-  <div><b>Holdframe — phone camera test</b><small>Checks the photo resolution and manual controls this phone gives a web page</small></div>
+  <div><b>Cranimator — phone camera test</b><small>Checks the photo resolution and manual controls this phone gives a web page</small></div>
 </header>
 <main>
   <section>
@@ -42,7 +42,7 @@ textarea{width:100%;min-height:180px;background:#111216;color:var(--text);border
   <section>
     <h2>2 · Video stream vs full photo</h2>
     <table id="res"><tr><td>Video stream</td><td>—</td></tr></table>
-    <div class="row" style="margin-top:8px"><button id="photo" disabled>Take a full-resolution photo</button><a id="dl" hidden download="holdframe-test.jpg"><button>Save photo</button></a></div>
+    <div class="row" style="margin-top:8px"><button id="photo" disabled>Take a full-resolution photo</button><a id="dl" hidden download="cranimator-test.jpg"><button>Save photo</button></a></div>
     <img id="shot" hidden alt="">
   </section>
   <section>
@@ -110,7 +110,7 @@ $('#lock').onclick=async()=>{const cap=track.getCapabilities(),c={},res=[];
   R.lock=res.length?res.join(', '):'nothing to lock';row('Lock all',R.lock,res.some(x=>x.includes('refused'))?'warn':'ok');buildCtls(track.getCapabilities(),track.getSettings());report()};
 $('#auto').onclick=async()=>{const cap=track.getCapabilities(),c={};for(const k of ['focusMode','exposureMode','whiteBalanceMode'])if((cap[k]||[]).includes('continuous'))c[k]='continuous';
   try{await track.applyConstraints({advanced:[c]})}catch(e){}buildCtls(track.getCapabilities(),track.getSettings())};
-function report(){const t=[`Holdframe camera test · ${new Date().toISOString().slice(0,16)}`,`Browser: ${navigator.userAgent}`,`Secure page: ${window.isSecureContext}`,
+function report(){const t=[`Cranimator camera test · ${new Date().toISOString().slice(0,16)}`,`Browser: ${navigator.userAgent}`,`Secure page: ${window.isSecureContext}`,
   `Camera: ${R.camera||'—'}`,`All cameras: ${(R.cameras||[]).join(' | ')||'—'}`,`Video stream: ${R.video||'—'} @ ${R.fps||'?'} fps (max ${R.videoMax||'?'})`,
   `ImageCapture: ${R.imageCapture?'yes':'no'}`,`Full photo max: ${R.photoMax||'—'}`,`Full photo taken: ${R.photo||'not yet'}`,
   `Controls: ${Object.entries(R.controls||{}).map(([k,v])=>k+'='+v).join('; ')||'—'}`,`Lock all: ${R.lock||'not tried'}`,`Applied: ${(R.applied||[]).join(', ')||'—'}`];
@@ -118,7 +118,7 @@ function report(){const t=[`Holdframe camera test · ${new Date().toISOString().
 $('#start').onclick=()=>{$('#start').textContent='Restart camera';start($('#cams').hidden?null:$('#cams').value)};
 $('#cams').onchange=e=>start(e.target.value);
 $('#copy').onclick=async()=>{try{await navigator.clipboard.writeText($('#rep').value);$('#copy').textContent='Copied ✓'}catch(e){$('#rep').select();document.execCommand('copy');$('#copy').textContent='Copied ✓'}};
-if(navigator.share){$('#share').hidden=false;$('#share').onclick=()=>navigator.share({title:'Holdframe camera test',text:$('#rep').value}).catch(()=>{})}
+if(navigator.share){$('#share').hidden=false;$('#share').onclick=()=>navigator.share({title:'Cranimator camera test',text:$('#rep').value}).catch(()=>{})}
 report();
 </script>
 </body>
