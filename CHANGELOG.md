@@ -18,7 +18,7 @@ Cranimator Camera, an app for Android phones: works on a Wi-Fi without internet 
 
 ## 0.13.0 — 2026-12-10
 
-Desktop app: each project lives in its own folder (shots in sc01_cap, sc02_cap …, the project file Name.cranim, sound and references in sc01_media), saved as you work, opened from any computer; Open project folder; Clear history in Recent projects. Reduce flicker (view and export). Shutter sounds to choose from. Phone shots appear at once and Capture is free again as soon as the phone has taken the photo; the full photo follows in the background. New Correct tab (registration-mark stabilizer and Reduce flicker) in place of the X-Sheet. Arrows and Play work along a reference past the shot frames, even with no frames yet. Simpler Capture tab and Project menu; older archive formats (.hfproj, .holdframe.zip) are no longer read
+Desktop app: each project lives in its own folder (shots in sc01_cap, sc02_cap …, the project file Name.cranim, sound and references in sc01_media), saved as you work, opened from any computer; Open project folder; Clear history in Recent projects. Reduce flicker (view and export). Shutter sounds to choose from. Phone shots appear at once and Capture is free again as soon as the phone has taken the photo; the full photo follows in the background. New Correct tab (registration-mark stabilizer and Reduce flicker) in place of the X-Sheet. Arrows and Play work along a reference past the shot frames, even with no frames yet. Simpler Capture tab and Project menu
 
 ## 0.12.0 — 2026-12-09
 
@@ -26,7 +26,7 @@ Rotate the camera picture by 90° either way (or 180°) on the Camera tab, for u
 
 ## 0.11.0 — 2026-12-09
 
-New name Cranimator with a new logo (the viewfinder catches the frame) and a different reading of “cr” each time; project files are now .cranim (older .hfproj files still open); double-click a frame for a full-resolution view (fit / 1:1, zoom, pan, ← →); Reset to defaults really resets the camera, the phone too; iPhone works by video frames when it cannot take full photos
+New logo (the viewfinder catches the frame) and a different reading of “cr” each time; project files are now .cranim; double-click a frame for a full-resolution view (fit / 1:1, zoom, pan, ← →); Reset to defaults really resets the camera, the phone too; iPhone works by video frames when it cannot take full photos
 
 ## 0.10.3 — 2026-12-09
 
@@ -34,7 +34,7 @@ Save project as… makes a full copy under a new name (the Save button is gone: 
 
 ## 0.10.2 — 2026-12-09
 
-Save button next to Project that turns amber after 10 min and red after 30 min of unsaved changes; resolution lists show what the connected camera can give and mark larger sizes as scaled; messages appear at the top, clear of the buttons; the phone page address is built in (holdframe-camera.netlify.app); equal start buttons
+Save button next to Project that turns amber after 10 min and red after 30 min of unsaved changes; resolution lists show what the connected camera can give and mark larger sizes as scaled; messages appear at the top, clear of the buttons; the phone page address is built in; equal start buttons
 
 ## 0.10.1 — 2026-12-09
 
@@ -46,7 +46,7 @@ Phone as a camera through the browser: pair any phone (Android or iPhone) by QR 
 
 ## 0.9.6 — 2026-12-08
 
-Project files are now saved as .hfproj (older .holdframe.zip and .stopframe.zip still open)
+Projects are saved as one project file
 
 ## 0.9.5 — 2026-12-08
 
@@ -70,7 +70,7 @@ Play backwards button (Shift+Space); new First / Back / Fwd icons; a frame with 
 
 ## 0.9.0 — 2026-12-06
 
-New name Holdframe with a logo and the version under it; Motion path guide (path split into planned frames, easing presets and a custom curve editor with spacing chart); video export uses the real shot size, allows upscaling and warns when the camera gives less than chosen; MP4/MOV files made more compatible with editors (edit list, pixel aspect, bit-rate box, composition offsets)
+Logo with the version under it; Motion path guide (path split into planned frames, easing presets and a custom curve editor with spacing chart); video export uses the real shot size, allows upscaling and warns when the camera gives less than chosen; MP4/MOV files made more compatible with editors (edit list, pixel aspect, bit-rate box, composition offsets)
 
 ## 0.8.1 — 2026-12-06
 

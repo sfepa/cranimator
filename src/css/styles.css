@@ -1,4 +1,4 @@
-/* Holdframe: studio tool for frame-by-frame capture. Neutral dark ground so it never colours judgement of the shot.
+/* Cranimator: studio tool for frame-by-frame capture. Neutral dark ground so it never colours judgement of the shot.
    Red only for Capture, green only for LIVE, amber for active modes. */
 :root{--bg:#131417;--panel:#1c1e23;--panel2:#262930;--line:#353840;--ink:#c9ccd2;--mute:#8d9098;--acc:#f0a020;--rec:#e5484d;--live:#3fb950;--sel:#3b82f6}
 *{box-sizing:border-box;min-width:0}

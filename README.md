@@ -1,7 +1,5 @@
 # Cranimator
 
-*(formerly Holdframe)*
-
 A stop-motion capture studio for Windows and Linux, and in the browser as one HTML file.
 Made for teaching animation. Free and open-source software under the GNU GPL v3 or later.
 
