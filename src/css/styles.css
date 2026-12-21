@@ -59,7 +59,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 320px;min-height:0}
 #xs input{width:100%;min-height:24px;padding:1px 4px}#xs input[type=number]{width:44px}
 .trans{border-top:1px solid var(--line)}
 .grp{display:flex;gap:3px;align-items:center;padding-right:8px;border-right:1px solid var(--line)}
-#cap{background:var(--rec);border-color:var(--rec);color:#fff;font-weight:700;padding:6px 18px;font-size:14px}
+#cap{background:var(--rec);border-color:var(--rec);color:#fff;font-weight:700;padding:6px 18px;font-size:14px}#cap.tl{animation:tlPulse 1.6s ease-in-out infinite}@keyframes tlPulse{50%{box-shadow:0 0 0 5px rgba(255,59,48,.35)}}
 #bLive{color:var(--live);font-weight:700}
 .tlbar{border-top:1px solid var(--line);padding:4px 10px}
 .tlbar button{min-height:26px;padding:2px 8px;font-size:12px}
