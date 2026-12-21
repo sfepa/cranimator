@@ -18,7 +18,7 @@ async function capture(){
   if(capturing)return;
   if(!camReady()){toast('No camera connected');return}
   if(P.playing)stopPlay();
-  capturing=true;$('#cap').disabled=true;
+  capturing=true;if(!ivT)$('#cap').disabled=true;
   try{
     if(SET.delay>0){for(let s=SET.delay;s>0;s--){$('#count').textContent=s;$('#count').classList.add('show');await sleep(1000)}$('#count').classList.remove('show')}
     if(SET.blackout){$('#black').classList.add('show');await sleep(150);await nextVFrame()}
@@ -94,7 +94,9 @@ function toggleIv(){
   ivLeft=SET.ivCount;const tick=()=>{if(ivLeft<=0){toggleIv();return}ivLeft--;ivNext=performance.now()+Math.max(1,SET.ivSec)*1000;capture();updIv()};
   tick();if(ivLeft>0)ivT=setInterval(tick,Math.max(1,SET.ivSec)*1000);updIv();
 }
-function updIv(){$('#bIv').textContent=ivT?'Stop':'Start time-lapse';$('#bIv').classList.toggle('on',!!ivT);$('#ivStat').textContent=ivT?`${ivLeft} left`:'';keepAwake(!!ivT)}
+function updIv(){$('#bIv').textContent=ivT?'Stop':'Start time-lapse';$('#bIv').classList.toggle('on',!!ivT);$('#ivStat').textContent=ivT?`${ivLeft} left`:'';keepAwake(!!ivT);
+  /* while a time-lapse runs the Capture button shows it, counts down, and stops it when pressed */
+  const c=$('#cap');c.classList.toggle('tl',!!ivT);setBtn(c,'rec',ivT?`Stop · ${ivLeft}`:'Capture');c.title=ivT?`Time-lapse running: ${ivLeft} frames left. Press to stop`:c.dataset.tt||'Capture';if(ivT)c.disabled=false}
 /* Keep the computer and the screen awake while a time-lapse runs: the browser’s screen wake lock (Chrome, Edge, the desktop app),
    and in the desktop app also the system power blocker, which holds even when the window is minimised */
 let awakeOn=false,wakeLock=null;

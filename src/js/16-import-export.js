@@ -77,8 +77,47 @@ async function importSceneExtras(zr,m,pre,sid){
   const au=await zr.get(pre+'audio.bin');if(au)await DB.put('blobs',{blob:new Blob([au]),name:m.audioName||'audio'},'audio:'+sid);
   const dr=await zr.get(pre+'draw.png');if(dr)await DB.put('blobs',{blob:new Blob([dr],{type:'image/png'})},'draw:'+sid);
 }
+/* A project made by the desktop app is a folder: its .cranim is a small text file, and the shots lie next to it.
+   The browser cannot read the neighbours of one chosen file, so it asks for the folder itself. */
+async function askProjectFolder(file){let d=null;try{d=JSON.parse(await file.text())}catch(e){}
+  if(!d||d.app!=='Cranimator'||d.format!=='folder')return toast('Could not open: this is not a Cranimator project file',5000);
+  const nm=(d.project&&d.project.name)||file.name.replace(/\.cranim$/i,'');
+  const ok=await ask('Open the project folder',[{type:'note',text:`“${file.name}” belongs to a project folder made by the Cranimator desktop app: the shots are kept next to it, in sc01_cap and the other folders. Choose the folder “${nm}” itself, the one that holds this file. The browser may ask whether this page may read the files: they stay on your computer and are copied into the browser’s storage.`}],'Choose folder…');
+  if(ok)$('#fDir').click()}
+async function importFolder(files){
+  const map=new Map();for(const f of files){const r=(f.webkitRelativePath||f.name).replace(/\\/g,'/'),i=r.indexOf('/');map.set(i>=0?r.slice(i+1):r,f)}
+  let data=null;for(const k of [...map.keys()].filter(k=>!k.includes('/')&&/\.cranim$/i.test(k))){try{const d=JSON.parse(await map.get(k).text());if(d.app==='Cranimator'&&d.format==='folder'){data=d;break}}catch(e){}}
+  if(!data)return toast('This folder has no project file from the Cranimator desktop app. Choose the folder that holds the .cranim file.',7000);
+  try{
+    const pd=data.project||{},p=newProjObj(uniqName(pd.name||'Project'),pd.res||SET.res,pd.fps||12,null);
+    const list=(data.scenes||[]).map(sc=>({...newSceneObj('Scene'),...sc,projectId:p.id,id:scenes.some(x=>x.id===sc.id)?uid():sc.id}));
+    const need=[];for(const sc of list)for(const f of sc.frames)if(!need.some(x=>x[0]===f.id))need.push([f.id,sc]);
+    const ok=new Set();let miss=0;
+    for(let k=0;k<need.length;k++){const [id,sc]=need[k];setBusy(`Reading frames ${k+1} of ${need.length}`,k/Math.max(1,need.length));
+      const had=await DB.get('blobs',id);if(had&&had.png){ok.add(id);continue}
+      const file=map.get(sc.ff&&sc.ff[id]);if(!file){miss++;continue}
+      const pb=new Blob([await file.arrayBuffer()],{type:'image/png'}),bmp=await createImageBitmap(pb);
+      const d=await derivs(bmp,bmp.width,bmp.height);await DB.put('blobs',{png:pb,...d,w:bmp.width,h:bmp.height},id);bmp.close();ok.add(id)}
+    const now=Date.now();
+    for(let i=0;i<list.length;i++){const sc=list[i];setBusy(`Reading scene ${i+1} of ${list.length}`,i/Math.max(1,list.length));
+      sc.frames=sc.frames.filter(f=>ok.has(f.id));if(!Array.isArray(sc.refs))sc.refs=[];sc.created=sc.created||now+i;delete sc.ff;
+      const pre=scTag(sc)+'_media/',rd=async k=>new Blob([await map.get(k).arrayBuffer()]);
+      for(const k of [...map.keys()].filter(k=>k.startsWith(pre))){const rest=k.slice(pre.length);
+        if(/^audio\./.test(rest))await DB.put('blobs',{blob:await rd(k),name:sc.audioName||rest},'audio:'+sc.id);
+        else if(rest==='drawing.png')await DB.put('blobs',{blob:new Blob([await map.get(k).arrayBuffer()],{type:'image/png'})},'draw:'+sc.id);
+        else if(/^ref_[^/]+\.[a-z0-9]+$/i.test(rest))await DB.put('blobs',{blob:await rd(k)},`rv:${sc.id}:${rest.slice(4).replace(/\.[^.]*$/,'')}`)}
+      for(const l of sc.refs){if(l.kind==='video')continue;const J=[...map.keys()].filter(k=>k.startsWith(`${pre}ref_${l.id}/`)&&/\.jpe?g$/i.test(k)).sort(natural);
+        for(let j=0;j<J.length;j++)await DB.put('blobs',{prev:new Blob([await map.get(J[j]).arrayBuffer()],{type:'image/jpeg'})},`rs:${sc.id}:${l.id}:${j}`);if(J.length)l.count=J.length}
+      scenes.push(sc);await DB.put('scenes',sc)}
+    if(pd.lastScene){const i=(data.scenes||[]).findIndex(x=>x.id===pd.lastScene);p.lastScene=i>=0?list[i].id:null}
+    projects.push(p);await DB.put('projects',p);hideBusy();await openProject(p);
+    toast(`Project “${p.name}” opened: ${list.length} scene${list.length===1?'':'s'}`+(miss?`; ${miss} frame${miss===1?' was':'s were'} not found in the folder`:''),miss?7000:4000);
+  }catch(e){hideBusy();toast('Could not open: '+e.message,6000)}
+}
+$('#fDir').addEventListener('change',e=>{const L=[...e.target.files];e.target.value='';if(L.length)importFolder(L)});
 async function importZip(file){
   try{
+    const head=new Uint8Array(await file.slice(0,1).arrayBuffer());if(head[0]===0x7b)return askProjectFolder(file);
     setBusy('Reading archive…',0);const zr=await readZip(file),pj=await zr.get('project.json');
     if(!pj){hideBusy();if(!SC)return toast('This is not a Cranimator project file');const files=await zipImages(file);if(!files.length)return toast('No images in the archive');return importImages(files)}
     const meta=JSON.parse(await pj.text());if(meta.app!=='Cranimator'||!meta.scenes)throw new Error('this is not a Cranimator project');
