@@ -96,7 +96,7 @@ async function listCams(){
   return ds.length;
 }
 function updNoCam(){const live=!SC||S.pos>=len();$('#nocam').classList.toggle('hide',!!stream||!live||P.playing)}
-function updCam(){
+function updCam(){try{updTcShot()}catch(e){}
   updResLists();const ok=!!stream;
   updNoCam();
   const s=track&&track.getSettings();
