@@ -41,7 +41,7 @@
   <ol class="hint phsteps"><li>Install the app on the phone.</li><li>Open it: the phone shows its address.</li><li>Type the address here and press Connect.</li></ol>
   <label class="phlbl" for="phAddr">Phone address</label>
   <div class="row"><input type="text" id="phAddr" placeholder="192.168.1.23" spellcheck="false" autocomplete="off"><button type="button" id="phAppGo" class="primary">Connect</button><button type="button" id="phAppOff">Disconnect</button></div>
-  <label class="fld"><span>On Capture</span><select id="phAppShot"><option value="best">Best quality — slower</option><option value="std">Full photo — fast</option><option value="live">Live picture — fastest, lower resolution</option></select></label>
+  <label class="fld"><span>Shot quality</span><select id="phAppShot"><option value="best">Best quality — slower</option><option value="std">Full photo — fast</option><option value="live">Live picture — fastest, lower resolution</option></select></label>
   <p id="phAppStat" class="hint"></p>
   <p class="hint">No Wi-Fi? Switch on the phone’s hotspot and connect this computer to it. Shoot from here, with Capture on the phone, its volume buttons or a Bluetooth remote.</p>
 </section>
@@ -55,7 +55,7 @@
   <p id="phStat" class="hint"></p>
   <p class="hint">The code stays the same: if Wi-Fi drops, the phone comes back by itself while its page is open.</p>
   <div class="phset">
-    <label class="fld"><span>On Capture</span><select id="phShot"><option value="photo">Full photo — best quality</option><option value="frame">Video frame — fast</option><option value="live">Live picture — fastest</option></select></label>
+    <label class="fld"><span>Shot quality</span><select id="phShot"><option value="photo">Full photo — best quality</option><option value="frame">Video frame — fast</option><option value="live">Live picture — fastest</option></select></label>
     <details><summary>Connection settings</summary>
       <label class="fld"><span>Phone page address</span><input type="text" inputmode="url" id="phUrl" placeholder="https://…/phone/"></label>
       <label class="fld"><span>Pairing server</span><input type="text" id="phSig" placeholder="wss://0.peerjs.com/peerjs (default)"></label>
@@ -97,7 +97,7 @@
    <div class="row" style="margin-top:14px"><button id="npCreate" class="primary">Create project</button></div>
   </section>
   <section class="sprec"><h3>Recent projects</h3><div id="recent"></div><div class="row"><button id="spOpen">Open project file…</button></div>
-   <p class="hint">A project file is the .cranim made by Save project.</p></section>
+   <p class="hint">A project file is the .cranim made by Save project, or the .cranim inside a project folder from the desktop app.</p></section>
  </div></div></div>
 
 <dialog id="dlg"><form method="dialog"><h3 id="dlgT"></h3><div id="dlgB"></div><menu><button value="ok" id="dlgOk">OK</button><button value="cancel">Cancel</button></menu></form></dialog>

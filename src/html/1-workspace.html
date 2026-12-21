@@ -17,7 +17,7 @@
   <button id="bNotes" title="Notes for the project and for this scene: the scene from the script, the shooting setup">Notes</button>
   <button id="bPanel" title="Show / hide the tools panel (P)">Tools</button>
   <input type="file" id="fImg" accept="image/*,.zip" multiple hidden>
-  <input type="file" id="fProj" accept=".zip" hidden>
+  <input type="file" id="fProj" accept=".zip" hidden><input type="file" id="fDir" webkitdirectory hidden>
   <input type="file" id="fAudio" accept="audio/*" hidden>
   <input type="file" id="fRefImg" accept="image/*,.zip" multiple hidden>
   <input type="file" id="fRefVid" accept="video/*" hidden>
@@ -77,6 +77,7 @@
       <h4>Camera</h4>
       <select id="camsel"></select>
       <label>Resolution <span class="cwrap"><span class="reswarn" hidden tabindex="0">!</span><select class="camres"></select></span></label>
+      <label id="tcShotRow" hidden>Shot quality <select id="tcShot"></select></label>
       <label><input type="checkbox" data-set="pframe"> Show the project frame on the picture</label>
       <div class="row"><button id="bCamRe">Reconnect</button><span id="camInfo" class="hint"></span></div>
       <h4>Histogram</h4>
@@ -219,6 +220,8 @@
   <div class="grp">
     <button id="bTog" title="Hold: compare live with the last frame (5)">Toggle</button>
     <button id="bAuto" title="Auto-toggle (4)">Auto</button>
+  </div>
+  <div class="grp">
     <button id="bZoom" title="View zoom: Camera (whole picture) → Project (the project frame fills the window) → 1:1 actual pixels → Custom. Ctrl + wheel zooms, Ctrl + drag pans, hold Z for a 3× magnifier">Camera</button>
   </div>
   <div class="grp" style="border:0">
