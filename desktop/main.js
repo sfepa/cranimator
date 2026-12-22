@@ -1,5 +1,5 @@
 // Cranimator desktop: the same one-file app, in its own window, with its own Chromium.
-const { app, BrowserWindow, session, shell, ipcMain, dialog } = require('electron');
+const { app, BrowserWindow, session, shell, ipcMain, dialog, Menu, systemPreferences, powerSaveBlocker } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
@@ -58,6 +58,13 @@ function createWindow() {
 
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
 
+// time-lapse: keep the system and the display awake until the page says it is done
+let awakeId = null;
+ipcMain.handle('cr:keepAwake', (e, on) => {
+  if (on && awakeId === null) awakeId = powerSaveBlocker.start('prevent-display-sleep');
+  if (!on && awakeId !== null) { powerSaveBlocker.stop(awakeId); awakeId = null; }
+  return awakeId !== null;
+});
 ipcMain.handle('cr:info', () => ({ version: app.getVersion(), dataDir: app.getPath('userData'), portable: !!PORTABLE, platform: process.platform, docs: app.getPath('documents') }));
 ipcMain.handle('cr:openData', () => shell.openPath(app.getPath('userData')));
 ipcMain.handle('cr:openPath', (e, p) => (typeof p === 'string' && path.isAbsolute(p)) ? shell.openPath(p) : null);
@@ -111,6 +118,13 @@ app.whenReady().then(() => {
   ses.setPermissionRequestHandler((wc, perm, cb) => cb(ALLOW.has(perm)));
   ses.setPermissionCheckHandler((wc, perm) => ALLOW.has(perm));
   ses.setDevicePermissionHandler(() => true);
+  if (process.platform === 'darwin') {
+    // macOS keeps one menu for the whole app: without it Cmd+Q, Cmd+H and copy/paste in text fields stop working
+    Menu.setApplicationMenu(Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }, { role: 'windowMenu' }]));
+    // ask for the camera once, at the first start
+    try { if (systemPreferences.getMediaAccessStatus('camera') === 'not-determined') systemPreferences.askForMediaAccess('camera').catch(() => {}); } catch (err) {}
+  }
   createWindow();
 });
 app.on('window-all-closed', () => app.quit());
+app.on('activate', () => { if (!win && app.isReady()) createWindow(); });

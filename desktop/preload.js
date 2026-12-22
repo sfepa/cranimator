@@ -7,5 +7,6 @@ contextBridge.exposeInMainWorld('crDesktop', {
   fs: (op, base, rel, data) => ipcRenderer.invoke('cr:fs', op, base, rel, data),
   pickFolder: (title, def) => ipcRenderer.invoke('cr:pickFolder', title, def),
   pickProject: def => ipcRenderer.invoke('cr:pickProject', def),
-  readFile: p => ipcRenderer.invoke('cr:readFile', p)
+  readFile: p => ipcRenderer.invoke('cr:readFile', p),
+  keepAwake: on => ipcRenderer.invoke('cr:keepAwake', !!on)
 });

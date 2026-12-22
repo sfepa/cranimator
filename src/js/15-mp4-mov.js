@@ -98,7 +98,9 @@ async function doVideo(o){
   const n=len();
   const fps=clamp(Math.round(o.fps)||SC.fps,1,60),mov=o.type==='mov';
   let a=0,b=n-1;if(o.range==='io'){[a,b]=ioFrames()}
-  const fd=await framesDims(a,b);let W=fd.w,H=fd.h;const prj=o.size==='proj'&&PR;const tgt=prj?0:+o.size;if(prj)[W,H]=resWH(PR.res);else if(tgt&&H!==tgt){W=W*tgt/H;H=tgt}
+  /* any size but As shot gives the project's frame: its shape, cropped like the project frame on the picture */
+  const fd=await framesDims(a,b);let W=fd.w,H=fd.h;const prj=!!PR&&o.size!=='0';const tgt=o.size==='proj'?0:+o.size;
+  if(prj){const [pw,ph]=resWH(PR.res);if(tgt){H=tgt;W=tgt*pw/ph}else{W=pw;H=ph}}else if(tgt&&H!==tgt){W=W*tgt/H;H=tgt}
   W=Math.max(2,2*Math.round(W/2));H=Math.max(2,2*Math.round(H/2));
   const list=[];for(let i=a;i<=b;i++)for(let r=0;r<SC.frames[i].hold;r++)list.push(SC.frames[i].id);
   const bitrate=Math.round(clamp(W*H*Math.max(fps,12)*(+o.q),1e6,80e6));
@@ -165,7 +167,7 @@ function expPreview(o){const b=safeName((o.prefix||'').trim()||expBase()),vt=o.v
 async function exportMenu(){
   const n=len();if(!n)return toast('No frames in this scene');
   const fd=await framesDims();if(fd.w&&(SC.w!==fd.w||SC.h!==fd.h)){SC.w=fd.w;SC.h=fd.h;saveScene()}
-  const up=t=>fd.h<t?' — upscaled':'';
+  const up=t=>fd.h<t?' — upscaled':'';const pshape=PR?' · project shape':'';
   const hasFS=!!window.showDirectoryPicker,hasV=!!window.VideoEncoder,io=hasIn()||hasOut(),E=SET.exp||{},V=['mp4','mov'];
   const o=await ask('Export',[
     {name:'type',label:'Export as',type:'select',value:E.type||'png',options:[['png','PNG image sequence'],['mp4','MP4 video (H.264)',!hasV],['mov','MOV video (H.264, QuickTime)',!hasV]]},
@@ -178,7 +180,7 @@ async function exportMenu(){
     {name:'dest',label:'Destination',type:'select',value:E.dest||'dir',when:['png'],options:[['dir','A folder on this computer',!hasFS],['zip','ZIP archive (download)']]},
     {name:'psize',label:'Size',type:'select',value:PR&&E.psize!=='0'?'proj':'0',when:['png'],options:[['proj',`Project — ${PR?PR.res.replace('x','×'):''} (the project frame)`,!PR],['0',`As shot (${fd.w}×${fd.h})`]]},
     {type:'note',when:['png'],text:'PNGs are lossless.'+(hasFS?'':' Writing straight to a folder needs Chrome or Edge; here you will get a ZIP.')},
-    {name:'size',label:'Size',type:'select',value:PR?(E.size||'proj'):(E.size&&E.size!=='proj'?E.size:'0'),when:V,options:[['proj',`Project — ${PR?PR.res.replace('x','×'):''} (the project frame)`,!PR],['0',`As shot (${fd.w}×${fd.h})`],['2160','4K (2160 high)'+up(2160)],['1440','1440 high'+up(1440)],['1080','1080 high'+up(1080)],['720','720 high'+up(720)],['480','480 high']]},
+    {name:'size',label:'Size',type:'select',value:PR?(E.size||'proj'):(E.size&&E.size!=='proj'?E.size:'0'),when:V,options:[['proj',`Project — ${PR?PR.res.replace('x','×'):''} (the project frame)`,!PR],['0',`As shot (${fd.w}×${fd.h})`],['2160','4K (2160 high)'+up(2160)+pshape],['1440','1440 high'+up(1440)+pshape],['1080','1080 high'+up(1080)+pshape],['720','720 high'+up(720)+pshape],['480','480 high'+pshape]]},
     {type:'note',when:V,text:`The frames were shot at ${fd.w}×${fd.h}${fd.mixed?' (some frames differ in size)':''}. Upscaling makes a bigger file but adds no detail — to get real 4K, the camera itself must deliver 4K (see Camera → Resolution).`},
     {name:'q',label:'Quality',type:'select',value:E.q||'0.3',when:V,options:[['0.3','High'],['0.15','Medium'],['0.07','Small file']]},
     {name:'fps',label:'Frame rate',type:'number',value:SC.fps,min:1,max:60,when:V},

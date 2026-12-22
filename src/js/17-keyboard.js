@@ -10,7 +10,7 @@ document.addEventListener('keydown',e=>{
   const k=e.key,c=e.code,ctrl=e.ctrlKey||e.metaKey;
   if(ctrl){
     switch(c){case'KeyZ':e.shiftKey?redo():undo();break;case'KeyY':redo();break;case'KeyC':copySel();break;case'KeyX':cutSel();break;case'KeyV':paste();break;
-      case'KeyD':dupSel();break;case'KeyA':selAll();break;case'KeyS':exportProject();break;case'ArrowLeft':step(-12);break;case'ArrowRight':step(12);break;case'Digit0':case'Numpad0':setZoomMode('fit');break;case'Digit1':case'Numpad1':setZoomMode('actual');break;default:return}
+      case'KeyD':dupSel();break;case'KeyA':selAll();break;case'KeyS':exportProject();break;case'ArrowLeft':step(-12);break;case'ArrowRight':step(12);break;case'Digit0':case'Numpad0':setZoomMode('fit');break;case'Digit1':case'Numpad1':setZoomMode('actual');break;case'Digit2':case'Numpad2':setZoomMode('project');break;default:return}
     e.preventDefault();return;
   }
   if(e.altKey){if(stNudge(e))e.preventDefault();return}

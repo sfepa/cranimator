@@ -3,9 +3,10 @@
   "productName": "Cranimator",
   "version": "0.0.0",
   "description": "Stop-motion capture studio",
+  "license": "GPL-3.0-or-later",
   "homepage": "https://github.com/sfepa/cranimator",
   "author": {
-    "name": "Cranimator",
+    "name": "Stepan Crani",
     "email": "cranimator@users.noreply.github.com"
   },
   "main": "main.js",
@@ -21,6 +22,7 @@
   "build": {
     "appId": "app.cranimator.desktop",
     "productName": "Cranimator",
+    "copyright": "Copyright © 2026 Stepan Crani",
     "files": [
       "main.js",
       "preload.js",
@@ -57,6 +59,28 @@
       "icon": "build/icon.png",
       "synopsis": "Stop-motion capture studio",
       "artifactName": "Cranimator-${version}-linux-${arch}.${ext}"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "category": "public.app-category.graphics-design",
+      "icon": "build/icon.png",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "artifactName": "Cranimator-${version}-mac-universal.${ext}",
+      "extendInfo": {
+        "NSCameraUsageDescription": "Cranimator uses the camera to take the frames of your animation.",
+        "NSLocalNetworkUsageDescription": "Cranimator connects to the Cranimator Camera app on your phone over your Wi-Fi network."
+      }
+    },
+    "dmg": {
+      "title": "Cranimator ${version}"
     },
     "publish": null
   }

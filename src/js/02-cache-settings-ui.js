@@ -47,7 +47,7 @@ function syncUI(){
   $$('[data-out]').forEach(el=>el.textContent=SET[el.dataset.out]+(PCT.includes(el.dataset.out)?'%':''));
   $$('[data-tog]').forEach(el=>el.classList.toggle('on',!!SET[el.dataset.tog]));
   $('#bAuto').classList.toggle('on',S.auto);$$('[data-expo]').forEach(b=>b.classList.toggle('on',+b.dataset.expo===SET.expo));
-  updProofOpts();$('#draw').style.opacity=SET.drawOp/100;$('#mpath').style.opacity=SET.pathOp/100;
+  updProofOpts();$('#draw').style.opacity=SET.drawOp/100;$('#curv').style.opacity=SET.drawOp/100;$('#mpath').style.opacity=SET.pathOp/100;
   const mcw=maxCW();if(SET.cw>mcw)SET.cw=mcw;$$('[data-set=cw]').forEach(el=>{el.max=mcw;el.value=SET.cw});$$('[data-out=cw]').forEach(el=>el.textContent=SET.cw);
   document.body.style.setProperty('--th',SET.th+'px');
   document.body.classList.toggle('hints',!!SET.hints);
@@ -58,12 +58,11 @@ function syncUI(){
 function setOpt(k,v){SET[k]=v;saveSet();syncUI();onSet(k);updOrient()}
 /* camera orientation buttons: lit when mirrored / flipped, the turn written beside them */
 function updOrient(){const m=$('#bCamMir');if(!m)return;m.classList.toggle('on',!!SET.mirror);$('#bCamFlip').classList.toggle('on',!!SET.flipV);
-  const t=((+SET.turn||0)%360+360)%360;$('#camTurn').textContent=t===0?'not turned':t===90?'turned 90° right':t===180?'turned 180°':'turned 90° left';
-  $('#bCamCw').classList.toggle('on',t===90||t===180);$('#bCamCcw').classList.toggle('on',t===270||t===180)}
+  const t=((+SET.turn||0)%360+360)%360;$('#camTurn').textContent=t===0?'not turned':'turned '+t+'°';
+  $('#bCamCw').classList.toggle('on',t!==0)}
 $('#bCamMir').addEventListener('click',()=>setOpt('mirror',!SET.mirror));
 $('#bCamFlip').addEventListener('click',()=>setOpt('flipV',!SET.flipV));
 $('#bCamCw').addEventListener('click',()=>setOpt('turn',(((+SET.turn||0)+90)%360)));
-$('#bCamCcw').addEventListener('click',()=>setOpt('turn',(((+SET.turn||0)+270)%360)));
 setTimeout(updOrient,0);
 function onSet(k){
   if(k==='res'){startCam();updResNote();lastDrawRect=''}

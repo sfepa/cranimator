@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.17.0 — 2026-12-17
+
+One Camera dialog (Project menu, Camera…, the button on the Camera tab, and Connect camera… in the view) for a webcam or a phone; at start no camera is opened by itself, the view offers the dialog with the last camera chosen in it. The no-camera card shows only on LIVE; on shot frames a small No camera badge at the top right leaves them free to edit. One Rotate button, a quarter turn each press. The timeline height slider by the playback buttons is gone: drag the bar above the frames, or Alt + wheel. Video export: every size but As shot keeps the project’s shape. Curves follow the drawing layer opacity at once. Stabilization: Analyze works again after a cancelled run. The shortcut list calls K the soft proof. View zoom button: Camera (whole picture), Project (the project frame fills the window, Ctrl+2), 1:1, Custom. The computer and the screen no longer go to sleep while a time-lapse runs. Cranimator is free software under the GNU GPL, version 3 or later; About shows the copyright and the licence. New projects start with the project frame shown. Phone Shot quality (the former On Capture) also in Tools → Camera while a phone is connected. While a time-lapse runs, the Capture button counts down and stops it when pressed, instead of looking disabled. Icons for the Reference, Audio and Correct buttons; a divider before the zoom button. The browser version opens a project folder made by the desktop app (choose the folder). Desktop: an experimental macOS build (universal, for Intel and Apple silicon Macs, macOS 13 or later), unsigned for now; it asks for the camera and the local network on first use and has the usual Mac menu (Cmd+Q, copy and paste in text fields).
+
 ## 0.16.0 — 2026-12-16
 
 Scenes are named Scene 01, Scene 02…; black and white view of the tones: a new Proof mode, Black and white (tones), also B/W in the full-resolution view (key B); what is switched on while working — onion skin, stabilization, project frame and guides, loop, proof, camera orientation and so on — belongs to each project: a new project starts with it all off, a project in work keeps its own; focus Lock works from Auto too: let the camera focus, then press Lock. Proof tab: the Mode list has no Off (the Proof button turns it off), and only the options of the chosen mode are shown — High-contrast B/W settings for that mode, Key colour for the keying modes. The Key tab is called Proof now: keying is one of its soft proof modes. Stabilized frames carry a small blue mark-frame badge on the timeline; a click on it leaves that frame as shot (the badge is crossed out), another click stabilizes it again. With a phone, the flash and the shutter sound answer the press at once, also when the previous photo is still on its way. The Proof tab shows one (i) beside the Mode list that explains the chosen mode, and only the settings that mode uses: Key colour, Tolerance and Softness for matte, composite and evenness; Spill suppression and Composite over only for the composite; Threshold and Softness for high-contrast B/W. The proof mode in use is shown at the top right of the view. The Stab button is gone from the bar above the timeline (S and the Correct tab still switch stabilization).
@@ -14,7 +18,7 @@ Cranimator Camera, an app for Android phones: works on a Wi-Fi without internet 
 
 ## 0.13.0 — 2026-12-10
 
-Desktop app: each project lives in its own folder (shots in sc01_cap, sc02_cap …, the project file Name.cranim, sound and references in sc01_media), saved as you work, opened from any computer; Open project folder; Clear history in Recent projects. Reduce flicker (view and export). Shutter sounds to choose from. Phone shots appear at once and Capture is free again as soon as the phone has taken the photo; the full photo follows in the background. New Correct tab (registration-mark stabilizer and Reduce flicker) in place of the X-Sheet. Arrows and Play work along a reference past the shot frames, even with no frames yet. Simpler Capture tab and Project menu; older archive formats (.hfproj, .holdframe.zip) are no longer read
+Desktop app: each project lives in its own folder (shots in sc01_cap, sc02_cap …, the project file Name.cranim, sound and references in sc01_media), saved as you work, opened from any computer; Open project folder; Clear history in Recent projects. Reduce flicker (view and export). Shutter sounds to choose from. Phone shots appear at once and Capture is free again as soon as the phone has taken the photo; the full photo follows in the background. New Correct tab (registration-mark stabilizer and Reduce flicker) in place of the X-Sheet. Arrows and Play work along a reference past the shot frames, even with no frames yet. Simpler Capture tab and Project menu
 
 ## 0.12.0 — 2026-12-09
 
@@ -22,7 +26,7 @@ Rotate the camera picture by 90° either way (or 180°) on the Camera tab, for u
 
 ## 0.11.0 — 2026-12-09
 
-New name Cranimator with a new logo (the viewfinder catches the frame) and a different reading of “cr” each time; project files are now .cranim (older .hfproj files still open); double-click a frame for a full-resolution view (fit / 1:1, zoom, pan, ← →); Reset to defaults really resets the camera, the phone too; iPhone works by video frames when it cannot take full photos
+New logo (the viewfinder catches the frame) and a different reading of “cr” each time; project files are now .cranim; double-click a frame for a full-resolution view (fit / 1:1, zoom, pan, ← →); Reset to defaults really resets the camera, the phone too; iPhone works by video frames when it cannot take full photos
 
 ## 0.10.3 — 2026-12-09
 
@@ -30,7 +34,7 @@ Save project as… makes a full copy under a new name (the Save button is gone: 
 
 ## 0.10.2 — 2026-12-09
 
-Save button next to Project that turns amber after 10 min and red after 30 min of unsaved changes; resolution lists show what the connected camera can give and mark larger sizes as scaled; messages appear at the top, clear of the buttons; the phone page address is built in (holdframe-camera.netlify.app); equal start buttons
+Save button next to Project that turns amber after 10 min and red after 30 min of unsaved changes; resolution lists show what the connected camera can give and mark larger sizes as scaled; messages appear at the top, clear of the buttons; the phone page address is built in; equal start buttons
 
 ## 0.10.1 — 2026-12-09
 
@@ -42,7 +46,7 @@ Phone as a camera through the browser: pair any phone (Android or iPhone) by QR 
 
 ## 0.9.6 — 2026-12-08
 
-Project files are now saved as .hfproj (older .holdframe.zip and .stopframe.zip still open)
+Projects are saved as one project file
 
 ## 0.9.5 — 2026-12-08
 
@@ -66,7 +70,7 @@ Play backwards button (Shift+Space); new First / Back / Fwd icons; a frame with 
 
 ## 0.9.0 — 2026-12-06
 
-New name Holdframe with a logo and the version under it; Motion path guide (path split into planned frames, easing presets and a custom curve editor with spacing chart); video export uses the real shot size, allows upscaling and warns when the camera gives less than chosen; MP4/MOV files made more compatible with editors (edit list, pixel aspect, bit-rate box, composition offsets)
+Logo with the version under it; Motion path guide (path split into planned frames, easing presets and a custom curve editor with spacing chart); video export uses the real shot size, allows upscaling and warns when the camera gives less than chosen; MP4/MOV files made more compatible with editors (edit list, pixel aspect, bit-rate box, composition offsets)
 
 ## 0.8.1 — 2026-12-06
 

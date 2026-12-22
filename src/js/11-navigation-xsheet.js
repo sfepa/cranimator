@@ -67,11 +67,11 @@ const nudgeOnion=d=>{if(!SET.onionOn)SET.onionOn=true;setOpt('onion',clamp(SET.o
 
 $('#tMark').addEventListener('click',toggleMark);$('#bHome').addEventListener('click',()=>goTo(0));$('#bPrev').addEventListener('click',()=>step(-1));$('#bNext').addEventListener('click',()=>step(1));
 $('#bPlay').addEventListener('click',()=>togglePlay(false));$('#bRev').addEventListener('click',()=>togglePlay(false,true));$('#bShort').addEventListener('click',()=>togglePlay(true));$('#bLive').addEventListener('click',goLive);
-$('#cap').addEventListener('click',capture);
+$('#cap').addEventListener('click',()=>{if(ivT)toggleIv();else capture()});
 const tog=$('#bTog');tog.addEventListener('pointerdown',()=>{S.toggleHeld=true;tog.classList.add('on')});
 for(const ev of ['pointerup','pointerleave','pointercancel'])tog.addEventListener(ev,()=>{S.toggleHeld=false;tog.classList.remove('on')});
 $('#bAuto').addEventListener('click',()=>{S.auto=!S.auto;syncUI()});
-$('#bZoom').addEventListener('click',()=>setZoomMode(S.zmode==='fit'?(S.customZ?'custom':'actual'):S.zmode==='custom'?'actual':'fit'));
+$('#bZoom').addEventListener('click',()=>setZoomMode(nextZoomMode()));
 $$('[data-expo]').forEach(b=>b.addEventListener('click',()=>setOpt('expo',+b.dataset.expo)));
 $('#tDup').addEventListener('click',dupSel);$('#tDel').addEventListener('click',delSel);$('#tHm').addEventListener('click',()=>holdSel(-1));$('#tHp').addEventListener('click',()=>holdSel(1));
 $('#tRev').addEventListener('click',revSel);$('#tIn').addEventListener('click',()=>togIO('in'));$('#tOut').addEventListener('click',()=>togIO('out'));$('#tClr').addEventListener('click',clrIO);

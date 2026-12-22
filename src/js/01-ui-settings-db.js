@@ -45,7 +45,7 @@ let savedV=0;try{const sv=JSON.parse(localStorage.getItem('sf.set')||'{}');saved
 const saveSet=()=>{try{localStorage.setItem('sf.set',JSON.stringify(SET))}catch(e){}try{keepView()}catch(e){}};
 /* what is switched on while working (onion, stabilization, frames and guides, loop, proof, orientation…) belongs to the project:
    a new project starts with all of it off, a project in work keeps its own */
-const PVIEW={onionOn:false,onionNext:false,stabOn:false,pframe:false,grid:'none',cross:false,safe:false,mask:'none',loop:false,ping:false,black:false,proof:'off',deflick:false,mirror:false,flipV:false,turn:0,insert:false};
+const PVIEW={onionOn:false,onionNext:false,stabOn:false,pframe:true,grid:'none',cross:false,safe:false,mask:'none',loop:false,ping:false,black:false,proof:'off',deflick:false,mirror:false,flipV:false,turn:0,insert:false};
 function keepView(){if(!PR)return;const v={};for(const k in PVIEW)v[k]=SET[k];if(JSON.stringify(v)===JSON.stringify(PR.view||null))return;PR.view=v;saveProj()}
 function applyView(p){if(!p.view){p.view={};for(const k in PVIEW)p.view[k]=SET[k]}/* a project from before: keeps what was on */
   const ch=[];for(const k in PVIEW){const v=k in p.view?p.view[k]:PVIEW[k];if(SET[k]!==v){SET[k]=v;ch.push(k)}}return ch}

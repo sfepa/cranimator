@@ -2,8 +2,7 @@ name: Build Cranimator Camera (Android)
 
 on:
   push:
-    branches: [main, camera]
-    paths: ['android/**', '.github/workflows/android.yml']
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -49,6 +48,7 @@ jobs:
           name: Cranimator-Camera-${{ env.V }}
           path: apk/
 
+      # every release of the program carries the phone app, even when the app itself did not change
       - name: Attach to the release
         if: github.ref == 'refs/heads/main'
         env:

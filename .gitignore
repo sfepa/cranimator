@@ -1,7 +1,5 @@
 .DS_Store
 Thumbs.db
-*.hfproj
-*.holdframe.zip
-*.stopframe.zip
+*.cranim
 node_modules/
 dist/

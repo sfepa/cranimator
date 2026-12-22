@@ -14,7 +14,7 @@ async function init(){
     projects.push(p);await DB.put('projects',p);for(const s of orphan){s.projectId=p.id;await DB.put('scenes',s)}}
   try{await gc()}catch(e){}
   showSplash();
-  try{const p=await navigator.permissions.query({name:'camera'});if(p.state==='granted')startCam()}catch(e){}
+  /* no camera is opened by itself: the view offers the Camera dialog, with the last camera chosen in it */
   updCam();
 }
 init();

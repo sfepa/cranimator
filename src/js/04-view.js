@@ -54,7 +54,8 @@ function hud(v){
   if(SET.insert)fl.push('insert');if(SET.hires)fl.push('Hi-Res');if(SET.mute)fl.push('muted');if(layers().some(l=>l.on))fl.push('reference');if(S.refMove)fl.push('move reference');
   if(PH.connected&&PH.batt)fl.push(`phone battery ${PH.batt.v}%${PH.batt.ch?' · charging':''}`);
   /* states that change what is shot or shown get their own readable badge at the top right */
-  {const st=[];if(ivT)st.push(`<span class="vs tl">● Time-lapse · ${ivLeft} left${ivLeft>0?` · next in ${Math.max(0,Math.ceil((ivNext-performance.now())/1000))} s`:''}</span>`);
+  updNoCam();
+  {const st=[];if(!stream&&SC&&(S.pos<len()||P.playing))st.push('<span class="vs off">No camera</span>');if(ivT)st.push(`<span class="vs tl">● Time-lapse · ${ivLeft} left${ivLeft>0?` · next in ${Math.max(0,Math.ceil((ivNext-performance.now())/1000))} s`:''}</span>`);
     if(P.playing){const f=fpsNow(performance.now());if(f!=null){const slow=f<SC.fps*.9;st.push(`<span class="vs fps${slow?' slow':''}" title="${slow?'Frames are not shown in time: the computer cannot keep up':'Playback keeps the frame rate'}">▶ ${f.toFixed(1)} / ${SC.fps} fps</span>`)}}
     if(PH.connected&&PH.batt&&PH.batt.v<=15&&!PH.batt.ch)st.push(`<span class="vs bat">Phone battery ${PH.batt.v}% — plug it in</span>`);
     if(SET.proof!=='off')st.push(`<span class="vs">Proof · ${{gray:'black and white',matte:'key matte',comp:'key composite',even:'background evenness',bw:'high-contrast B/W'}[SET.proof]||SET.proof}</span>`);
@@ -90,7 +91,10 @@ function setZoomMode(m){
   else{const sw=srcW();S.vz=sw?sw/fitR.w:1;S.px=0;S.py=0}
   updZoomUI();
 }
-function updZoomUI(){const b=$('#bZoom');setBtn(b,'zoom',{fit:'Fit',custom:'Custom',actual:'1:1'}[S.zmode]);b.classList.toggle('on',S.zmode!=='fit')}
+function updZoomUI(){const b=$('#bZoom');setBtn(b,'zoom',{fit:'Camera',project:'Project',custom:'Custom',actual:'1:1'}[S.zmode]);b.classList.toggle('on',S.zmode!=='fit')}
+/* Project: the project frame fills the window (only when its shape differs from the camera picture) */
+function hasProjBox(){const r=fitR;return !!(r&&r.w>1&&projBox(r.w,r.h))}
+function nextZoomMode(){const m=S.zmode;if(m==='fit')return hasProjBox()?'project':'actual';if(m==='project')return 'actual';if(m==='actual')return S.customZ?'custom':'fit';return 'fit'}
 function zoomView(f,clientX,clientY){
   const st=$('#stage'),br=st.getBoundingClientRect(),d=devicePixelRatio||1,[W,H]=stageWH,cx=W/2,cy=H/2;
   const mx=(clientX-br.left)*d,my=(clientY-br.top)*d,z0=S.vz,sw=srcW(),maxZ=Math.max(4,(sw?sw/fitR.w:1)*8),z1=clamp(z0*f,0.1,maxZ);
@@ -110,6 +114,7 @@ function render(now){
   vx.fillStyle='#000';vx.fillRect(0,0,W,H);if(!SC||!W||!H)return;
   const r=fitRect(W,H);fitR=r;stageWH=[W,H];
   if(S.zmode==='actual'){const sw=srcW();if(sw)S.vz=sw/r.w}
+  if(S.zmode==='project'){const b=projBox(r.w,r.h);if(b){const z=Math.min(W/b.w,H/b.h);S.vz=z;S.px=-(r.x+b.x+b.w/2-W/2)*z;S.py=-(r.y+b.y+b.h/2-H/2)*z}else{S.vz=1;S.px=0;S.py=0}}
   const z=S.vz,rT={x:W/2+S.px+(r.x-W/2)*z,y:H/2+S.py+(r.y-H/2)*z,w:r.w*z,h:r.h*z};viewRect=rT;
   {const sw=srcW(),pct=sw?Math.round(z*r.w/sw*100)+'%':Math.round(z*100)+'%';const zb=$('#zbadge');if(zb.textContent!==pct)zb.textContent=pct}
   vx.fillStyle='#0c0c0e';vx.fillRect(rT.x,rT.y,rT.w,rT.h);

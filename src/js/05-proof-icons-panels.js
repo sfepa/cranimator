@@ -52,12 +52,12 @@ vc.addEventListener('pointerdown',e=>{if(!S.picking)return;e.stopImmediatePropag
 /* ---------- icons / text buttons ---------- */
 const IC=[['#bHome','first','First'],['#bPrev','prev','Back'],['#bRev','rplay','Reverse'],['#bPlay','play','Play'],['#bNext','next','Fwd'],['#bLive','camera','LIVE'],
   ['[data-tog=loop]','loop','Loop'],['[data-tog=ping]','ping','Ping-pong'],['#bShort','short','Short play'],['[data-tog=black]','black','Black'],
-  ['#bTog','toggle','Toggle'],['[data-tog=stabOn]','stab','Stabilize'],['#bAuto','auto','Auto'],['#bZoom','zoom','Fit'],['#bProof','proof','Proof'],['#cap','rec','Capture'],
+  ['#bTog','toggle','Toggle'],['[data-tog=stabOn]','stab','Stabilize'],['#bAuto','auto','Auto'],['#bZoom','zoom','Camera'],['#bProof','proof','Proof'],['#cap','rec','Capture'],
   ['#tDup','dup','Duplicate'],['#tMark','star','Mark'],['#tDel','del','Delete'],['#tHm','hminus','Hold −'],['#tHp','hplus','Hold +'],['#tRev','rev','Reverse'],
   ['#tIn','in','In'],['#tOut','out','Out'],['#tClr','clrio','Clear In/Out'],['#tUndo','undo','Undo'],['#tRedo','redo','Redo'],
   ['#zOut','zout','−'],['#zIn','zin','+'],['#zFit','fit','Fit'],
   ['#bProjMenu','folder','Project ▾'],['#bSceneMenu','scene','Scene ▾'],['#bImport','import','Import frames'],['#bNotes','notes','Notes'],['#bExport','export','Export…'],['#bFull','full','Full screen'],['#bHelp','keys','Shortcuts'],
-  ['#bPanel','panel','Tools'],['[data-tog=onionOn]','onion','Onion skin'],['#bPick','pick','Pick from view'],['[data-tool=curve]','curve','Curve'],['#bRefMove','move','Move tool'],['#bRefFx','fliph','Flip horizontally'],['#bCamMir','fliph','Mirror horizontally'],['#bCamFlip','flipv','Flip vertically'],['#bCamCcw','rotccw','Rotate left'],['#bCamCw','rotcw','Rotate right'],['#bRefFy','flipv','Flip vertically'],['[data-tool=pen]','pen','Pen'],['[data-tool=line]','line','Line'],['[data-tool=eraser]','eraser','Eraser'],['[data-tool=cedit]','nodes','Edit'],['#cvDel','del','Delete'],['[data-tool=path]','path','Draw path'],['[data-tool=pedit]','pathedit','Edit path'],['#mpTrash','del','Delete'],
+  ['#bPanel','panel','Tools'],['[data-tog=onionOn]','onion','Onion skin'],['#bPick','pick','Pick from view'],['[data-tool=curve]','curve','Curve'],['#bRefMove','move','Move tool'],['#bRefFx','fliph','Flip horizontally'],['#bCamMir','fliph','Mirror horizontally'],['#bCamFlip','flipv','Flip vertically'],['#bCamCw','rotcw','Rotate'],['#bRefFy','flipv','Flip vertically'],['#bRefImg','addimg','Add images…'],['#bRefVid','addvid','Add video…'],['#bRefDel','del','Remove'],['#bAudio','addaudio','Load audio'],['#bAudioDel','del','Remove'],['#stMarks','marks','Set marks'],['#stEdit','markedit','Edit marks'],['#stClear','del','Clear marks'],['#stRun','analyze','Analyze all frames'],['[data-tool=pen]','pen','Pen'],['[data-tool=line]','line','Line'],['[data-tool=eraser]','eraser','Eraser'],['[data-tool=cedit]','nodes','Edit'],['#cvDel','del','Delete'],['[data-tool=path]','path','Draw path'],['[data-tool=pedit]','pathedit','Edit path'],['#mpTrash','del','Delete'],
   ['[data-tab=shoot]','camera','Capture'],['[data-tab=onion]','onion','Onion'],['[data-tab=cam]','sliders','Camera'],['[data-tab=layers]','grid','Guides'],['[data-tab=ref]','image','Reference'],
   ['[data-tab=audio]','audio','Audio'],['[data-tab=fix]','stab','Correct'],['[data-tab=play]','playback','Playback'],['[data-tab=key]','proof','Proof'],['[data-tab=proj]','folder','Project'],['[data-tab=phone]','phone','Phone']];
 function setBtn(b,ic,txt){b.classList.add('ib');b.innerHTML=`<svg class="i" aria-hidden="true"><use href="#i-${ic}"/></svg><span class="t"></span>`;b.querySelector('.t').textContent=txt;
@@ -66,6 +66,11 @@ for(const [sel,ic,txt] of IC)for(const b of $$(sel))setBtn(b,ic,txt);
 $$('.tgrp button:not(.txt)').forEach(b=>b.classList.add('io'));/* tool buttons: icon only, the name is in the tooltip */
 {const b=$('#bPanel');b.dataset.side='';}
 
+/* Tools → Camera: the same Shot quality list as in the Camera dialog, shown while a phone is connected */
+function updTcShot(){const row=$('#tcShotRow'),sel=$('#tcShot');if(!row)return;const on=!!PH.connected;row.hidden=!on;if(!on)return;
+  const src=PH.app?$('#phAppShot'):$('#phShot'),v=PH.app?(SET.appShot||'best'):(SET.phonePhoto===false?'live':SET.phoneFrame?'frame':'photo');
+  if(sel.dataset.kind!==(PH.app?'app':'web')){sel.innerHTML=src.innerHTML;sel.dataset.kind=PH.app?'app':'web'}sel.value=v}
+$('#tcShot').addEventListener('change',e=>{const src=PH.app?$('#phAppShot'):$('#phShot');src.value=e.target.value;src.dispatchEvent(new Event('change'))});
 /* ---------- Notes for the project and the scene ---------- */
 $('#bNotes').addEventListener('click',()=>{if(!PR||!SC)return toast('Open a project first');$('#ntProj').value=PR.notes||'';$('#ntScene').value=SC.notes||'';
   $('#ntScL').textContent='Scene “'+(SC.name||'Scene')+'” — what happens in it, from the script; notes for this scene';$('#dNotes').showModal()});

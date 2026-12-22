@@ -44,7 +44,7 @@ jobs:
           cp "${{ steps.build.outputs.file }}" web/
           if [ -f desktop/build/icon.svg ]; then
             sudo apt-get install -y -qq librsvg2-bin >/dev/null
-            rsvg-convert -w 512 -h 512 desktop/build/icon.svg -o web/icon.png
+            rsvg-convert -w 1024 -h 1024 desktop/build/icon.svg -o web/icon.png
           fi
 
       - name: Keep the build (Actions → this run → Artifacts)
@@ -54,8 +54,8 @@ jobs:
           name: Cranimator-${{ steps.build.outputs.version }}
           path: web/
 
-      - name: Publish release
-        if: steps.src.outputs.ok == 'true'
+      - name: Publish release (main only)
+        if: steps.src.outputs.ok == 'true' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -73,7 +73,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest]
+        os: [windows-latest, ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v6
@@ -106,13 +106,24 @@ jobs:
           npm install --no-audit --no-fund
           npx electron-builder --publish never
 
-      - name: Attach to the release
+      - name: Keep the desktop build (Actions → this run → Artifacts)
         if: steps.has.outputs.ok == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: Cranimator-${{ needs.build.outputs.version }}-${{ runner.os }}
+          path: |
+            desktop/out/Cranimator-*.exe
+            desktop/out/Cranimator-*.AppImage
+            desktop/out/Cranimator-*.dmg
+          if-no-files-found: ignore
+
+      - name: Attach to the release (main only)
+        if: steps.has.outputs.ok == 'true' && github.ref == 'refs/heads/main'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           shopt -s nullglob
-          files=(desktop/out/Cranimator-*.exe desktop/out/Cranimator-*.AppImage desktop/out/Cranimator-*.deb)
+          files=(desktop/out/Cranimator-*.exe desktop/out/Cranimator-*.AppImage desktop/out/Cranimator-*.deb desktop/out/Cranimator-*.dmg)
           ls -la "${files[@]}"
           gh release upload "v${{ needs.build.outputs.version }}" "${files[@]}" --clobber

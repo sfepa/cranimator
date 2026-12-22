@@ -60,7 +60,7 @@ async function stabFrame(f,src){
   let bmp=src;if(!bmp){const r=await frameRec(f.id);if(!r)return;bmp=await createImageBitmap(r.png)}
   try{const st=f.id===SC.stab.refId?{a:0,tx:0,ty:0,s:1,ok:true,v:SC.stab.ver}:await stCompute(bmp,bmp.width);if(st)f.st=st}finally{if(!src)bmp.close()}}
 async function stAnalyze(all){
-  if(!stabReady()||stRunning)return;stRunning=true;const fr=SC.frames,seen=new Set();let k=0;
+  if(!stabReady()||stRunning)return;stRunning=true;cancelFlag=false;/* a Cancel pressed earlier must not stop this run */const fr=SC.frames,seen=new Set();let k=0;
   const todo=fr.filter(f=>{if(seen.has(f.id))return false;seen.add(f.id);return all||!stCur(f)});
   try{for(const f of todo){if(cancelFlag)break;setBusy(`Aligning frame ${++k} of ${todo.length}`,k/todo.length,true);if(all&&f.st&&!f.st.man)delete f.st;await stabFrame(f);
       for(const g of fr)if(g.id===f.id&&g!==f)g.st=f.st}
