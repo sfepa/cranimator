@@ -172,7 +172,7 @@ if(window.crDesktop){
 
   /* ---- Recent projects: folders shown, Clear history ---- */
   {const r0=renderRecent;renderRecent=function(){r0();const list=[...projects].sort((a,b)=>b.opened-a.opened);
-    $$('#recent .rp').forEach((b,i)=>{const p=list[i];if(!p)return;const m=b.querySelector('span');m.textContent=m.textContent.replace(/ · folder: .*$/,'')+(p.path?' · '+p.path:' · kept in the app only')});
+    $$('#recent .rp').forEach((b,i)=>{const p=list[i];if(!p)return;const m=b.querySelector('.rptx span');if(!m)return;m.textContent=m.textContent.replace(/ · folder: .*$/,'')+(p.path?' · '+p.path:' · kept in the app only')});
     let c=$('#spClear');if(!c){$('#spOpen').insertAdjacentHTML('afterend','<button id="spClear" title="Empty this list. Project folders stay on disk.">Clear history</button>');c=$('#spClear');c.addEventListener('click',clearHistory)}
     c.hidden=!list.some(p=>p.path&&p!==PR)}}
   async function clearHistory(){const L=projects.filter(p=>p.path&&p!==PR);if(!L.length)return;
