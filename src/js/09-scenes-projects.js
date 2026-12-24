@@ -85,8 +85,15 @@ function renderRecent(){
     const b=document.createElement('button');b.className='rp'+(PR&&PR.id===p.id?' cur':'');
     const t=document.createElement('b');t.textContent=p.name;const m=document.createElement('span');
     m.textContent=`${(p.res||'').replace('x','×')} · ${p.fps} fps · ${ss.length} scene${ss.length===1?'':'s'} · ${fr} frame${fr===1?'':'s'} · opened ${fmtAgo(p.opened)}${p.dir?' · folder: '+p.dir.name:''}`;
-    b.append(t,m);b.addEventListener('click',()=>openProject(p));box.append(b)}
+    const im=document.createElement('span');im.className='rpth';const tx=document.createElement('span');tx.className='rptx';tx.append(t,m);
+    b.append(im,tx);b.addEventListener('click',()=>openProject(p));box.append(b);recentThumb(p,ss,im)}
 }
+/* a small picture of each project: the last frame of the scene it was left on */
+const RTH=new Map();
+async function recentThumb(p,ss,el){try{const sc=ss.find(s=>s.id===p.lastScene&&s.frames.length)||ss.find(s=>s.frames.length);if(!sc){el.classList.add('none');return}
+  const id=sc.frames[sc.frames.length-1].id;let u=RTH.get(id);
+  if(!u){const r=await DB.get('blobs',id);const bl=r&&(r.thumb||r.prev);if(!bl){el.classList.add('none');return}u=URL.createObjectURL(bl);RTH.set(id,u)}
+  el.style.backgroundImage=`url(${u})`}catch(e){el.classList.add('none')}}
 function updNpDir(){$('#npDir').textContent=npDir?npDir.name:'Browser storage only';$('#npDirOff').hidden=!npDir}
 async function createProject(){
   const name=$('#npName').value.trim()||'Untitled',fps=clamp(Math.round(+$('#npFps').value)||12,1,60),res=$('#npRes').value;

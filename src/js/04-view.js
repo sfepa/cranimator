@@ -42,9 +42,13 @@ function overlays(r,g0=vx,d=devicePixelRatio||1){const vx=g0;
 }
 let hudStr='',lastPlayCell=-1,lastBmp=null,lastRef=null,lastDrawRect='';
 const tailLbl=()=>layers().some(l=>refLen(l)>0)?'ref':'audio';
+/* which camera is in use, for the picture's top-left line */
+function camSrc(){if(PH.connected)return PH.app?`Phone app · ${PH.label||'phone'}`:`Phone in browser${PH.label?' · '+PH.label:''}`;
+  if(stream&&track){const l=(track.label||'Webcam').replace(/\s*\([0-9a-f]{4}:[0-9a-f]{4}\)\s*$/i,'').trim();return 'Camera · '+(l.length>34?l.slice(0,33)+'…':l)}return''}
 function hud(v){
   const n=len(),fps=SC.fps,dur=`<span class="tc">/ ${tc(sceneEx()/fps)}</span>`;let s;
-  if(v.type==='live'){s=S.scrubEx!=null?`<span class="lv">● LIVE</span> · ${tailLbl()} ${pad(S.scrubEx+1)} / ${pad(n)}<span class="tc">${tc(S.scrubEx/fps)}</span>${dur}`:`<span class="lv">● LIVE</span> ${pad(insIdx()+1)} / ${pad(n)}<span class="tc">${tc(exAt(insIdx())/fps)}</span>${dur}`}
+  const cs=camSrc(),csH=cs?`<span class="cs">${esc(cs)}</span>`:'';
+  if(v.type==='live'){s=S.scrubEx!=null?`<span class="lv">● LIVE</span> · ${tailLbl()} ${pad(S.scrubEx+1)} / ${pad(n)}<span class="tc">${tc(S.scrubEx/fps)}</span>${dur}`:`<span class="lv">● LIVE</span> ${pad(insIdx()+1)} / ${pad(n)}<span class="tc">${tc(exAt(insIdx())/fps)}</span>${dur}`;s+=csH}
   else if(v.type==='tail'){s=`▶ ${tailLbl()} ${pad(Math.floor(v.ex)+1)} / ${pad(n)}<span class="tc">${tc(v.ex/fps)}</span>${dur}`}
   else if(v.type==='frame'){s=`${P.playing?'▶ ':''}${pad(v.idx+1)} / ${pad(n)}<span class="tc">${tc(exAt(v.idx)/fps)}</span>${dur}`;
     const f=SC.frames[v.idx];if(!P.playing&&f&&f.mark)s+=`<div class="mkc"><span style="color:${mkCol(f.mark)};display:flex">${STAR_OUT}</span><span>${f.note?esc(f.note):'Marked frame'}</span></div>`}
