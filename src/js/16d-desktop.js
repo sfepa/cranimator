@@ -120,7 +120,7 @@ if(window.crDesktop){
   $('#npName').addEventListener('input',()=>updNpDir());
   $('#npDirBtn').textContent='Choose where…';
   $('#npDirBtn').addEventListener('click',async e=>{e.stopImmediatePropagation();const par=await D.pickFolder('Where should the project folder go?',defParent());if(par){DK.npParent=par;updNpDir()}},true);
-  {const s0=showSplash;showSplash=function(){s0();$('#npDirBtn').disabled=false;$('#npNote').textContent='The project gets its own folder: every shot and the project file are saved there as you work. Move or copy that folder to take the project to another computer.';updNpDir();const h=$('.sprec .hint');if(h)h.textContent='Open a project with the .cranim file in its folder. A .cranim archive saved by the browser version opens too: it is unpacked into a folder you choose.'}}
+  {const s0=showSplash;showSplash=function(){s0();$('#npDirBtn').disabled=false;($('#npNote')||{}).textContent='The project gets its own folder: every shot and the project file are saved there as you work. Move or copy that folder to take the project to another computer.';updNpDir();const h=$('.sprec .hint');if(h)h.textContent='Open a project with the .cranim file in its folder. A .cranim archive saved by the browser version opens too: it is unpacked into a folder you choose.'}}
   createProject=async function(){
     const name=$('#npName').value.trim()||'Untitled',fps=clamp(Math.round(+$('#npFps').value)||12,1,60),res=$('#npRes').value;
     let dir;try{await D.fs('mkdir',defParent(),'');dir=await freeDir(defParent(),name);await D.fs('mkdir',dir,'')}catch(e){return toast('Could not make the project folder: '+e.message,6000)}
