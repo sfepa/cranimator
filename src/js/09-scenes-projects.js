@@ -72,7 +72,7 @@ function uniqName(base){let n=base,i=2;while(projects.some(p=>p.name===n))n=`${b
 function showSplash(){
   $('#spClose').hidden=!PR&&!projects.length;
   $('#npName').value=uniqName('Project '+(projects.length+1));$('#npRes').value=PR?PR.res:'1920x1080';$('#npFps').value=PR?PR.fps:12;npDir=null;updNpDir();
-  $('#npNote').textContent=window.showDirectoryPicker?'With a folder, every shot is also saved there as a PNG, and Save project writes the project file there. Without one, the project lives in this browser.':'Folders on disk need Chrome or Edge. The project will be kept in this browser — use Save project to keep a copy.';
+  ($('#npNote')||{}).textContent=window.showDirectoryPicker?'With a folder, every shot is also saved there as a PNG, and Save project writes the project file there. Without one, the project lives in this browser.':'Folders on disk need Chrome or Edge. The project will be kept in this browser — use Save project to keep a copy.';
   $('#npDirBtn').disabled=!window.showDirectoryPicker;
   renderRecent();$('#spVer').textContent='version '+VERSION;$('#splash').hidden=false;closeMenus();setTimeout(()=>{$('#npName').focus();$('#npName').select()},50);
 }
