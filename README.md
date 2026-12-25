@@ -1,7 +1,11 @@
 # Cranimator
 
-A stop-motion capture studio for Windows and Linux, and in the browser as one HTML file.
+A stop-motion capture studio for Windows, Linux and macOS (experimental), and in the browser as one HTML file.
 Made for teaching animation. Free and open-source software under the GNU GPL v3 or later.
+
+**Download:** [cranimator.gumroad.com](https://cranimator.gumroad.com/l/cranimator) — free, pay what you like if it helps you. The same files are in **Releases** on this page.
+
+**How it was made.** Cranimator was built with AI assistance (vibe coding) and tested by hand on real shoots and in class. The goal: lower the barrier to stop-motion. Expect rough edges — please report what breaks in [Issues](https://github.com/sfepa/cranimator/issues).
 
 ## Download and run
 
@@ -11,7 +15,8 @@ Open **Releases** (right side of this page) and take the file for your computer 
 |---|---|
 | `Cranimator-<version>-windows-portable.exe` | Windows, no installation: run it from any folder or a USB stick. Projects are kept in a `Cranimator-data` folder next to it. |
 | `Cranimator-<version>-linux-x86_64.AppImage` | Linux, no installation: make it executable (`chmod +x`) and run. |
-| `Cranimator-<version>.html` | The browser version: open it in Chrome or Edge. |
+| `Cranimator-<version>-mac-universal.dmg` | macOS 13 or later, experimental: drag Cranimator to Applications. If macOS blocks it, open System Settings → Privacy & Security and click **Open Anyway**. |
+| `Cranimator-<version>.html` | The browser version: open it in Chrome, Edge or Firefox. |
 | `Cranimator-Camera-<version>.apk` | The phone camera app for Android (see below). |
 
 Windows shows “Windows protected your PC” the first time, because the program is not signed: click **More info → Run anyway**.
@@ -30,7 +35,7 @@ Copy or move the folder to take the project to another computer, and open the `.
 
 ## A phone as the camera
 
-Two ways, both in **Project → Phone as a camera**:
+Two ways, both in **Project → Camera…**:
 
 - **Browser page** — any phone (Android or iPhone): scan the QR code, nothing to install. Needs internet for pairing.
 - **Cranimator Camera app** (Android 8+) — install the `.apk` (allow installing from this source when the phone asks). Open the app: it shows its address, for example `192.168.1.23`. Type it into Cranimator once; afterwards it reconnects by itself. No internet needed: the phone and the computer only have to be on the same Wi-Fi — or switch on the phone's hotspot and connect the computer to it. The app locks exposure, focus and white balance for real, which keeps frames from flickering.

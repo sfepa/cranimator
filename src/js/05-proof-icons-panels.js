@@ -63,7 +63,8 @@ const IC=[['#bHome','first','First'],['#bPrev','prev','Back'],['#bRev','rplay','
 function setBtn(b,ic,txt){b.classList.add('ib');b.innerHTML=`<svg class="i" aria-hidden="true"><use href="#i-${ic}"/></svg><span class="t"></span>`;b.querySelector('.t').textContent=txt;
   if(!b.dataset.tt)b.dataset.tt=b.title||'';b.title=b.dataset.tt?(b.dataset.tt.toLowerCase().startsWith(txt.toLowerCase())?b.dataset.tt:txt+' — '+b.dataset.tt):txt;b.setAttribute('aria-label',txt)}
 for(const [sel,ic,txt] of IC)for(const b of $$(sel))setBtn(b,ic,txt);
-$$('.tgrp button:not(.txt)').forEach(b=>b.classList.add('io'));/* tool buttons: icon only, the name is in the tooltip */
+$$('.tgrp button:not(.txt)').forEach(b=>b.classList.add('io'));
+['#bRefDel','#bAudioDel','#stClear','#cvDel','#mpTrash'].forEach(q=>{const b=$(q);if(b)b.classList.add('io')});/* every Remove / Delete / Clear in the Tools tabs is a trash icon, the same everywhere *//* tool buttons: icon only, the name is in the tooltip */
 {const b=$('#bPanel');b.dataset.side='';}
 
 /* Tools → Camera: the same Shot quality list as in the Camera dialog, shown while a phone is connected */

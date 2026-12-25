@@ -34,8 +34,11 @@ jobs:
         working-directory: android
         env:
           KS: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          ANDROID_KS_PASS: ${{ secrets.ANDROID_KS_PASS }}
+          ANDROID_KEY_PASS: ${{ secrets.ANDROID_KEY_PASS }}
         run: |
           if [ -n "$KS" ]; then echo "$KS" | base64 -d > app/cranimator.jks; else echo "No ANDROID_KEYSTORE_B64 secret: signing with a temporary key"; fi
+          if [ -z "$ANDROID_KS_PASS" ]; then echo "::warning::No ANDROID_KS_PASS secret: the APK is signed with a temporary key and will not install over the released app"; fi
           gradle assembleRelease --no-daemon --stacktrace
           V=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
           mkdir -p ../apk

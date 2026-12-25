@@ -85,7 +85,7 @@ function drawLayer(l,r,e){
   const rt=rtOf(l);let src=null;const pos=e+(l.offset||0);
   if(l.kind==='seq'){let i=Math.floor(pos/Math.max(1,l.step));if(l.loop)i=((i%l.count)+l.count)%l.count;else if(l.count===1)i=0;else if(i<0||i>=l.count)return;
     src=getRefBmp(l,i);if(src)rt.last=src;else src=rt.last}
-  else{const v=rt.vid;if(!v)return;const dur=v.duration||0;let t=pos/SC.fps;if(l.loop&&dur)t=((t%dur)+dur)%dur;else if(t<0||(dur&&t>dur))return;
+  else{const v=rt.vid;if(!v)return;const dur=v.duration||0;let t=(Math.floor(pos)+.5)/SC.fps;/* the middle of the frame: seeking to its very start can land on the frame before */if(l.loop&&dur)t=((t%dur)+dur)%dur;else if(t<0||(dur&&t>dur))return;
     if(!v.seeking&&Math.abs(v.currentTime-t)>.4/SC.fps)v.currentTime=t;src=rt.snapOk?rt.snap:v.readyState>=2?v:null}
   if(!src)return;
   const sw=src.videoWidth||src.width,sh=src.videoHeight||src.height;if(!sw)return;

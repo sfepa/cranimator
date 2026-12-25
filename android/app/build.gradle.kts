@@ -16,21 +16,25 @@ android {
     }
 
     // The same key for every build, so a new version installs over the old one.
-    // The workflow writes it from the ANDROID_KEYSTORE_B64 secret; without it the build falls back to the debug key.
+    // The workflow writes the key from the ANDROID_KEYSTORE_B64 secret and passes its passwords
+    // from the ANDROID_KS_PASS and ANDROID_KEY_PASS secrets; without them the build falls back to the debug key.
     val ks = file("cranimator.jks")
+    val ksPass = System.getenv("ANDROID_KS_PASS") ?: ""
+    val keyPass = System.getenv("ANDROID_KEY_PASS") ?: ksPass
+    val canSign = ks.exists() && ksPass.isNotEmpty()
     signingConfigs {
         create("cr") {
             storeFile = ks
-            storePassword = "cranimator"
+            storePassword = ksPass
             keyAlias = "cranimator"
-            keyPassword = "cranimator"
+            keyPassword = keyPass
         }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
-            signingConfig = if (ks.exists()) signingConfigs.getByName("cr") else signingConfigs.getByName("debug")
+            signingConfig = if (canSign) signingConfigs.getByName("cr") else signingConfigs.getByName("debug")
         }
     }
 
