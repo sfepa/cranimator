@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.19.0 — 2026-12-26
+
+Test: a camera on USB (DSLR, mirrorless) in the desktop app on Linux and macOS, through gphoto2: live picture and full photos on Capture (Camera window, Camera on USB).
+
 ## 0.18.0 — 2026-12-24
 
 Remove in Reference and Clear marks in Correct are icon buttons, so each row fits on one line. Recent projects show a picture of each project. The picture shows which camera is in use: the webcam’s name, or the phone app, or the phone in the browser. Tools tabs follow the work: Camera, Capture, Onion, Guides, Reference, Audio, Correct, Proof. A video reference shows each of its frames once when its frame rate matches the scene (before, some frames showed twice). The start window keeps long folder paths inside their boxes. The onion skin icon shows a frame and the two before it. The Export window keeps one size for image sequences and video. Every Remove, Delete and Clear button in the Tools tabs, and Remove mark on the timeline, is the same trash icon.
