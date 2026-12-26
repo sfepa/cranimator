@@ -77,6 +77,10 @@ On every push to `main`, GitHub Actions builds the file and publishes it in **Re
 - macOS desktop version
 - Phone as a camera with full-resolution photos (companion apps for Android and iOS)
 
+## For developers
+
+Read [AGENTS.md](AGENTS.md) (rules, build, checks, releases) and [ARCHITECTURE.md](ARCHITECTURE.md) (how the code is laid out) before changing anything. Checks: `node tests/syntax.js dist/Cranimator-*.html` and `python3 tests/smoke.py dist/Cranimator-*.html`.
+
 ## License
 
 Copyright © 2026 Stepan Crani
