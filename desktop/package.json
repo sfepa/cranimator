@@ -15,6 +15,9 @@
     "start": "electron .",
     "dist": "electron-builder --publish never"
   },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
   "devDependencies": {
     "electron": "^45.7.0",
     "electron-builder": "^26.0.0"
@@ -26,6 +29,7 @@
     "files": [
       "main.js",
       "preload.js",
+      "dslr.js",
       "app/**"
     ],
     "directories": {
