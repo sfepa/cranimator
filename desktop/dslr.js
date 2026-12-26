@@ -96,6 +96,7 @@ async function shoot(id) {
     if (!jpg) {
       const raw = files.find(f => /\.(nef|cr2|cr3|arw|raf|orf|rw2|dng)$/i.test(f));
       const msg = raw ? 'the camera saves RAW only. Set Image quality to JPEG Fine, or RAW + JPEG, in the camera menu.'
+        : /Could not capture/.test(r.errOut) ? 'the camera did not release the shutter. It may not be able to focus: switch the lens or the camera to manual focus (M) and focus by hand.'
         : 'the camera took no photo' + (r.errOut ? ': ' + r.errOut.trim().split('\n').pop() : (r.err ? ': ' + r.err.message : ''));
       note('shot failed: ' + msg);
       send({ t: 'photo-error', id, msg });
