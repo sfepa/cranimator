@@ -2,6 +2,8 @@
 
 This file is for developers and AI coding agents (Claude, Codex, Copilot and others). Read it before changing anything; read [ARCHITECTURE.md](ARCHITECTURE.md) before changing code you have not touched before.
 
+- **Questions vs. requests:** When asked a question, give an answer. Do not treat a question as permission or a request to make changes or run actions.
+
 ## What this repository is
 
 - `src/` — the program: one web app split into parts. `build.py` joins them into one file, `dist/Cranimator-<version>.html`. That one HTML file is the browser version and the inside of the desktop app.
@@ -28,6 +30,7 @@ Run all of them; do not push if one fails.
 ```
 python3 build.py
 node tests/syntax.js dist/Cranimator-*.html      # every <script> compiles, no straight apostrophes in version notes
+node --test tests/*.test.js                       # unit tests for pure logic (ZIP, helpers, desktop path guard)
 python3 tests/smoke.py dist/Cranimator-*.html    # loads the app in Chrome with a fake camera: no errors, capture works
 ```
 
@@ -44,12 +47,13 @@ Every change a user can notice gets a line in two places, in the same words:
 
 Rules for the note text: plain English, what the user sees, not how it was done. Use typographic apostrophes (’) in `BUILDS`: a straight `'` breaks the string. One version number per release; changes after a release start the next number.
 
-## Branches and releases
+## Branches, commits and releases
 
 - Work in `dev`. Larger experiments get their own branch from `dev` (for example `dslr`) and are merged into `dev` when they work.
+- Commit changes once they are tested and ready to be pushed.
+- Keep commits logically separated; avoid bundling unrelated changes into a single commit.
 - A release is a pull request `dev` → `main`, merged with **Create a merge commit** (not squash, not rebase), so `dev` stays in step with `main`. Merging into `main` builds and publishes the release by itself.
 - Never merge into `main` without the owner’s approval.
-- Workflow files (`.github/workflows/`) are changed by the owner; propose changes as text.
 
 ## Things that must not happen
 
@@ -66,6 +70,14 @@ Rules for the note text: plain English, what the user sees, not how it was done.
 - English in the interface, the code and the notes. Sentence case for labels.
 - Buttons in the Tools tabs: an icon from `src/html/icons.svg.html` (same line width as the rest); remove / delete / clear is the trash icon, icon only.
 - Test with a phone app older than your change if you touch the phone link.
+
+## Feature and technical rules
+
+- **Feature checklist:** Read `ARCHITECTURE.md` for the module first; keep pure logic decoupled from DOM/IndexedDB so it can be unit-tested in `tests/*.test.js`; extend `tests/smoke.py` when adding major user flows.
+- **Safe DOM:** Never interpolate user-controlled strings (project/scene names, notes, filenames, camera labels, error messages) into `innerHTML` without `esc()`; prefer `textContent` or DOM APIs.
+- **Resource lifecycle:** Every `URL.createObjectURL()` must have a corresponding `URL.revokeObjectURL()` on eviction, close, or delete, and every `createImageBitmap()` must be `.close()`d when evicted or done.
+- **Async state & errors:** Async background work (e.g. deferred phone photo arrival) must verify the target project/scene still exists before writing to IndexedDB. Storage, file I/O, and export failures must surface a clear `toast()` and `console.error`, not fail silently.
+- **Desktop security:** `desktop/main.js` must keep `contextIsolation: true`, `sandbox: true`, `inside()` path-containment on `cr:fs`, and restrict `shell.openExternal()` to `https?:` URLs in both `setWindowOpenHandler` and `will-navigate`.
 
 ## Licence
 
