@@ -32,6 +32,17 @@ jobs:
           echo "file=$F" >> "$GITHUB_OUTPUT"
           echo "version=$(grep -oP "const VERSION='\K[^']+" "$F")" >> "$GITHUB_OUTPUT"
 
+      - uses: actions/setup-node@v5
+        if: steps.src.outputs.ok == 'true'
+        with:
+          node-version: 22
+
+      - name: Run checks
+        if: steps.src.outputs.ok == 'true'
+        run: |
+          node tests/syntax.js "${{ steps.build.outputs.file }}"
+          node --test tests/*.test.js
+
       - name: Icon for the desktop app
         if: steps.src.outputs.ok == 'true'
         run: |
