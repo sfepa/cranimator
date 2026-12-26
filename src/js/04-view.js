@@ -43,7 +43,7 @@ function overlays(r,g0=vx,d=devicePixelRatio||1){const vx=g0;
 let hudStr='',lastPlayCell=-1,lastBmp=null,lastRef=null,lastDrawRect='';
 const tailLbl=()=>layers().some(l=>refLen(l)>0)?'ref':'audio';
 /* which camera is in use, for the picture's top-left line */
-function camSrc(){if(PH.connected)return PH.app?`Phone app · ${PH.label||'phone'}`:`Phone in browser${PH.label?' · '+PH.label:''}`;
+function camSrc(){if(PH.connected)return PH.app?(PH.usbUrl?`Camera on USB · ${PH.label||'camera'}`:`Phone app · ${PH.label||'phone'}`):`Phone in browser${PH.label?' · '+PH.label:''}`;
   if(stream&&track){const l=(track.label||'Webcam').replace(/\s*\([0-9a-f]{4}:[0-9a-f]{4}\)\s*$/i,'').trim();return 'Camera · '+(l.length>34?l.slice(0,33)+'…':l)}return''}
 function hud(v){
   const n=len(),fps=SC.fps,dur=`<span class="tc">/ ${tc(sceneEx()/fps)}</span>`;let s;

@@ -183,3 +183,15 @@ if(window.crDesktop){
   /* the Delete text in browser storage terms does not fit here */
   {const u=updDir;updDir=function(){u()}}
 }
+/* a camera on USB: the desktop app runs gphoto2 behind a local server that talks like the phone app */
+{const _au=appUrl;appUrl=a=>PH.usbUrl||_au(a);const _as=appStop;appStop=function(){if(PH.usbUrl){PH.usbUrl='';try{crDesktop.dslr('stop')}catch(e){}}return _as()}}
+const usbStat=(t,c)=>{const e=$('#usbStat');e.textContent=t;e.className='hint'+(c?' '+c:'')};
+if(window.crDesktop&&crDesktop.dslr)$('#usbSec').hidden=false;
+$('#usbGo').addEventListener('click',async()=>{usbStat('Looking for the camera…');
+  const r=await crDesktop.dslr('start').catch(e=>({ok:false,err:e.message}));
+  if(!r||!r.ok)return usbStat(r&&r.err||'The camera could not be started','bad');
+  if(PH.app||PH.appWant){PH.appWant=false;if(PH.connected)phoneLost('user');else phoneDropPc()}
+  PH.usbUrl='ws://127.0.0.1:'+r.port;PH.appWant=true;appTries=0;appConnect();usbStat('Connected: '+r.label+'. Capture takes a full photo; the live picture pauses for a moment.','ok')});
+$('#usbOff').addEventListener('click',()=>{if(PH.usbUrl){appStop();usbStat('Disconnected.')}});
+$('#usbLog').addEventListener('click',async()=>{const r=await crDesktop.dslr('log').catch(()=>null);
+  ask('Camera on USB: log',((r&&r.log)||'Nothing yet.').split('\n').slice(-40).map(t=>({type:'note',text:t})),'Close')});
