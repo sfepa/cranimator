@@ -65,7 +65,7 @@ function stopLive() {
   if (!p) return Promise.resolve();
   return new Promise(res => {
     const t = setTimeout(() => { try { p.kill('SIGKILL'); } catch (e) {} }, 3000);
-    p.once('exit', () => { clearTimeout(t); setTimeout(res, 300); });
+    p.once('exit', () => { clearTimeout(t); setTimeout(res, 800); });
     try { p.kill('SIGINT'); } catch (e) { clearTimeout(t); res(); }
   });
 }
@@ -77,8 +77,20 @@ async function shoot(id) {
   let dir = null;
   try {
     await stopLive();
+    // Nikon bodies (the D90 among them) refuse to shoot while live view is still up or the card is still being written:
+    // switch live view off, and try again a few times when the camera says it cannot capture or is busy
+    const vf = await run(['--set-config', 'viewfinder=0'], 8000);
+    if (vf.err && !/not found|Not found/.test(vf.errOut)) note('viewfinder off: ' + (vf.errOut.trim().split('\n').pop() || vf.err.message));
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cranimator-shot-'));
-    const r = await run(['--capture-image-and-download', '--force-overwrite', '--filename', path.join(dir, 'shot.%C')], 45000);
+    let r = null;
+    for (let k = 1; k <= 3; k++) {
+      r = await run(['--capture-image-and-download', '--force-overwrite', '--filename', path.join(dir, 'shot.%C')], 45000);
+      if (fs.readdirSync(dir).length) break;
+      const why = (r.errOut.trim().split('\n').filter(Boolean).pop() || (r.err && r.err.message) || 'no file').slice(0, 200);
+      note(`shot try ${k}: ${why}`);
+      if (k < 3 && /Could not capture|busy|Busy|I\/O|PTP/.test(why)) { await new Promise(z => setTimeout(z, 1200 * k)); continue; }
+      break;
+    }
     const files = fs.readdirSync(dir);
     const jpg = files.find(f => /\.jpe?g$/i.test(f));
     if (!jpg) {
