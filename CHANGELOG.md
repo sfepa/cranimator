@@ -2,7 +2,7 @@
 
 ## 0.19.0 — 2026-12-27
 
-Recent projects: a trash button on each row removes a project from the list (a project folder on disk stays; a project kept only in the browser is deleted, after a question). New projects start with the default drawing colour in Guides, instead of the last colour used. The project name at the top is brighter.
+Recent projects: a trash button on each row removes a project from the list (a project folder on disk stays; a project kept only in the browser is deleted, after a question). New projects start with the default drawing colour in Guides, instead of the last colour used. The project name at the top is brighter. Export names use the scene’s name as it is written (Project_Scene_01_0001.png), not a short number (sc01).
 
 ## 0.18.0 — 2026-12-24
 
