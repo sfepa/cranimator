@@ -86,7 +86,10 @@ function renderRecent(){
     const t=document.createElement('b');t.textContent=p.name;const m=document.createElement('span');
     m.textContent=`${(p.res||'').replace('x','×')} · ${p.fps} fps · ${ss.length} scene${ss.length===1?'':'s'} · ${fr} frame${fr===1?'':'s'} · opened ${fmtAgo(p.opened)}${p.dir?' · folder: '+p.dir.name:''}`;
     const im=document.createElement('span');im.className='rpth';const tx=document.createElement('span');tx.className='rptx';tx.append(t,m);
-    b.append(im,tx);b.addEventListener('click',()=>openProject(p));box.append(b);recentThumb(p,ss,im)}
+    b.append(im,tx);b.addEventListener('click',()=>openProject(p));
+    const del=document.createElement('button');del.className='rpdel io';del.title=p.path||p.dir?'Remove from the list (the folder stays on disk)':'Delete project';del.setAttribute('aria-label',del.title);
+    del.innerHTML='<svg class="i" aria-hidden="true"><use href="#i-del"/></svg>';del.addEventListener('click',()=>forgetProject(p));
+    const row=document.createElement('div');row.className='rpw';row.append(b,del);box.append(row);recentThumb(p,ss,im)}
 }
 /* a small picture of each project: the last frame of the scene it was left on */
 const RTH=new Map();
@@ -119,11 +122,25 @@ async function deleteProject(){
   const list=projScenes(),fr=list.reduce((a,s)=>a+s.frames.length,0);
   const o=await ask(`Delete project “${PR.name}”?`,[{type:'note',text:`All ${list.length} scene${list.length===1?'':'s'} and ${fr} frames stored in this browser will be deleted. This cannot be undone.${PR.dir?' Files already written to the project folder on disk stay there.':''}`}],'Delete project');
   if(!o)return;$('#dProj').close();setBusy('Deleting project…',.3);
-  try{clearRefs();for(const s of list){await delAllRefs(s);for(const k of ['audio:','draw:'])await DB.del('blobs',k+s.id);await DB.del('scenes',s.id)}
-    const id=PR.id,name=PR.name;await DB.del('projects',id);scenes=scenes.filter(s=>s.projectId!==id);projects=projects.filter(p=>p.id!==id);
-    stopPlay();PR=null;SC=null;tl.innerHTML='';updProjUI();try{await gc()}catch(e){}hideBusy();showSplash();toast(`Project “${name}” deleted`);
-  }catch(e){hideBusy();toast('Could not delete: '+e.message)}
+  try{const name=PR.name;await dropProject(PR);hideBusy();showSplash();toast(`Project “${name}” deleted`);
+  }catch(e){hideBusy();console.error(e);toast('Could not delete: '+e.message)}
 }
+/* everything of one project out of the browser’s storage; a project folder on disk is not touched */
+async function dropProject(p){const cur=PR&&PR.id===p.id,list=scenes.filter(s=>s.projectId===p.id);
+  if(cur){stopPlay();clearRefs()}
+  for(const s of list){await delAllRefs(s);for(const k of ['audio:','draw:'])await DB.del('blobs',k+s.id);await DB.del('scenes',s.id)}
+  await DB.del('projects',p.id);scenes=scenes.filter(s=>s.projectId!==p.id);projects=projects.filter(x=>x.id!==p.id);
+  for(const s of list)for(const f of s.frames){const u=RTH.get(f.id);if(u){URL.revokeObjectURL(u);RTH.delete(f.id)}}
+  if(cur){PR=null;SC=null;tl.innerHTML='';updProjUI()}
+  try{await gc()}catch(e){console.error(e)}}
+/* the trash button on a row of Recent projects */
+async function forgetProject(p){const ss=scenes.filter(s=>s.projectId===p.id),fr=ss.reduce((a,s)=>a+s.frames.length,0),onDisk=!!(p.path||p.dir);
+  const o=await ask(onDisk?`Remove “${p.name}” from the list?`:`Delete project “${p.name}”?`,[{type:'note',text:onDisk
+    ?'The project folder stays on disk with all its shots; open it again any time with Open project.'
+    :`It is kept only in this browser: its ${ss.length} scene${ss.length===1?'':'s'} and ${fr} frame${fr===1?'':'s'} will be deleted. This cannot be undone. To keep a copy, open it and use Save project first.`}],onDisk?'Remove from list':'Delete project');
+  if(!o)return;setBusy('Removing…',.3);
+  try{const name=p.name;await dropProject(p);hideBusy();renderRecent();toast(onDisk?`“${name}” removed from the list`:`Project “${name}” deleted`)}
+  catch(e){hideBusy();console.error(e);toast('Could not remove: '+e.message)}}
 $('#abVer').textContent='version '+VERSION;$('#hdVer').textContent='v'+VERSION;
 $('#abHist').addEventListener('click',()=>{$('#dAbout').close();$('#dHist').showModal()});
 {const t=$('#abBuilds');for(const [v,d,n] of BUILDS){const tr=t.insertRow();tr.insertCell().textContent=v;tr.insertCell().textContent=d;tr.insertCell().textContent=n}}
