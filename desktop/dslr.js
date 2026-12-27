@@ -75,6 +75,9 @@ async function shoot(id) {
   busy = true;
   const t0 = Date.now();
   let dir = null;
+  // a slow camera (a compact Canon PowerShot) can take several seconds per shot with no live picture:
+  // keep talking, or the page decides the camera is gone after 6 s of silence
+  const keep = setInterval(() => send({ t: 'pong' }), 2000);
   try {
     await stopLive();
     // Nikon bodies (the D90 among them) refuse to shoot while live view is still up or the card is still being written:
@@ -112,6 +115,7 @@ async function shoot(id) {
     note('shot error: ' + e.message);
     send({ t: 'photo-error', id, msg: e.message });
   } finally {
+    clearInterval(keep);
     if (dir) try { fs.rmSync(dir, { recursive: true, force: true }); } catch (e) {}
     busy = false;
     if (client) startLive();
@@ -137,7 +141,8 @@ async function start() {
     ws.on('message', (m, isBin) => {
       if (isBin) return;
       let o; try { o = JSON.parse(String(m)); } catch (e) { return; }
-      if (o.t === 'shoot') shoot(o.id);
+      if (o.t === 'ping') send({ t: 'pong' });
+      else if (o.t === 'shoot') shoot(o.id);
       else if (o.t === 'bye') { try { ws.close(); } catch (e) {} }
     });
     ws.on('close', () => { if (client === ws) { client = null; stopLive(); note('disconnected'); } });
