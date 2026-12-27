@@ -1,0 +1,31 @@
+name: Tests
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main, dev]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Build and syntax check
+        run: |
+          python3 build.py
+          node tests/syntax.js dist/Cranimator-*.html
+
+      - name: Unit tests
+        run: node --test tests/*.test.js
+
+      - name: Smoke test (Playwright + Chromium)
+        run: |
+          python3 -m pip install --quiet playwright
+          playwright install chromium
+          python3 tests/smoke.py dist/Cranimator-*.html
