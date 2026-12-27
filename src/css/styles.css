@@ -85,7 +85,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 320px;min-height:0}
 .cell i{position:absolute;right:3px;bottom:3px;font:700 11px/1.2 system-ui;background:var(--acc);color:#111;padding:0 4px;border-radius:3px;font-style:normal}
 .cell u{position:absolute;left:3px;bottom:3px;text-decoration:none;font-size:11px;background:rgba(0,0,0,.65);padding:0 3px;border-radius:3px;max-width:calc(100% - 30px);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .cell .rg{position:absolute;inset:0;pointer-events:none;z-index:1;background:none;padding:0}
-.cell.sel .rg{box-shadow:inset 0 0 0 3px var(--sel)}
+.cell.sel .rg{--l:3px;--r:3px;box-shadow:inset 0 3px 0 var(--sel),inset 0 -3px 0 var(--sel),inset var(--l) 0 0 var(--sel),inset calc(-1*var(--r)) 0 0 var(--sel)}.cell.sel.sjl .rg{--l:0px}.cell.sel.sjr .rg{--r:0px}
 .cell.cur::after{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:var(--acc)}
 .cell.play .rg{box-shadow:inset 0 0 0 3px var(--acc)}
 .cell.out{filter:brightness(.4)}
