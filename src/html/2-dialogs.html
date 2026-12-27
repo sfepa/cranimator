@@ -38,6 +38,8 @@
 <section class="phcard phwide" id="usbSec" hidden>
   <div class="phh"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffd60a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5A1.5 1.5 0 0 1 4.5 7h3l1.5-2h6l1.5 2h3A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/><circle cx="12" cy="13" r="3.5"/></svg><h4>Camera on USB (DSLR, mirrorless)</h4><span class="phrec">Test</span></div>
   <div class="row"><button type="button" id="usbGo" class="primary">Connect</button><button type="button" id="usbOff">Disconnect</button><button type="button" id="usbLog">Show log</button></div>
+  <label><input type="checkbox" id="usbMatch"> Match the live picture’s colours to the last photo</label>
+  <p class="hint">For cameras whose live picture looks different from the photo (some compact cameras). Changes only what you see while shooting; photos stay as the camera took them.</p>
   <p id="usbStat" class="hint">Through gphoto2, on Linux and macOS. In the camera menu set USB to MTP/PTP and Image quality to JPEG; focus by hand (M on the lens), or the camera may refuse to shoot.</p>
 </section>
 <section class="phcard">

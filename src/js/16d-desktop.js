@@ -191,7 +191,32 @@ $('#usbGo').addEventListener('click',async()=>{usbStat('Looking for the cameraâ€
   const r=await crDesktop.dslr('start').catch(e=>({ok:false,err:e.message}));
   if(!r||!r.ok)return usbStat(r&&r.err||'The camera could not be started','bad');
   if(PH.app||PH.appWant){PH.appWant=false;if(PH.connected)phoneLost('user');else phoneDropPc()}
-  PH.usbUrl='ws://127.0.0.1:'+r.port;PH.appWant=true;appTries=0;appConnect();usbStat('Connected: '+r.label+'. Capture takes a full photo; the live picture pauses for a moment.','ok')});
+  USBM.on=false;PH.usbUrl='ws://127.0.0.1:'+r.port;PH.appWant=true;appTries=0;appConnect();usbStat('Connected: '+r.label+'. Capture takes a full photo; the live picture pauses for a moment.','ok')});
 $('#usbOff').addEventListener('click',()=>{if(PH.usbUrl){appStop();usbStat('Disconnected.')}});
+/* live colours matched to the photo (off by default): some cameras (a Canon PowerShot G10) send a live picture
+   with other colours and brightness than the photo. After each photo, compare it with the last live frame and
+   scale red, green and blue of the live picture to match. Only what is shown changes, never the photos. */
+const USBM={on:false};
+function usbMatchFilter(){let f=document.getElementById('usbMatchF');
+  if(!f){const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('width','0');s.setAttribute('height','0');s.style.position='absolute';
+    s.innerHTML='<filter id="usbMatchF" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0"/></filter>';document.body.appendChild(s);f=s.firstChild}
+  return f.firstChild}
+async function usbMatch(live,photo){
+  const W=64,H=48,px=async src=>{const b=await createImageBitmap(src,{resizeWidth:W,resizeHeight:H,resizeQuality:'medium'});
+    const c=new OffscreenCanvas(W,H),x=c.getContext('2d');x.drawImage(b,0,0);b.close();return x.getImageData(0,0,W,H).data};
+  const a=await px(new Blob([live],{type:'image/jpeg'})),b=await px(photo);
+  const sa=[0,0,0],sb=[0,0,0];let n=0;
+  for(let i=0;i<a.length;i+=4){const lo=Math.min(a[i],a[i+1],a[i+2]),hi=Math.max(a[i],a[i+1],a[i+2],b[i],b[i+1],b[i+2]);
+    if(lo<6||hi>250)continue;for(let k=0;k<3;k++){sa[k]+=a[i+k];sb[k]+=b[i+k]}n++}
+  if(n<W*H/10)return;
+  const g=sa.map((v,k)=>Math.min(4,Math.max(.25,sb[k]/v)));
+  usbMatchFilter().setAttribute('values',`${g[0]} 0 0 0 0 0 ${g[1]} 0 0 0 0 0 ${g[2]} 0 0 0 0 0 1 0`);USBM.on=true;
+  console.log('Camera on USB: live colours Ã—',g.map(v=>v.toFixed(2)).join(' '))}
+{const _af=appFrame;appFrame=function(A,buf){if(PH.usbUrl&&PH.app===A){A.lastBuf=buf;if(A.cx)A.cx.filter=SET.usbMatch&&USBM.on?'url(#usbMatchF)':'none'}return _af(A,buf)}}
+{const _ps=phoneShoot;phoneShoot=function(){const A=PH.app,live=PH.usbUrl&&A&&A.lastBuf,d=_ps();
+  if(live&&SET.usbMatch)d.then(b=>usbMatch(live,b)).catch(e=>console.error('Camera on USB: colour match',e));return d}}
+$('#usbMatch').checked=!!SET.usbMatch;
+$('#usbMatch').addEventListener('change',e=>{SET.usbMatch=e.target.checked;saveSet();if(!SET.usbMatch)USBM.on=false;
+  else if(PH.usbUrl)toast('Live colours will match from the next photo')});
 $('#usbLog').addEventListener('click',async()=>{const r=await crDesktop.dslr('log').catch(()=>null);
   ask('Camera on USB: log',((r&&r.log)||'Nothing yet.').split('\n').slice(-40).map(t=>({type:'note',text:t})),'Close')});
