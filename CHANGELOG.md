@@ -2,7 +2,7 @@
 
 ## 0.19.0 — 2026-12-26
 
-Test: a camera on USB (DSLR, mirrorless) in the desktop app on Linux and macOS, through gphoto2: live picture and full photos on Capture (Camera window, Camera on USB).
+Test: a camera on USB (DSLR, mirrorless) in the desktop app on Linux and macOS, through gphoto2: live picture and full photos on Capture (Camera window, Camera on USB). Compact cameras work too (Canon PowerShot G10). A new switch, off by default, matches the live picture’s colours to the last photo, for cameras whose live picture looks different.
 
 ## 0.18.0 — 2026-12-24
 
