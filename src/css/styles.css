@@ -198,7 +198,7 @@ body.ui-icons button.ib{padding:4px 7px}
 body.ui-icons .tabs{grid-template-columns:repeat(auto-fill,minmax(40px,1fr))}
 body.ui-both .tabs button.ib{flex-direction:column;gap:1px;font-size:11px;padding:4px 2px}
 .swatch{width:22px;height:22px;border-radius:4px;border:1px solid var(--line)}
-.pname{color:var(--mute);max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-left:14px;padding-left:16px;border-left:1px solid var(--line)}
+.pname{color:#eef0f3;font-weight:600;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-left:14px;padding-left:16px;border-left:1px solid var(--line)}
 /* scrollbars in the interface colours (timeline, tools panel, lists) */
 *{scrollbar-color:#454953 var(--panel)}
 /* a phone shot whose full photo is still on its way */
