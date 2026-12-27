@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.19.0 — 2026-12-27
+
+Recent projects: a trash button on each row removes a project from the list (a project folder on disk stays; a project kept only in the browser is deleted, after a question). New projects start with the default drawing colour in Guides, instead of the last colour used. The project name at the top is brighter.
+
 ## 0.18.0 — 2026-12-24
 
 Remove in Reference and Clear marks in Correct are icon buttons, so each row fits on one line. Recent projects show a picture of each project. The picture shows which camera is in use: the webcam’s name, or the phone app, or the phone in the browser. Tools tabs follow the work: Camera, Capture, Onion, Guides, Reference, Audio, Correct, Proof. A video reference shows each of its frames once when its frame rate matches the scene (before, some frames showed twice). The start window keeps long folder paths inside their boxes. The onion skin icon shows a frame and the two before it. The Export window keeps one size for image sequences and video. Every Remove, Delete and Clear button in the Tools tabs, and Remove mark on the timeline, is the same trash icon.
