@@ -246,3 +246,4 @@ dialog menu button[value=ok]{background:var(--sel);border-color:var(--sel);color
 
 /* the main camera button (Tools → Camera): the same green as Connect camera… on the view */
 button.go{background:var(--live);border-color:var(--live);color:#04140a;font-weight:700}button.go:hover{background:#4cc95e;border-color:#4cc95e}
+#refNow{color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
