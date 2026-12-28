@@ -81,9 +81,16 @@ $('#refList').addEventListener('click',e=>{
   if(e.target.closest('.rld')){if(i>0){[L[i],L[i-1]]=[L[i-1],L[i]];saveScene();syncRef();renderTL()}return}
   SC.refSel=L[i].id;saveScene();syncRef();renderRefTracks();
 });
+/* which picture of a sequence layer is shown at timeline position e (-1: none) */
+function seqIdx(l,e){let i=Math.floor((e+(l.offset||0))/Math.max(1,l.step));if(l.loop)i=((i%l.count)+l.count)%l.count;else if(l.count===1)i=0;else if(i<0||i>=l.count)return -1;return i}
+/* Reference panel: the file name of the picture under the playhead, for the selected sequence layer */
+let refNowKey='';
+function refNow(e){const el=$('#refNow');if(!el)return;const l=selLayer();let t='';
+  if(l&&l.kind==='seq'&&l.count>1){const i=seqIdx(l,e);t=i<0?'No picture here':`${i+1} of ${l.count}${l.files&&l.files[i]?' · '+l.files[i]:''}`}
+  const k=(l?l.id:'')+'|'+t;if(k===refNowKey)return;refNowKey=k;el.textContent=t;el.title=t;el.hidden=!t}
 function drawLayer(l,r,e){
   const rt=rtOf(l);let src=null;const pos=e+(l.offset||0);
-  if(l.kind==='seq'){let i=Math.floor(pos/Math.max(1,l.step));if(l.loop)i=((i%l.count)+l.count)%l.count;else if(l.count===1)i=0;else if(i<0||i>=l.count)return;
+  if(l.kind==='seq'){const i=seqIdx(l,e);if(i<0)return;
     src=getRefBmp(l,i);if(src)rt.last=src;else src=rt.last}
   else{const v=rt.vid;if(!v)return;const dur=v.duration||0;let t=(Math.floor(pos)+.5)/SC.fps;/* the middle of the frame: seeking to its very start can land on the frame before */if(l.loop&&dur)t=((t%dur)+dur)%dur;else if(t<0||(dur&&t>dur))return;
     if(!v.seeking&&Math.abs(v.currentTime-t)>.4/SC.fps)v.currentTime=t;src=rt.snapOk?rt.snap:v.readyState>=2?v:null}
@@ -96,7 +103,7 @@ function drawLayer(l,r,e){
   try{vx.drawImage(src,-w/2,-h/2,w,h)}catch(err){rt.last=null}
   vx.restore();
 }
-function drawRefs(r,e){for(const l of layers())if(l.on&&l.op>0)drawLayer(l,r,e)}
+function drawRefs(r,e){for(const l of layers())if(l.on&&l.op>0)drawLayer(l,r,e);refNow(e)}
 function syncRef(){
   if(!SC)return;renderRefList();const l=selLayer();$('#refSettings').style.display=l?'flex':'none';$('#bRefDel').disabled=!l;
   if(!l)return;
@@ -135,7 +142,7 @@ async function setRefImages(files){
     const sid=SC.id,lid=uid();
     for(let i=0;i<files.length;i++){setBusy(`Loading reference ${i+1} of ${files.length}`,i/files.length);
       const bmp=await createImageBitmap(files[i]);const prev=await toBlob(scaled(bmp,bmp.width,bmp.height,1280),'image/jpeg',.85);bmp.close();await DB.put('blobs',{prev},`rs:${sid}:${lid}:${i}`)}
-    addLayer({...REFDEF,id:lid,kind:'seq',count:files.length,name:files.length>1?`${files[0].name} … (${files.length})`:files[0].name,min:false});
+    addLayer({...REFDEF,id:lid,kind:'seq',count:files.length,files:files.map(f=>f.name),name:files.length>1?`${files[0].name} … (${files.length})`:files[0].name,min:false});
     toast(`Reference layer added: ${files.length} image${files.length>1?'s':''}`);
   }catch(e){toast('Could not load reference: '+e.message)}finally{hideBusy()}
 }
