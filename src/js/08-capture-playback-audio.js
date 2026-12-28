@@ -127,8 +127,13 @@ async function startPlay(short,rev=false){
     if(b<a)return;idxs=[];for(let i=a;i<=b;i++)idxs.push(i);
     if(rev)idxs.reverse();
     tail=!short&&!rev&&SC.outP==null&&b===fr.length-1&&!SET.ping&&(SC.outT??refLenEx())>exAt(fr.length)}
-  const fps=SC.fps,seq=idxs.map(i=>({type:'frame',idx:i,dur:fr[i].hold/fps}));
-  if(SET.ping)for(let k=idxs.length-2;k>0;k--)seq.push({type:'frame',idx:idxs[k],dur:fr[idxs[k]].hold/fps,rev:true});
+  const fps=SC.fps,item=i=>i==='live'?{type:'live',dur:Math.max(1,SET.expo||1)/fps}:{type:'frame',idx:i,dur:fr[i].hold/fps};
+  /* LIVE plays in its place: after the last frames in Short play; between two frames when it was moved there (lock off) */
+  const ord=idxs.slice();
+  if(short)ord.push('live');
+  else if(!selPlay&&SET.insert&&S.insAt!=null){const k=ord.indexOf(S.insAt),k1=ord.indexOf(S.insAt-1);if(k>=0&&k1>=0)ord.splice(Math.max(k,k1),0,'live')}
+  const seq=ord.map(item);
+  if(SET.ping)for(let k=ord.length-2;k>0;k--)seq.push({...item(ord[k]),rev:true});
   if(tail){const e0=exAt(fr.length);seq.push({type:'tail',ex0:e0,ex:e0,dur:((SC.outT??refLenEx())-e0)/fps})}
   if(SET.black)seq.push({type:'black',dur:1});
   let t=0;for(const s of seq){s.t=t;t+=s.dur}
