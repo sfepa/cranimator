@@ -243,3 +243,6 @@ dialog menu button[value=ok]{background:var(--sel);border-color:var(--sel);color
 #toast div{background:#2d3038;border:1px solid var(--line);padding:8px 14px;border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.4);max-width:80vw}
 @media(max-width:900px){main{grid-template-columns:1fr;grid-template-rows:minmax(240px,1fr) minmax(0,38vh)}.side{border-left:0;border-top:1px solid var(--line)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* the main camera button (Tools → Camera): the same green as Connect camera… on the view */
+button.go{background:var(--live);border-color:var(--live);color:#04140a;font-weight:700}button.go:hover{background:#4cc95e;border-color:#4cc95e}

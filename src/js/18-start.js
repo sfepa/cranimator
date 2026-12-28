@@ -1,4 +1,6 @@
 /* ---------- start ---------- */
+/* Tools → Camera: Camera… is the main button of the tab — green, with the camera icon (made in 16p, after the icons) */
+{const b=$('#bPhoneC'),r=$('#bCamRe');if(b){setBtn(b,'camera','Camera…');b.classList.add('go');if(r)r.before(b)}}
 async function gc(){
   const used=new Set();for(const s of scenes)for(const f of s.frames)used.add(f.id);
   for(const k of await DB.keys('blobs'))if(typeof k==='string'&&!k.includes(':')&&!used.has(k))await DB.del('blobs',k);
