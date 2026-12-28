@@ -69,6 +69,7 @@ Rules for the note text: plain English, what the user sees, not how it was done.
 - Keep the existing style: compact JavaScript, small functions, a short comment above anything that is not obvious, saying why.
 - English in the interface, the code and the notes. Sentence case for labels.
 - Buttons in the Tools tabs: an icon from `src/html/icons.svg.html` (same line width as the rest); remove / delete / clear is the trash icon, icon only.
+- Buttons in a row never move to a second line. A `.row` stays on one line (`flex-wrap: nowrap`): when room runs out, button words shrink with … and a hint next to them wraps in its own place. Check new rows in the narrowest Tools panel.
 - Test with a phone app older than your change if you touch the phone link.
 
 ## Feature and technical rules

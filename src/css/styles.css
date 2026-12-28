@@ -48,7 +48,10 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 320px;min-height:0}
 .pane.show{display:flex}
 .pane h4{margin:10px -12px 0;font-size:12.5px;color:#ececef;font-weight:600;padding:5px 12px;background:#262930;border-top:1px solid #30333a;border-bottom:1px solid #30333a}
 .pane h4:first-child{margin-top:-10px}
-.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.row{display:flex;gap:6px;flex-wrap:nowrap;align-items:center;min-width:0}
+/* buttons in a row stay on one line, everywhere: when room runs out the words shrink (… ) and hints wrap in their own place */
+.row>*{min-width:0}.row>button{flex:0 1 auto;overflow:hidden}.row>button .t{overflow:hidden;text-overflow:ellipsis;min-width:0}.row>button:not(.ib){text-overflow:ellipsis}
+.row>button svg.i{flex:none}.row>.hint,.row>output{flex:1 1 0;white-space:normal;overflow-wrap:anywhere}.row>input[type=text],.row>input:not([type]){flex:1 1 60px}
 .cc{display:grid;grid-template-columns:1fr auto;gap:2px 8px}.focblk .fseg{grid-column:1/-1;display:flex;gap:4px}.focblk .fseg button{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:4px 6px;min-height:28px}.focblk .fseg button svg{flex:none}.focblk .fseg button span{color:inherit;grid-column:auto}.focblk .fseg button.on{color:#ffd60a;border-color:#ffd60a;background:rgba(255,214,10,.08)}.focblk .fseg button:disabled{opacity:.35;cursor:not-allowed}.wbblk .fseg{gap:3px}.wbblk .fseg button{padding:4px 3px;gap:3px;font-size:12px;min-width:0}.wbblk .fseg button span{overflow:hidden;text-overflow:ellipsis}.wbblk select{grid-column:1/-1;margin-top:4px}.wbblk select.on{color:#ffd60a;border-color:#ffd60a}.focblk input[type=range]{margin-top:4px}.focblk input[type=range]:disabled{opacity:.35;filter:grayscale(1)}.focblk input[type=range]:disabled+output{opacity:.4}.focblk .fhint{font-size:11px}.cc span{grid-column:1/-1;color:var(--mute);font-size:12px}.cc input[type=range]{width:100%}
 .sl{display:grid;grid-template-columns:78px 1fr 46px;gap:6px;align-items:center}.sl input[type=range]{width:100%}
 #xs{width:100%;border-collapse:collapse;font-size:12px}
