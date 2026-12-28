@@ -2,7 +2,7 @@
 
 ## 0.19.0 — 2026-12-27
 
-Recent projects: a trash button on each row removes a project from the list (a project folder on disk stays; a project kept only in the browser is deleted, after a question). New projects start with the default drawing colour in Guides, instead of the last colour used. The project name at the top is brighter. Export names use the scene’s name as it is written (Project_Scene_01_0001.png), not a short number (sc01). The trash button sits inside each project’s box in Recent projects. Short play is back on the bottom bar (key 6). Frames selected side by side on the timeline share one blue frame.
+Recent projects: a trash button on each row removes a project from the list (a project folder on disk stays; a project kept only in the browser is deleted, after a question). New projects start with the default drawing colour in Guides, instead of the last colour used. The project name at the top is brighter. Export names use the scene’s name as it is written (Project_Scene_01_0001.png), not a short number (sc01). The trash button sits inside each project’s box in Recent projects. Short play is back on the bottom bar (key 6). Frames selected side by side on the timeline share one blue frame. Tools → Camera: Camera… is green with a camera icon and comes first; Reconnect has an icon. Buttons in a row stay on one line everywhere: when room runs out, their words shrink. Reference: for an image sequence the panel shows which picture is under the playhead and its file name (for sequences added from this version on). LIVE moved between frames (lock off) now plays in its place: arrows, Play, Ping-pong and Short play go through it in timeline order; Short play ends on LIVE.
 
 ## 0.18.0 — 2026-12-24
 
