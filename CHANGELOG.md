@@ -2,7 +2,7 @@
 
 ## 0.19.1 — 2026-12-31
 
-Tools → Camera: the line under the camera buttons shows only sizes and timing; the camera’s name is in the camera list above it. A drawing tool in Guides turns off when you open another Tools tab, so clicks on the picture no longer draw unseen. Preferences: the program data button has its icon and words in line.
+Tools → Camera: the line about the camera stands under the buttons, on one line, with only sizes and timing (the camera’s name is in the list above); when it does not fit, an (i) next to the buttons holds it. A drawing tool in Guides turns off when you open another Tools tab, so clicks on the picture no longer draw unseen. Preferences: the program data button has its icon and words in line.
 
 ## 0.19.0 — 2026-12-31
 
