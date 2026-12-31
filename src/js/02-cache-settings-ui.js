@@ -86,7 +86,9 @@ $$('[data-tog]').forEach(el=>el.addEventListener('click',()=>setOpt(el.dataset.t
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.closest('dialog'))b.blur()});
 document.addEventListener('change',e=>{if(e.target.type==='range'||e.target.type==='checkbox')e.target.blur()});
 
-function showTab(t){if(!$('#p-'+t))t='shoot';SET.tab=t;saveSet();$$('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));$$('.pane').forEach(p=>p.classList.toggle('show',p.id==='p-'+t));
+function showTab(t){if(!$('#p-'+t))t='shoot';SET.tab=t;saveSet();
+  /* a drawing tool stays on only while its tab is open: elsewhere nothing would show that clicks on the picture draw */
+  if(typeof drawTool!=='undefined'&&drawTool){const b=$(`[data-tool="${drawTool}"]`);if(!b||!b.closest('#p-'+t))setTool(drawTool)}$$('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));$$('.pane').forEach(p=>p.classList.toggle('show',p.id==='p-'+t));
   if(t==='cam')listCams();
   if(!SC)return;if(t==='layers')updMP();if(t==='proj')projInfo()}
 $$('.tabs button').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
