@@ -102,10 +102,11 @@ function updCam(){try{updTcShot()}catch(e){}
   const s=track&&track.getSettings();
   if(PH.connected){const cs=$('#camsel');let po=cs.querySelector('option[value="__phone"]');if(!po){po=document.createElement('option');po.value='__phone';cs.prepend(po)}po.textContent='Phone: '+(PH.label||'phone');cs.value='__phone';
     const md=phoneShot(),st=PH.settings||{},L=PH.last;
-    $('#camInfo').textContent=`${PH.label||'Phone'} · live ${video.videoWidth||'?'}×${video.videoHeight||'?'}`+(md==='photo'&&PH.photo?` · photos ${PH.photo.w}×${PH.photo.h}`:md==='frame'&&st.width?` · frames ${st.width}×${st.height}`:'')
-      +(L&&md!=='live'?` · last shot ${(L.total/1000).toFixed(1)} s (phone ${(L.phone/1000).toFixed(1)} s, transfer ${(Math.max(0,L.total-L.phone)/1000).toFixed(1)} s, ${(L.size/1048576).toFixed(1)} MB)`:'');$('#camInfo').title=$('#camInfo').textContent;return}
-  $('#camInfo').textContent=ok&&s?`${track.label?track.label+' · ':''}${s.width}×${s.height}${s.frameRate?', '+Math.round(s.frameRate)+' fps':''}`:'not connected';
-  $('#camInfo').title=$('#camInfo').textContent;
+    /* the camera's name is already in the camera list above: this line only tells sizes and timing */
+    $('#camInfo').textContent=`live ${video.videoWidth||'?'}×${video.videoHeight||'?'}`+(md==='photo'&&PH.photo?` · photos ${PH.photo.w}×${PH.photo.h}`:md==='frame'&&st.width?` · frames ${st.width}×${st.height}`:'')
+      +(L&&md!=='live'?` · last shot ${(L.total/1000).toFixed(1)} s (phone ${(L.phone/1000).toFixed(1)} s, transfer ${(Math.max(0,L.total-L.phone)/1000).toFixed(1)} s, ${(L.size/1048576).toFixed(1)} MB)`:'');fitCamInfo((PH.label?PH.label+' · ':'')+$('#camInfo').textContent);return}
+  $('#camInfo').textContent=ok&&s?`${s.width}×${s.height}${s.frameRate?', '+Math.round(s.frameRate)+' fps':''}`:'not connected';
+  fitCamInfo((ok&&track&&track.label?track.label+' · ':'')+$('#camInfo').textContent);
 }
 if(navigator.mediaDevices&&navigator.mediaDevices.addEventListener)navigator.mediaDevices.addEventListener('devicechange',()=>{listCams()});
 video.addEventListener('loadedmetadata',updCam);video.addEventListener('resize',updCam);
@@ -283,3 +284,10 @@ $('#bCamReset').addEventListener('click',()=>{
   if(PH.connected){toast('Phone camera set back to automatic');return}camChain.then(()=>{buildCamCtl();toast('Camera set back to automatic')});
 });
 
+
+/* Tools → Camera: the line about the camera stands under the buttons on one line. When it does not fit,
+   it hides and an (i) next to the buttons holds it as a tooltip, so it never stands as a tall column. */
+function fitCamInfo(full){const el=$('#camInfo'),ic=$('#camInfoI');if(full!==undefined)el.dataset.full=full;full=el.dataset.full||el.textContent;
+  el.title=full;el.hidden=false;const over=el.textContent&&el.scrollWidth>el.clientWidth+1&&el.clientWidth>0;
+  el.hidden=!!over;ic.hidden=!over;ic.dataset.tip=esc(full);ic.setAttribute('aria-label',full)}
+try{new ResizeObserver(()=>fitCamInfo()).observe($('#p-cam'))}catch(e){}
