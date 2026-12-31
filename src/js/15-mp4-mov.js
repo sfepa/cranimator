@@ -131,8 +131,9 @@ async function doVideo(o){
       else if(au.kind==='opus')toast('No AAC encoder in this browser, so the MP4 sound is Opus. VLC and browsers play it, but After Effects and Premiere do not — for editing, export MOV (its sound is uncompressed PCM).',10000)}
     setBusy('Writing file…',.99,false);
     const blob=muxMovie({mov,w:W,h:H,fps,avcC,v:chunks,a:au});
-    download(blob,`${o.prefix}${o.vtag||''}.${mov?'mov':'mp4'}`);
-    toast(`Done: ${list.length} frames, ${(list.length/fps).toFixed(1)} s, ${(blob.size/1048576).toFixed(1)} MB`,5000);
+    const fname=`${o.prefix}${o.vtag||''}.${mov?'mov':'mp4'}`,msg=`Done: ${list.length} frames, ${(list.length/fps).toFixed(1)} s, ${(blob.size/1048576).toFixed(1)} MB`;
+    if(o.to){let nm=fname;for(let k=2;await expDest.exists(o.to,nm);k++)nm=fname.replace(/(\.\w+)$/,`_${k}$1`);await expDest.write(o.to,nm,blob);expDest.done(o.to,msg+' · '+nm)}
+    else{download(blob,fname);toast(msg,5000)}
   }catch(e){try{enc.close()}catch(x){}if(e.message!=='cancelled')toast('Video export error: '+e.message,6000);else toast('Export cancelled')}
   finally{hideBusy()}
 }
@@ -154,16 +155,18 @@ async function framesDims(a=0,b=len()-1){
   if(!w){w=SC.w||1920;h=SC.h||1080}
   return{w,h,mixed};
 }
-/* export names: Project_Scene_0001.png, Project_Scene_v01.mp4 — the scene by its own name once it is renamed,
-   otherwise by its number (Project_sc01_0001.png) */
-function expBase(){const n=projScenes().indexOf(SC)+1,nm=(SC&&SC.name||'').trim(),own=nm&&!/^scene\s*\d+$/i.test(nm);
-  return `${safeName(PR?PR.name:'Cranimator').replace(/\s+/g,'_')}_${own?safeName(nm):'sc'+String(Math.max(1,n)).padStart(2,'0')}`}
+/* export names: Project_Scene_01_0001.png, Project_Scene_01_v01.mp4 — the scene always by its name as written in the scene list
+   (characters a file name cannot hold become _); the user renames the scene to change it */
+/* export name from the pattern in Preferences: {project} {scene} {date}; spaces become _ */
+function expBase(){const n=projScenes().indexOf(SC)+1,nm=(SC&&SC.name||'').trim(),pat=(SET.expPat||'').trim()||'{project}_{scene}',d=new Date();
+  const v={project:safeName(PR?PR.name:'Cranimator'),scene:nm?safeName(nm):'sc'+String(Math.max(1,n)).padStart(2,'0'),date:`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+  return safeName(pat.replace(/\{(project|scene|date)\}/gi,(m,k)=>v[k.toLowerCase()])).replace(/\s+/g,'_')||'export'}
 const expKey=o=>safeName((o.prefix||'').trim()||expBase())+'|'+(o.type==='png'?'png':'video');
 function nextExpVer(o,peek){SC.expV=SC.expV||{};const k=expKey(o),v=(SC.expV[k]||0)+1;if(!peek){SC.expV[k]=v;saveScene()}return '_v'+String(v).padStart(2,'0')}
 function expPreview(o){const b=safeName((o.prefix||'').trim()||expBase()),vt=o.ver?nextExpVer(o,true):'';
   if(o.type!=='png')return `${b}${vt}.${o.type}`;
   const f=`${b}${vt}_${String(Math.max(0,Math.round(o.start)||0)).padStart(clamp(Math.round(o.pad)||4,1,8),'0')}.png`;
-  return o.dest==='zip'?`${b}${vt}.zip → ${f} …`:(vt?`folder ${b}${vt} → ${f} …`:`${f} …`)}
+  return o.dest==='zip'&&!window.expDest?`${b}${vt}.zip → ${f} …`:(vt?`folder ${b}${vt} → ${f} …`:`${f} …`)}
 async function exportMenu(){
   const n=len();if(!n)return toast('No frames in this scene');
   const fd=await framesDims();if(fd.w&&(SC.w!==fd.w||SC.h!==fd.h)){SC.w=fd.w;SC.h=fd.h;saveScene()}
@@ -178,9 +181,10 @@ async function exportMenu(){
     {name:'start',label:'Start number',type:'number',value:E.start??1,min:0,when:['png']},
     {name:'pad',label:'Digits in number',type:'number',value:E.pad??4,min:1,max:8,when:['png']},
     {name:'expand',label:'Write held frames (×2, ×3…) as separate files',type:'checkbox',value:E.expand??true,when:['png']},
-    {name:'dest',label:'Destination',type:'select',value:E.dest||'dir',when:['png'],options:[['dir','A folder on this computer',!hasFS],['zip','ZIP archive (download)']]},
+    ...(window.expDest?[{name:'to',label:'Save to',type:'path',value:expDest.get(),browse:expDest.pick,when:['png','mp4','mov']}]
+      :[{name:'dest',label:'Destination',type:'select',value:E.dest||'dir',when:['png'],options:[['dir','A folder on this computer',!hasFS],['zip','ZIP archive (download)']]}]),
     {name:'psize',label:'Size',type:'select',value:PR&&E.psize!=='0'?'proj':'0',when:['png'],options:[['proj',`Project — ${PR?PR.res.replace('x','×'):''}`,!PR],['0',`As shot (${fd.w}×${fd.h})`]]},
-    {type:'note',when:['png'],text:'PNGs are lossless.'+(hasFS?'':' Writing straight to a folder needs Chrome or Edge; here you will get a ZIP.')},
+    {type:'note',when:['png'],desc:true,text:'PNGs are lossless.'+(hasFS||window.expDest?'':' Writing straight to a folder needs Chrome or Edge; here you will get a ZIP.')},
     {name:'size',label:'Size',type:'select',value:PR?(E.size||'proj'):(E.size&&E.size!=='proj'?E.size:'0'),when:V,options:[['proj',`Project — ${PR?PR.res.replace('x','×'):''}`,!PR],['0',`As shot (${fd.w}×${fd.h})`],['2160','4K (2160 high)'+up(2160)+pshape],['1440','1440 high'+up(1440)+pshape],['1080','1080 high'+up(1080)+pshape],['720','720 high'+up(720)+pshape],['480','480 high'+pshape]]},
     {name:'q',label:'Quality',type:'select',value:E.q||'0.3',when:V,options:[['0.3','High'],['0.15','Medium'],['0.07','Small file']]},
     {name:'fps',label:'Frame rate',type:'number',value:SC.fps,min:1,max:60,when:V},
@@ -188,10 +192,11 @@ async function exportMenu(){
     ...(stabReady()?[{name:'stab',label:'Apply stabilization (registration marks)',type:'checkbox',value:SET.stabOn}]:[]),
     {name:'deflick',label:'Reduce flicker (even out brightness between shots)',type:'checkbox',value:!!SET.deflick},
     {type:'note',live:v=>'Result: '+expPreview(v)},
-    {type:'note',when:V,text:'Holds are kept: a frame held ×2 lasts two frames. Guides, drawing and reference layers are not included.'+(hasV?'':' Video export needs Chrome or Edge 94+.')}
+    {type:'note',when:V,desc:true,text:'Holds are kept: a frame held ×2 lasts two frames. Guides, drawing and reference layers are not included.'+(hasV?'':' Video export needs Chrome or Edge 94+.')}
   ],'Export');
   if(!o)return;
-  SET.exp={type:o.type,range:o.range,start:o.start,pad:o.pad,expand:o.expand,dest:o.dest,size:o.size,psize:o.psize,q:o.q,ver:o.ver};saveSet();
+  SET.exp={type:o.type,range:o.range,start:o.start,pad:o.pad,expand:o.expand,dest:o.dest||E.dest,size:o.size,psize:o.psize,q:o.q,ver:o.ver};saveSet();
+  if(window.expDest){o.to=await expDest.check(o.to);if(!o.to)return}
   o.prefix=safeName(o.prefix.trim()||expBase());o.vtag=o.ver?nextExpVer(o):'';
   if(o.type==='png')return doPNG(o);return doVideo(o);
 }

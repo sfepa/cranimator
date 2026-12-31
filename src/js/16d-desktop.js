@@ -112,20 +112,52 @@ if(window.crDesktop){
     try{const f=p.file||dirName(p.name)+'.cranim',a=await D.fs('read',p.path,f);if(a){const data=JSON.parse(new TextDecoder().decode(a));if((data.saved||0)>(p.saved||0)+1000)return DK.openFolder(p.path,data,f)}}catch(e){}
     return op0(p)};
 
-  /* ---- where new projects go: <chosen folder>/<Name>, by default Documents/Cranimator/<Name> ---- */
+  /* ---- where new projects go: <folder>/<Name>. The folder is set in Preferences (or with “Use for new projects” when
+     creating one); by default Documents/Cranimator. A path can be typed, or chosen with the folder button. ---- */
   async function freeDir(parent,name){let d=join(parent,dirName(name)),i=2;while(await D.fs('exists',d,''))d=join(parent,`${dirName(name)} ${i++}`);return d}
-  const defParent=()=>DK.npParent||join((DK.info&&DK.info.docs)||'','Cranimator');
+  const docsRoot=()=>join((DK.info&&DK.info.docs)||'','Cranimator');
+  const projRoot=()=>SET.projRoot||docsRoot();
+  const defParent=()=>DK.npParent||projRoot();
+  const absPath=v=>{v=(v||'').trim().replace(/\\/g,'/').replace(/\/+$/,'');return /^([a-z]:\/|\/)/i.test(v)?v:null};
   async function newProjectDir(name){const par=await D.pickFolder('Where should the project folder go?',defParent());if(!par)return null;DK.npParent=par;const d=await freeDir(par,name);await D.fs('mkdir',d,'');return d}
-  {const u=updNpDir;updNpDir=function(){u();$('#npDir').textContent=join(defParent(),dirName($('#npName').value.trim()||'Untitled'));$('#npDirOff').hidden=true}}
+  /* New project: Location is an address with a folder button, and a box to keep it for the next projects */
+  {const f=$('#npDir').closest('.fld');f.classList.add('pth');f.innerHTML='<span>Location</span><span class="pathrow"><input type="text" id="npPath" spellcheck="false" autocomplete="off"><button type="button" id="npPick" class="ib" title="Choose a folder"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg></button></span>';
+    const r=$('#npDirBtn').closest('.row');r.innerHTML='<label class="ck"><input type="checkbox" id="npKeep"> Use for new projects from now on</label><button id="npDirBtn" hidden></button><button id="npDirOff" hidden></button>';r.after(Object.assign(document.createElement('p'),{id:'npDir',className:'hint nppath'}));r.classList.add('npkeep')}
+  updNpDir=function(){const el=$('#npPath');if(document.activeElement!==el)el.value=defParent();$('#npDir').textContent='→ '+join(absPath(el.value)||defParent(),dirName($('#npName').value.trim()||'Untitled'));$('#npKeep').checked=!!SET.projRoot&&defParent()===SET.projRoot};
   $('#npName').addEventListener('input',()=>updNpDir());
-  $('#npDirBtn').textContent='Choose where…';
-  $('#npDirBtn').addEventListener('click',async e=>{e.stopImmediatePropagation();const par=await D.pickFolder('Where should the project folder go?',defParent());if(par){DK.npParent=par;updNpDir()}},true);
-  {const s0=showSplash;showSplash=function(){s0();$('#npDirBtn').disabled=false;($('#npNote')||{}).textContent='The project gets its own folder: every shot and the project file are saved there as you work. Move or copy that folder to take the project to another computer.';updNpDir();const h=$('.sprec .hint');if(h)h.textContent='Open a project with the .cranim file in its folder. A .cranim archive saved by the browser version opens too: it is unpacked into a folder you choose.'}}
+  $('#npPath').addEventListener('input',()=>{const v=absPath($('#npPath').value);if(v)DK.npParent=v;updNpDir()});
+  $('#npPath').addEventListener('change',()=>{const v=absPath($('#npPath').value);if(!v){toast('Type a full folder path, for example D:/Animation',5000);$('#npPath').value=defParent()}updNpDir()});
+  $('#npPick').addEventListener('click',async()=>{const par=await D.pickFolder('Where should the project folder go?',defParent());if(par){DK.npParent=par.replace(/\\/g,'/');$('#npPath').value=DK.npParent;updNpDir()}});
+  $('#npKeep').addEventListener('change',e=>{if(e.target.checked){SET.projRoot=defParent();saveSet();toast('New projects will go to '+SET.projRoot,4000)}else{SET.projRoot='';saveSet()}updNpDir()});
+  {const s0=showSplash;showSplash=function(){s0();DK.npParent=null;updNpDir();const h=$('.sprec .hint');if(h)setDesc(h,'Open a project with the .cranim file in its folder. A .cranim archive saved by the browser version opens too: it is unpacked into a folder you choose.')}}
   createProject=async function(){
     const name=$('#npName').value.trim()||'Untitled',fps=clamp(Math.round(+$('#npFps').value)||12,1,60),res=$('#npRes').value;
-    let dir;try{await D.fs('mkdir',defParent(),'');dir=await freeDir(defParent(),name);await D.fs('mkdir',dir,'')}catch(e){return toast('Could not make the project folder: '+e.message,6000)}
+    const par=absPath($('#npPath').value)||defParent();if($('#npKeep').checked&&SET.projRoot!==par){SET.projRoot=par;saveSet()}
+    let dir;try{await D.fs('mkdir',par,'');dir=await freeDir(par,name);await D.fs('mkdir',dir,'')}catch(e){return toast('Could not make the project folder: '+e.message,6000)}
     const p=newProjObj(name,res,fps,null);p.path=dir;projects.push(p);await DB.put('projects',p);await openProject(p);toast(`Project “${name}” created in ${dir}`,5000)};
   $('#npCreate').addEventListener('click',e=>{e.stopImmediatePropagation();createProject()},true);
+
+  /* ---- Preferences → Folders: where new projects and exports go ---- */
+  window.prefsOpen=()=>{$('#prFiles').hidden=false;$('#prProj').value=projRoot();const m=SET.expMode||'sub';$$('[name=prExpM]').forEach(r=>r.checked=r.value===m);$('#prExpDir').value=SET.expDir||'';$('#prExpRow').hidden=m!=='custom'};
+  const setPath=(inp,key,fallback)=>{const v=absPath(inp.value);if(v){SET[key]=v;saveSet()}else{toast('Type a full folder path, for example D:/Animation',5000);inp.value=SET[key]||fallback()}};
+  $('#prProj').addEventListener('change',e=>setPath(e.target,'projRoot',docsRoot));
+  $('#prProjB').addEventListener('click',async()=>{const v=await D.pickFolder('Folder for new projects',projRoot());if(v){SET.projRoot=v.replace(/\\/g,'/');saveSet();$('#prProj').value=SET.projRoot}});
+  $$('[name=prExpM]').forEach(r=>r.addEventListener('change',()=>{SET.expMode=r.value;saveSet();$('#prExpRow').hidden=SET.expMode!=='custom';if(SET.expMode==='custom'&&!SET.expDir)$('#prExpB').click()}));
+  $('#prDataB').addEventListener('click',()=>D.openDataFolder());
+  $('#prExpDir').addEventListener('change',e=>setPath(e.target,'expDir',()=>''));
+  $('#prExpB').addEventListener('click',async()=>{const v=await D.pickFolder('Folder for exports',SET.expDir||projRoot());if(v){SET.expDir=v.replace(/\\/g,'/');saveSet();$('#prExpDir').value=SET.expDir}});
+
+  /* ---- Export: straight into a folder, no question afterwards. The project remembers a folder picked in the Export window. ---- */
+  window.expDest={
+    get(){if(PR&&PR.expTo)return PR.expTo;const m=SET.expMode||'sub';
+      if(m==='custom'&&SET.expDir)return SET.expDir;if(!PR||!PR.path)return SET.expDir||join(projRoot(),'Export');return m==='proj'?PR.path:join(PR.path,'Export')},
+    pick:async cur=>{const v=await D.pickFolder('Where should the export go?',absPath(cur)||window.expDest.get());return v?v.replace(/\\/g,'/'):null},
+    async check(to){const d=absPath(to);if(!d){toast('Type a full folder path, for example D:/Animation/Export',6000);return null}
+      if(PR&&d!==PR.expTo){const def=(()=>{const t=PR.expTo;PR.expTo=null;const g=window.expDest.get();PR.expTo=t;return g})();PR.expTo=d===def?null:d;saveProj()}
+      try{await D.fs('mkdir',d,'')}catch(e){toast('Could not use the folder: '+e.message,6000);return null}return d},
+    exists:(dir,name)=>D.fs('exists',dir,name),
+    write:async(dir,name,blob)=>write(dir,name,await blob.arrayBuffer()),
+    done(dir,msg){toastAct(msg+' — '+dir,'Show in folder',()=>D.openPath(dir),9000)}};
 
   /* ---- Open project…: a project file in its folder, or a .cranim archive from the browser version ---- */
   async function openFile(){const f=await D.pickProject(PR&&PR.path?PR.path:defParent());if(!f)return;

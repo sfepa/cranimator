@@ -57,7 +57,7 @@ const IC=[['#bHome','first','First'],['#bPrev','prev','Back'],['#bRev','rplay','
   ['#tIn','in','In'],['#tOut','out','Out'],['#tClr','clrio','Clear In/Out'],['#tUndo','undo','Undo'],['#tRedo','redo','Redo'],
   ['#zOut','zout','−'],['#zIn','zin','+'],['#zFit','fit','Fit'],
   ['#bProjMenu','folder','Project ▾'],['#bSceneMenu','scene','Scene ▾'],['#bImport','import','Import frames'],['#bNotes','notes','Notes'],['#bExport','export','Export…'],['#bFull','full','Full screen'],['#bHelp','keys','Shortcuts'],
-  ['#bPanel','panel','Tools'],['[data-tog=onionOn]','onion','Onion skin'],['#bPick','pick','Pick from view'],['[data-tool=curve]','curve','Curve'],['#bRefMove','move','Move tool'],['#bRefFx','fliph','Flip horizontally'],['#bCamMir','fliph','Mirror horizontally'],['#bCamFlip','flipv','Flip vertically'],['#bCamCw','rotcw','Rotate'],['#bRefFy','flipv','Flip vertically'],['#bRefImg','addimg','Add images…'],['#bRefVid','addvid','Add video…'],['#bRefDel','del','Remove'],['#bAudio','addaudio','Load audio'],['#bAudioDel','del','Remove'],['#stMarks','marks','Set marks'],['#stEdit','markedit','Edit marks'],['#stClear','del','Clear marks'],['#stRun','analyze','Analyze all frames'],['[data-tool=pen]','pen','Pen'],['[data-tool=line]','line','Line'],['[data-tool=eraser]','eraser','Eraser'],['[data-tool=cedit]','nodes','Edit'],['#cvDel','del','Delete'],['[data-tool=path]','path','Draw path'],['[data-tool=pedit]','pathedit','Edit path'],['#mpTrash','del','Delete'],
+  ['#bPanel','panel','Tools'],['[data-tog=onionOn]','onion','Onion skin'],['#bPick','pick','Pick from view'],['[data-tool=curve]','curve','Curve'],['#bRefMove','move','Move tool'],['#bRefFx','fliph','Flip horizontally'],['#bCamRe','cycle','Reconnect'],['#bCamMir','fliph','Mirror horizontally'],['#bCamFlip','flipv','Flip vertically'],['#bCamCw','rotcw','Rotate'],['#bRefFy','flipv','Flip vertically'],['#bRefImg','addimg','Add images…'],['#bRefVid','addvid','Add video…'],['#bRefDel','del','Remove'],['#bAudio','addaudio','Load audio'],['#bAudioDel','del','Remove'],['#stMarks','marks','Set marks'],['#stEdit','markedit','Edit marks'],['#stClear','del','Clear marks'],['#stRun','analyze','Analyze all frames'],['[data-tool=pen]','pen','Pen'],['[data-tool=line]','line','Line'],['[data-tool=eraser]','eraser','Eraser'],['[data-tool=cedit]','nodes','Edit'],['#cvDel','del','Delete'],['[data-tool=path]','path','Draw path'],['[data-tool=pedit]','pathedit','Edit path'],['#mpTrash','del','Delete'],
   ['[data-tab=shoot]','camera','Capture'],['[data-tab=onion]','onion','Onion'],['[data-tab=cam]','sliders','Camera'],['[data-tab=layers]','grid','Guides'],['[data-tab=ref]','image','Reference'],
   ['[data-tab=audio]','audio','Audio'],['[data-tab=fix]','stab','Correct'],['[data-tab=play]','playback','Playback'],['[data-tab=key]','proof','Proof'],['[data-tab=proj]','folder','Project'],['[data-tab=phone]','phone','Phone']];
 function setBtn(b,ic,txt){b.classList.add('ib');b.innerHTML=`<svg class="i" aria-hidden="true"><use href="#i-${ic}"/></svg><span class="t"></span>`;b.querySelector('.t').textContent=txt;
@@ -86,14 +86,23 @@ for(const h of $$('.pane h4')){const pane=h.closest('.pane');h.dataset.fk=(pane&
   if((SET.folds||[]).includes(h.dataset.fk))foldSet(h,true,true)}
 /* ---------- descriptions: inline text or (i) tooltips ---------- */
 const tipEl=document.createElement('div');tipEl.id='tip';document.body.append(tipEl);
-{let lastP=null,lastI=null;
-  for(const p of $$('.side p.hint')){if(p.id)continue;p.classList.add('desc');
-    if(lastP&&p.previousElementSibling===lastP){lastI.dataset.tip+='<br><br>'+p.innerHTML;lastP=p;continue}
-    const i=document.createElement('span');i.className='info';i.tabIndex=0;i.textContent='i';i.dataset.tip=p.innerHTML;i.setAttribute('aria-label',p.textContent);
-    i.addEventListener('click',e=>{e.preventDefault();e.stopPropagation()});
-    const prev=p.previousElementSibling;if(prev&&prev.matches('h4,label,.row,.sl'))prev.append(i);else p.before(i);
-    lastP=p;lastI=i}}
-function showTip(t){tipEl.innerHTML=t.dataset.tip;tipEl.classList.add('show');const r=t.getBoundingClientRect(),w=tipEl.offsetWidth,h=tipEl.offsetHeight;
+/* an explanation (p.hint) is shown only with Show descriptions on; otherwise an (i) next to the control holds it as a tooltip.
+   Paragraphs side by side share one (i). Status lines (with an id, or holding a button or a link) stay as they are,
+   unless marked .expl. setDesc() changes an explanation's words later. */
+const escH=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function descify(p){if(p.classList.contains('desc'))return;p.classList.add('desc');
+  const prevP=p.previousElementSibling;if(prevP&&prevP._info&&prevP.classList.contains('desc')){p._info=prevP._info;p._info.dataset.tip+='<br><br>'+escH(p.textContent);return}
+  const i=document.createElement('span');i.className='info';i.tabIndex=0;i.textContent='i';i.dataset.tip=escH(p.textContent);i.setAttribute('aria-label',p.textContent);
+  i.addEventListener('click',e=>{e.preventDefault();e.stopPropagation()});
+  let prev=p.previousElementSibling;while(prev&&prev.matches('p.hint[id]'))prev=prev.previousElementSibling;
+  if(prev&&prev.matches('.fld'))(prev.querySelector(':scope>span')||prev).append(i);
+  else if(prev&&prev.matches('h3,h4,label,.row,.prow,.prex,.sl'))prev.append(i);
+  else{p.before(i);if(p.dataset.when)i.dataset.when=p.dataset.when}
+  p._info=i}
+function setDesc(p,text){if(!p)return;p.textContent=text;if(p._info){p._info.dataset.tip=escH(text);p._info.setAttribute('aria-label',text)}}
+for(const p of $$('.side p.hint, dialog.pd p.hint, #dPrefs p.hint, #splash p.hint, p.hint.expl'))
+  if((!p.id||p.classList.contains('expl'))&&!p.querySelector('button,a,input')&&!p.closest('#dHelpDoc'))descify(p);
+function showTip(t){const host=t.closest('dialog[open]')||document.body;if(tipEl.parentNode!==host)host.append(tipEl);tipEl.innerHTML=t.dataset.tip;tipEl.classList.add('show');const r=t.getBoundingClientRect(),w=tipEl.offsetWidth,h=tipEl.offsetHeight;
   const x=Math.min(innerWidth-w-8,Math.max(8,r.right-w));let y=r.bottom+6;if(y+h>innerHeight-8)y=r.top-h-6;tipEl.style.left=x+'px';tipEl.style.top=y+'px'}
 document.addEventListener('pointerover',e=>{const t=e.target.closest&&e.target.closest('.info');if(t)showTip(t)});
 document.addEventListener('pointerout',e=>{if(e.target.closest&&e.target.closest('.info'))tipEl.classList.remove('show')});

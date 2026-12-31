@@ -37,7 +37,7 @@ function createWindow() {
 
   // links (the phone page, GitHub) open in the normal browser
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: 'deny' }; });
-  win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('file:')) { e.preventDefault(); shell.openExternal(url); } });
+  win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('file:')) { e.preventDefault(); if (/^https?:/.test(url)) shell.openExternal(url); } });
 
   // F11 / F12 still useful on a desktop
   win.webContents.on('before-input-event', (e, input) => {
@@ -127,4 +127,5 @@ app.whenReady().then(() => {
   createWindow();
 });
 app.on('window-all-closed', () => app.quit());
+app.on('will-quit', () => { if (awakeId !== null) { powerSaveBlocker.stop(awakeId); awakeId = null; } });
 app.on('activate', () => { if (!win && app.isReady()) createWindow(); });

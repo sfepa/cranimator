@@ -57,6 +57,7 @@ function drawRuler(){
 function updPlayhead(){
   if(!SC)return;const CW=CWe();let x;
   if(P.playing&&P.cur&&P.cur.type==='frame'){const f=SC.frames[P.cur.idx];const fq=Math.min(1,(P.local-P.cur.t)/P.cur.dur);x=xOf(exAt(P.cur.idx))+(P.rev?1-fq:fq)*f.hold*CW}
+  else if(P.playing&&P.cur&&P.cur.type==='live'){const fq=Math.min(1,(P.local-P.cur.t)/P.cur.dur);x=liveEx()*CW+(P.rev?1-fq:fq)*liveW()}
   else if(P.playing&&P.cur&&P.cur.type==='tail'){const e=Math.floor(P.cur.ex);x=xOf(e)+(P.cur.ex-e)*CW}
   else if(S.scrubEx!=null)x=xOf(S.scrubEx);
   else if(S.pos>=len())x=liveEx()*CW;

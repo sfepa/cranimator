@@ -5,6 +5,8 @@ Made for teaching animation. Free and open-source software under the GNU GPL v3 
 
 **Download:** [cranimator.gumroad.com](https://cranimator.gumroad.com/l/cranimator) — free, pay what you like if it helps you. The same files are in **Releases** on this page.
 
+**Cameras:** webcams, phones (Android app or any phone in the browser) and, as a test, cameras on USB. Photo cameras checked so far: [CAMERAS.md](CAMERAS.md).
+
 **How it was made.** Cranimator was built with AI assistance (vibe coding) and tested by hand on real shoots and in class. The goal: lower the barrier to stop-motion. Expect rough edges — please report what breaks in [Issues](https://github.com/sfepa/cranimator/issues).
 
 ## Download and run
@@ -76,6 +78,10 @@ On every push to `main`, GitHub Actions builds the file and publishes it in **Re
 
 - macOS desktop version
 - Phone as a camera with full-resolution photos (companion apps for Android and iOS)
+
+## For developers
+
+Read [AGENTS.md](AGENTS.md) (rules, build, checks, releases) and [ARCHITECTURE.md](ARCHITECTURE.md) (how the code is laid out) before changing anything. Checks: `node tests/syntax.js dist/Cranimator-*.html` and `python3 tests/smoke.py dist/Cranimator-*.html`.
 
 ## License
 

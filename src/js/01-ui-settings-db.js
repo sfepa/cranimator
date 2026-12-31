@@ -1,5 +1,8 @@
 /* ---------- toasts, dialogs, progress ---------- */
 function toast(msg,ms=3200){const d=document.createElement('div');d.textContent=msg;$('#toast').append(d);setTimeout(()=>d.remove(),ms)}
+/* a toast with one button, e.g. Show in folder after an export */
+function toastAct(msg,label,fn,ms=8000){const d=document.createElement('div');d.className='act';const t=document.createElement('span');t.textContent=msg;
+  const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>{d.remove();fn()};d.append(t,b);$('#toast').append(d);setTimeout(()=>d.remove(),ms)}
 let cancelFlag=false;
 function setBusy(t,f,cancellable){$('#busy').classList.add('show');$('#busyT').textContent=t;$('#busyP').value=f||0;if(cancellable!==undefined){$('#busyX').hidden=!cancellable;if(cancellable)cancelFlag=false}}
 function hideBusy(){$('#busy').classList.remove('show');$('#busyX').hidden=true}
@@ -13,14 +16,19 @@ function ask(title,fields,ok='OK'){
   return new Promise(res=>{
     const d=$('#dlg'),body=$('#dlgB');$('#dlgT').textContent=title;body.textContent='';
     for(const f of fields){
-      if(f.type==='note'){const p=document.createElement('p');p.className='hint'+(f.live?' live':'');p.textContent=f.text||'';if(f.live)p._live=f.live;if(f.when)p.dataset.when=f.when.join(' ');body.append(p);continue}
-      const l=document.createElement('label');l.className='fld'+(f.type==='checkbox'?' ck':'');
+      if(f.type==='note'){const p=document.createElement('p');p.className='hint'+(f.live?' live':'');p.textContent=f.text||'';if(f.live)p._live=f.live;if(f.when)p.dataset.when=f.when.join(' ');body.append(p);if(f.desc&&window.descify)descify(p);continue}
+      const l=document.createElement('label');l.className='fld'+(f.type==='checkbox'?' ck':f.type==='path'?' pth':'');
       const s=document.createElement('span');s.textContent=f.label;let el;
       if(f.type==='select'){el=document.createElement('select');for(const [v,t,dis] of f.options){const o=document.createElement('option');o.value=v;o.textContent=t;if(dis)o.disabled=true;el.append(o)}}
+      else if(f.type==='path'){el=document.createElement('input');el.type='text';el.spellcheck=false;el.autocomplete='off'}
       else{el=document.createElement('input');el.type=f.type||'text';if(f.min!=null)el.min=f.min;if(f.max!=null)el.max=f.max;if(f.step!=null)el.step=f.step}
       el.name=f.name;if(f.disabled)el.disabled=true;
       if(f.type==='checkbox')el.checked=!!f.value;else if(f.value!=null){el.value=f.value;if(f.type==='select'&&(el.selectedIndex<0||el.selectedOptions[0].disabled)){const ok=[...el.options].find(o=>!o.disabled);if(ok)el.value=ok.value}}
-      if(f.type==='checkbox')l.append(el,s);else l.append(s,el);
+      if(f.type==='checkbox')l.append(el,s);
+      /* a folder: an address that can be typed, and a button that opens the system folder picker */
+      else if(f.type==='path'){const w=document.createElement('span');w.className='pathrow';const b=document.createElement('button');b.type='button';b.className='ib';b.title=f.pick||'Choose a folder';
+        b.innerHTML='<svg class="i" aria-hidden="true"><use href="#i-folder"/></svg>';b.addEventListener('click',async e=>{e.preventDefault();const v=await f.browse(el.value);if(v){el.value=v;body.onchange&&body.onchange()}});w.append(el,b);l.append(s,w)}
+      else l.append(s,el);
       if(f.when)l.dataset.when=f.when.join(' ');
       body.append(l);
     }
@@ -45,10 +53,13 @@ let savedV=0;try{const sv=JSON.parse(localStorage.getItem('sf.set')||'{}');saved
 const saveSet=()=>{try{localStorage.setItem('sf.set',JSON.stringify(SET))}catch(e){}try{keepView()}catch(e){}};
 /* what is switched on while working (onion, stabilization, frames and guides, loop, proof, orientation…) belongs to the project:
    a new project starts with all of it off, a project in work keeps its own */
-const PVIEW={onionOn:false,onionNext:false,stabOn:false,pframe:true,grid:'none',cross:false,safe:false,mask:'none',loop:false,ping:false,black:false,proof:'off',deflick:false,mirror:false,flipV:false,turn:0,insert:false};
+const PVIEW={onionOn:false,onionNext:false,stabOn:false,pframe:true,penColor:'#ff3b30',grid:'none',cross:false,safe:false,mask:'none',loop:false,ping:false,black:false,proof:'off',deflick:false,mirror:false,flipV:false,turn:0,insert:false,
+  /* also kept by each project (from 0.19.0): onion strength and frame counts, Short play length, Toggle speed, timeline frame size, capture settings */
+  onion:50,onionN:1,onionNextN:0,shortN:12,toggleHz:4,cw:64,shutterSnd:'click',delay:0,avg:1};
 function keepView(){if(!PR)return;const v={};for(const k in PVIEW)v[k]=SET[k];if(JSON.stringify(v)===JSON.stringify(PR.view||null))return;PR.view=v;saveProj()}
 function applyView(p){if(!p.view){p.view={};for(const k in PVIEW)p.view[k]=SET[k]}/* a project from before: keeps what was on */
-  const ch=[];for(const k in PVIEW){const v=k in p.view?p.view[k]:PVIEW[k];if(SET[k]!==v){SET[k]=v;ch.push(k)}}return ch}
+  /* a setting the project has not kept yet (added in a later version) stays as it is now, and the project keeps it from here on */
+  const ch=[];for(const k in PVIEW){if(!(k in p.view)){p.view[k]=SET[k];continue}const v=p.view[k];if(SET[k]!==v){SET[k]=v;ch.push(k)}}return ch}
 if(savedV<5){SET.ui='both';SET.v=5;saveSet()}
 if(SET.rot){SET.turn=180;SET.rot=false;saveSet()}
 if(SET.shutter===false&&savedV<10){SET.shutterSnd='off'}if(savedV<10){SET.v=10;saveSet()}

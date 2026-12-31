@@ -8,6 +8,9 @@ function goTo(i){
 }
 function goLive(){if(P.playing)stopPlay();S.scrubEx=null;S.pos=len();S.sel.clear();updSel()}
 function step(d){if(P.playing)stopPlay();const n=len(),e0=exAt(n),end=sceneEx();
+  /* LIVE moved in between frames (lock off): arrows go through the frames in timeline order, LIVE in its place */
+  if(SET.insert&&S.insAt!=null&&S.insAt<n){const L=S.insAt,o=S.pos>=n?L:S.pos<L?S.pos:S.pos+1,t=clamp(o+d,0,n);
+    if(t===o)return;if(t===L)goLive();else goTo(t<L?t:t-1);return}
   /* LIVE and the reference beyond it: arrows move through the reference too */
   if(S.pos>=n&&!SET.insert){const cur=S.scrubEx!=null?S.scrubEx:e0,t=cur+d;
     if(d>0){if(cur+1>=end)return;const to=Math.min(end-1,t);goLive();if(to>e0){S.scrubEx=to;playAudio(to/SC.fps,1/SC.fps)}return}

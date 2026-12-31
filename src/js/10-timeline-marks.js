@@ -21,6 +21,8 @@ function renderTL(){
 function updSel(){
   const n=len();
   for(const c of tl.children){if(c.dataset.i==='live'){c.classList.toggle('cur',S.pos>=n);continue}const i=+c.dataset.i;c.classList.toggle('sel',S.sel.has(i));c.classList.toggle('cur',i===S.pos)}
+  /* frames selected side by side share one frame: drop the blue edge between neighbours */
+  {const cs=[...tl.children];cs.forEach((c,k)=>{const on=c.classList.contains('sel'),pl=on&&k>0&&cs[k-1].classList.contains('sel'),nx=on&&k<cs.length-1&&cs[k+1].classList.contains('sel');c.classList.toggle('sjl',pl);c.classList.toggle('sjr',nx)})}
   const cur=S.pos>=n?tl.querySelector('.cell.live'):tl.querySelector(`.cell[data-i="${S.pos}"]`);if(cur&&!scrubbing)cur.scrollIntoView({block:'nearest',inline:'nearest'});
 }
 function updStat(){const n=len(),ex=exAt(n),rl=refLenEx();$('#stat').textContent=`Frames: ${n} · exposures: ${ex} · ${tc(ex/SC.fps)} at ${SC.fps} fps`+(rl>ex?` · scene with reference ${tc(rl/SC.fps)}`:'')}
