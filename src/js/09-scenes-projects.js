@@ -42,25 +42,61 @@ $('#bSceneMenu').addEventListener('click',e=>{e.stopPropagation();const o=smenu.
 $('#bProjMenu').addEventListener('click',e=>{e.stopPropagation();const o=pmenu.hidden;closeMenus();pmenu.hidden=!o;updUiMenu()});
 document.addEventListener('pointerdown',e=>{if(anyMenu()&&!e.target.closest('.mwrap'))closeMenus()});
 smenu.addEventListener('click',e=>{const b=e.target.closest('[data-sm]');if(!b)return;closeMenus();({add:addScene,dup:dupScene,ren:renameScene,del:deleteScene})[b.dataset.sm]()});
-function updUiMenu(){for(const m of ['text','icons','both'])pmenu.querySelector(`[data-pm=ui-${m}]`).classList.toggle('chk',SET.ui===m);pmenu.querySelector('[data-pm=hints]').classList.toggle('chk',!!SET.hints)}
-/* Preferences: settings of the program, the same in every project (the desktop app adds its folders) */
-function openPrefs(){$('#prUi').value=SET.ui;$('#prHints').checked=!!SET.hints;if(window.prefsOpen)prefsOpen();$('#dPrefs').showModal()}
-$('#prUi').addEventListener('change',e=>{SET.ui=e.target.value;saveSet();syncUI();lastDrawRect='';setTimeout(drawRuler,30)});
+/* ---------- Preferences: settings of the program (pages on the left, their options on the right) ---------- */
+function updUiMenu(){}
+const NPKEYS=['res','fps','pframe','penColor','onion','onionN','onionNextN','cw','shortN','toggleHz','shutterSnd','delay','avg'];
+const npDef=()=>({res:'1920x1080',fps:12,...PVIEW,...(SET.npDef||{})});
+const npView=()=>{const d=npDef(),v={};for(const k in PVIEW)if(k in d)v[k]=d[k];return v};
+function prPage(pg){$$('#prNav [data-pg]').forEach(b=>b.classList.toggle('on',b.dataset.pg===pg));$$('#dPrefs section[data-pg]').forEach(s=>s.hidden=s.dataset.pg!==pg);SET.prefPage=pg}
+function prFill(){
+  for(const r of $$('[name=prUi]'))r.checked=r.value===SET.ui;$('#prHints').checked=!!SET.hints;
+  for(const r of $$('[name=prPress]'))r.checked=r.value===(SET.pressCol||'amber');
+  $('#prPat').value=SET.expPat||'{project}_{scene}';prPatEx();
+  const d=npDef();$('#pnRes').value=d.res;$('#pnFps').value=d.fps;$('#pnFrame').checked=!!d.pframe;$('#pnPen').value=d.penColor;
+  $('#pnOnion').value=d.onion;$('#pnOnN').value=d.onionN;$('#pnOnNx').value=d.onionNextN;$('#pnCw').value=d.cw;$('#pnShort').value=d.shortN;$('#pnTog').value=d.toggleHz;
+  $('#pnSnd').value=d.shutterSnd;$('#pnDelay').value=d.delay;$('#pnAvg').value=String(d.avg);prOuts()}
+function prOuts(){$('#pnOnionO').textContent=$('#pnOnion').value+'%';$('#pnCwO').textContent=$('#pnCw').value+' px';$('#pnTogO').textContent=$('#pnTog').value+'/s'}
+function prPatEx(){$('#prPatEx').textContent='Example: '+(SC?expBase():'Fox_walk_Scene_01')+'_v01.mp4'}
+function openPrefs(pg){prFill();if(window.prefsOpen)prefsOpen();$('#prSearch').value='';prSearch();prPage(pg||SET.prefPage||'look');$('#dPrefs').showModal()}
+/* the shortcut list moves here from its old window */
+{const h=$('#help');const c=h.querySelector('.cols');if(c)$('#prKeys').append(c);
+  $('#prKeyQ').addEventListener('input',e=>{const q=e.target.value.trim().toLowerCase();$$('#prKeys tr').forEach(tr=>tr.hidden=!!q&&!tr.textContent.toLowerCase().includes(q))})}
+$('#prNav').addEventListener('click',e=>{const b=e.target.closest('[data-pg]');if(!b)return;$('#prSearch').value='';prSearch();prPage(b.dataset.pg)});
+/* search: shows the options whose words match, from every page */
+function prSearch(){const q=$('#prSearch').value.trim().toLowerCase(),secs=$$('#dPrefs section[data-pg]');$('#dPrefs').classList.toggle('srch',!!q);
+  if(!q){secs.forEach(s=>s.querySelectorAll('.prow,.popt,h4,p,tr').forEach(x=>x.classList.remove('nomatch')));prPage(SET.prefPage||'look');$('#prNone').hidden=true;return}
+  let any=false;for(const s of secs){let hit=false;
+    /* a heading that matches shows the options under it */
+    s.querySelectorAll('p').forEach(x=>x.classList.add('nomatch'));let hd=false;
+    s.querySelectorAll('h4,.prow,.popt,tr').forEach(x=>{const own=x.textContent.toLowerCase().includes(q)||[...x.querySelectorAll('input[aria-label]')].some(i=>i.getAttribute('aria-label').toLowerCase().includes(q));
+      if(x.tagName==='H4'){hd=own;x.classList.toggle('nomatch',!own);return}const m=own||hd;x.classList.toggle('nomatch',!m);if(m&&!x.closest('#prFiles[hidden]'))hit=true});
+    s.hidden=!hit;if(hit)any=true}
+  $$('#prNav [data-pg]').forEach(b=>b.classList.remove('on'));$('#prNone').hidden=any}
+$('#prSearch').addEventListener('input',prSearch);
+$$('[name=prUi]').forEach(r=>r.addEventListener('change',()=>{SET.ui=r.value;saveSet();syncUI();lastDrawRect='';setTimeout(drawRuler,30)}));
 $('#prHints').addEventListener('change',e=>setOpt('hints',e.target.checked));
+$$('[name=prPress]').forEach(r=>r.addEventListener('change',()=>{SET.pressCol=r.value;saveSet();syncUI()}));
+$('#prPat').addEventListener('input',e=>{SET.expPat=e.target.value.trim()||'';saveSet();prPatEx()});
+/* New project: start values, saved as soon as they change */
+{const map={pnRes:['res',v=>v],pnFps:['fps',v=>clamp(Math.round(+v)||12,1,60)],pnFrame:['pframe',(v,el)=>el.checked],pnPen:['penColor',v=>v],pnOnion:['onion',v=>+v],pnOnN:['onionN',v=>clamp(+v||1,1,6)],
+  pnOnNx:['onionNextN',v=>clamp(+v||0,0,6)],pnCw:['cw',v=>+v],pnShort:['shortN',v=>clamp(+v||12,2,200)],pnTog:['toggleHz',v=>+v],pnSnd:['shutterSnd',v=>v],pnDelay:['delay',v=>clamp(+v||0,0,30)],pnAvg:['avg',v=>+v]};
+  for(const id in map){const [k,f]=map[id],el=$('#'+id);el.addEventListener(el.type==='range'?'input':'change',()=>{SET.npDef={...(SET.npDef||{}),[k]:f(el.value,el)};saveSet();prOuts()})}}
+$('#pnFromPr').addEventListener('click',()=>{if(!PR)return toast('Open a project first');const v={res:PR.res,fps:PR.fps};for(const k of NPKEYS)if(k in PVIEW)v[k]=SET[k];SET.npDef=v;saveSet();prFill();toast('New projects will start like “'+PR.name+'”')});
+$('#prReset').addEventListener('click',async()=>{if(!await ask('Reset to defaults?',[{type:'note',text:'Buttons, descriptions, pressed buttons, export file names and the start values of new projects go back to how they were at first. Folders stay as they are. Open projects keep their own settings.'}],'Reset'))return;
+  SET.ui='both';SET.hints=false;SET.pressCol='amber';SET.expPat='';SET.npDef=null;saveSet();syncUI();prFill()});
 pmenu.addEventListener('click',e=>{const b=e.target.closest('[data-pm]');if(!b)return;const a=b.dataset.pm;
-  if(a==='ui'){e.stopPropagation();$('#uiMenu').hidden=!$('#uiMenu').hidden;return}
   closeMenus();
   if(a.startsWith('ui-')){SET.ui=a.slice(3);saveSet();syncUI();lastDrawRect='';setTimeout(drawRuler,30);return}
   if(a==='hints'){setOpt('hints',!SET.hints);return}
   ({new:()=>showSplash(),open:()=>$('#fProj').click(),import:()=>{if(SC)$('#fImg').click()},save:exportProject,settings:openProjSettings,timeline:()=>{syncUI();$('#dTl').showModal()},
-    phone:()=>$('#dPhone').showModal(),prefs:openPrefs,keys:()=>$('#help').showModal(),help:()=>$('#dHelpDoc').showModal(),about:()=>$('#dAbout').showModal()})[a]();
+    phone:()=>$('#dPhone').showModal(),prefs:openPrefs,keys:()=>openPrefs('keys'),help:()=>$('#dHelpDoc').showModal(),about:()=>$('#dAbout').showModal()})[a]();
 });
 
 /* ---------- projects ---------- */
 let projects=[],PR=null,projSaveT=null,npDir=null;
 const projScenes=()=>scenes.filter(s=>PR&&s.projectId===PR.id).sort((a,b)=>a.created-b.created);
 function saveProj(){if(!PR)return;clearTimeout(projSaveT);const p=PR;projSaveT=setTimeout(()=>{projSaveT=null;DB.put('projects',p).catch(e=>toast('Could not save project settings: '+e.message))},300)}
-const newProjObj=(name,res,fps,dir)=>({id:uid(),name,res,cam:'auto',fps,dir:dir||null,created:Date.now(),opened:Date.now(),lastScene:null,view:{...PVIEW}});
+const newProjObj=(name,res,fps,dir)=>({id:uid(),name,res,cam:'auto',fps,dir:dir||null,created:Date.now(),opened:Date.now(),lastScene:null,view:npView()});
 function updProjUI(){const el=$('#projName');el.textContent=PR?PR.name:'';el.title=PR?`${PR.name} · ${PR.res.replace('x','×')} · ${PR.fps} fps${PR.dir?' · folder: '+PR.dir.name:''}`:'';document.title=PR?`${PR.name} — Cranimator`:'Cranimator';updDir()}
 async function openProject(p){
   if(SC)await flushSave();stopPlay();
@@ -75,7 +111,7 @@ const fmtAgo=t=>{const m=(Date.now()-t)/60000;if(m<1)return'just now';if(m<60)re
 function uniqName(base){let n=base,i=2;while(projects.some(p=>p.name===n))n=`${base} ${i++}`;return n}
 function showSplash(){
   $('#spClose').hidden=!PR&&!projects.length;
-  $('#npName').value=uniqName('Project '+(projects.length+1));$('#npRes').value=PR?PR.res:'1920x1080';$('#npFps').value=PR?PR.fps:12;npDir=null;updNpDir();
+  $('#npName').value=uniqName('Project '+(projects.length+1));{const d=npDef();$('#npRes').value=d.res;$('#npFps').value=d.fps}npDir=null;updNpDir();
   ($('#npNote')||{}).textContent=window.showDirectoryPicker?'With a folder, every shot is also saved there as a PNG, and Save project writes the project file there. Without one, the project lives in this browser.':'Folders on disk need Chrome or Edge. The project will be kept in this browser — use Save project to keep a copy.';
   $('#npDirBtn').disabled=!window.showDirectoryPicker;
   renderRecent();$('#spVer').textContent='version '+VERSION;$('#splash').hidden=false;closeMenus();setTimeout(()=>{$('#npName').focus();$('#npName').select()},50);

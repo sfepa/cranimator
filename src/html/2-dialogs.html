@@ -77,22 +77,74 @@
 <dialog id="dHelpDoc" class="pd"><form method="dialog"><h3>Help</h3><p class="hint">The user guide will be added here.</p><menu><button value="ok">Close</button></menu></form></dialog>
 
 <div id="mkPop" hidden><div class="sw"></div><textarea placeholder="Comment (shown on the picture when this frame is on screen)" maxlength="200"></textarea><div class="row"><button class="del io" title="Remove mark" aria-label="Remove mark"><svg class="i" aria-hidden="true"><use href="#i-del"/></svg></button><button class="ok">Done</button></div></div>
-<dialog id="dPrefs" class="pd"><form method="dialog"><h3>Preferences</h3>
-<h4 class="psh">Look</h4>
-<label class="fld"><span>Buttons</span><select id="prUi"><option value="icons">Icons</option><option value="both">Icons + text</option><option value="text">Text</option></select></label>
-<label class="fld ck"><input type="checkbox" id="prHints"><span>Show descriptions under the controls</span></label>
-<p class="hint">Off: each description is in the (i) next to its control.</p>
-<div id="prFiles" hidden>
-<h4 class="psh">Folders</h4>
-<label class="fld pth"><span>New projects</span><span class="pathrow"><input type="text" id="prProj" spellcheck="false" autocomplete="off"><button type="button" id="prProjB" class="ib" title="Choose a folder"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg></button></span></label>
-<p class="hint">Each new project gets its own folder here. Choose another disk if the system disk is small.</p>
-<label class="fld"><span>Exports</span><select id="prExp"><option value="sub">The Export folder in the project</option><option value="proj">The project folder</option><option value="custom">Another folder</option></select></label>
-<p class="hint">Where exports go at first. In the Export window you can still pick another folder; the project remembers it.</p>
-<label class="fld pth" id="prExpRow"><span>Folder</span><span class="pathrow"><input type="text" id="prExpDir" spellcheck="false" autocomplete="off"><button type="button" id="prExpB" class="ib" title="Choose a folder"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg></button></span></label>
-</div>
-<menu><button value="ok">Close</button></menu></form></dialog>
+<dialog id="dPrefs" class="prefs"><form method="dialog">
+<div class="prh"><h3>Preferences</h3><input type="search" id="prSearch" placeholder="Search settings…" autocomplete="off"></div>
+<div class="prb"><nav id="prNav">
+ <button type="button" data-pg="files"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span>Files &amp; folders</span></button>
+ <button type="button" data-pg="look"><svg class="i" aria-hidden="true"><use href="#i-ui"/></svg><span>Look</span></button>
+ <button type="button" data-pg="newp"><svg class="i" aria-hidden="true"><use href="#i-film"/></svg><span>New project</span></button>
+ <button type="button" data-pg="keys"><svg class="i" aria-hidden="true"><use href="#i-keys"/></svg><span>Keyboard shortcuts</span></button>
+</nav><div class="prp">
+<section data-pg="files">
+ <div id="prFiles" hidden>
+  <h4>New projects</h4>
+  <div class="prow"><span class="pathrow"><input type="text" id="prProj" spellcheck="false" autocomplete="off" aria-label="Folder for new projects"><button type="button" id="prProjB" class="ib" title="Choose a folder"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg></button></span></div>
+  <p class="hint">Each new project gets its own folder here. Choose another disk if the system disk is small.</p>
+  <h4>Exports go to</h4>
+  <label class="prow"><input type="radio" name="prExpM" value="sub"> The Export folder inside the project</label>
+  <label class="prow"><input type="radio" name="prExpM" value="proj"> The project folder</label>
+  <label class="prow"><input type="radio" name="prExpM" value="custom"> Another folder</label>
+  <div class="prow" id="prExpRow"><span class="pathrow"><input type="text" id="prExpDir" spellcheck="false" autocomplete="off" aria-label="Folder for exports"><button type="button" id="prExpB" class="ib" title="Choose a folder"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg></button></span></div>
+  <p class="hint">In the Export window you can still pick another folder; the project remembers it.</p>
+  <h4>Program data</h4>
+  <div class="prow"><button type="button" id="prDataB"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span>Open the program data folder</span></button></div>
+  <p class="hint">Settings and the list of recent projects live there. Your projects are in their own folders.</p>
+ </div>
+ <h4>Export file names</h4>
+ <label class="prow"><span class="pl">Pattern</span><input type="text" id="prPat" spellcheck="false" autocomplete="off"></label>
+ <p class="prex" id="prPatEx"></p>
+ <p class="hint">{project} is the project name, {scene} the scene name, {date} today’s date. The version (_v01 …) and frame numbers are added after it.</p>
+</section>
+<section data-pg="look">
+ <h4>Buttons</h4>
+ <label class="popt"><input type="radio" name="prUi" value="icons"><span class="pn">Icons</span><span class="pex"><span class="b"><svg class="i" aria-hidden="true"><use href="#i-camera"/></svg></span><span class="b"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg></span><span class="b"><svg class="i" aria-hidden="true"><use href="#i-loop"/></svg></span></span></label>
+ <label class="popt"><input type="radio" name="prUi" value="both"><span class="pn">Icons + text</span><span class="pex"><span class="b"><svg class="i" aria-hidden="true"><use href="#i-camera"/></svg>Camera</span><span class="b"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg>Play</span><span class="b"><svg class="i" aria-hidden="true"><use href="#i-loop"/></svg>Loop</span></span></label>
+ <label class="popt"><input type="radio" name="prUi" value="text"><span class="pn">Text</span><span class="pex"><span class="b">Camera</span><span class="b">Play</span><span class="b">Loop</span></span></label>
+ <p class="prnote">Capture always shows its icon and its name.</p>
+ <h4>Descriptions</h4>
+ <label class="prow"><input type="checkbox" id="prHints"> Show descriptions under the controls</label>
+ <p class="prnote">Off: each description is in the <span class="info">i</span> next to its control.</p>
+ <h4>Pressed buttons</h4>
+ <div class="prow prpress"><label><input type="radio" name="prPress" value="amber"> <span class="b pa">Loop</span> Amber frame</label><label><input type="radio" name="prPress" value="blue"> <span class="b pb">Loop</span> Blue fill</label></div>
+ <p class="prnote">Selected frames stay blue in both.</p>
+</section>
+<section data-pg="newp">
+ <p class="prnote">A new project starts with these. Each project then keeps its own.</p>
+ <label class="prow"><span class="pl">Project resolution</span><select id="pnRes"><option value="1280x720">1280×720 (HD)</option><option value="1920x1080">1920×1080 (Full HD)</option><option value="2560x1440">2560×1440</option><option value="3840x2160">3840×2160 (4K)</option><option value="640x480">640×480</option></select></label>
+ <label class="prow"><span class="pl">Frame rate</span><input type="number" id="pnFps" min="1" max="60"></label>
+ <label class="prow"><span class="pl">Project frame</span><input type="checkbox" id="pnFrame"> Show the project frame on the view</label>
+ <label class="prow"><span class="pl">Drawing colour</span><input type="color" id="pnPen"></label>
+ <h4>Onion skin</h4>
+ <label class="prow"><span class="pl">Strength</span><input type="range" id="pnOnion" min="0" max="100"><output id="pnOnionO"></output></label>
+ <label class="prow"><span class="pl">Previous frames</span><input type="number" id="pnOnN" min="1" max="6"></label>
+ <label class="prow"><span class="pl">Next frames</span><input type="number" id="pnOnNx" min="0" max="6"></label>
+ <h4>Timeline and playback</h4>
+ <label class="prow"><span class="pl">Frame size</span><input type="range" id="pnCw" min="24" max="240"><output id="pnCwO"></output></label>
+ <label class="prow"><span class="pl">Short play, frames</span><input type="number" id="pnShort" min="2" max="200"></label>
+ <label class="prow"><span class="pl">Auto-toggle speed</span><input type="range" id="pnTog" min="1" max="12"><output id="pnTogO"></output></label>
+ <h4>Capture</h4>
+ <label class="prow"><span class="pl">Shutter sound</span><select id="pnSnd"><option value="off">off</option><option value="click">click</option><option value="mirror">DSLR mirror</option><option value="film">film camera</option><option value="tick">soft tick</option><option value="beep">beep</option></select></label>
+ <label class="prow"><span class="pl">Capture delay, s</span><input type="number" id="pnDelay" min="0" max="30"></label>
+ <label class="prow"><span class="pl">Frame averaging</span><select id="pnAvg"><option value="1">off</option><option value="2">2 frames</option><option value="4">4 frames</option><option value="8">8 frames</option></select></label>
+ <div class="prow"><button type="button" id="pnFromPr">Take these from the open project</button></div>
+</section>
+<section data-pg="keys"><input type="search" id="prKeyQ" placeholder="Search shortcuts…" autocomplete="off"><div id="prKeys"></div></section>
+<p id="prNone" class="prnote" hidden>No settings match.</p>
+</div></div>
+<menu><button type="button" id="prReset">Reset to defaults</button><button value="ok">Close</button></menu></form></dialog>
 <dialog id="dAbout" class="pd"><form method="dialog"><h3>About Cranimator</h3>
 <p><span class="logo"><svg aria-hidden="true"><use href="#i-logo"/></svg><span class="lgt"><span class="wm"><i>cr</i>animator</span><small id="abVer"></small><small class="crtag"></small></span></span></p>
+<p class="abweb"><a href="https://github.com/sfepa/cranimator" target="_blank" rel="noopener">github.com/sfepa/cranimator</a> — source code, downloads, questions and ideas</p>
 <p class="ablic">Copyright © 2026 Stepan Crani<br>Free software: you can share and change it under the <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU General Public License</a>, version 3 or any later version. It comes with no warranty.</p>
 <menu><button type="button" id="abHist">Version history…</button><button value="ok" autofocus>Close</button></menu></form></dialog>
 <dialog id="dHist" class="pd"><form method="dialog"><h3>Version history</h3><div class="histw"><table id="abBuilds"></table></div>

@@ -50,7 +50,7 @@ function syncUI(){
   updProofOpts();$('#draw').style.opacity=SET.drawOp/100;$('#curv').style.opacity=SET.drawOp/100;$('#mpath').style.opacity=SET.pathOp/100;
   const mcw=maxCW();if(SET.cw>mcw)SET.cw=mcw;$$('[data-set=cw]').forEach(el=>{el.max=mcw;el.value=SET.cw});$$('[data-out=cw]').forEach(el=>el.textContent=SET.cw);
   document.body.style.setProperty('--th',SET.th+'px');
-  document.body.classList.toggle('hints',!!SET.hints);
+  document.body.classList.toggle('hints',!!SET.hints);document.body.classList.toggle('press-blue',SET.pressCol==='blue');
   document.body.classList.toggle('noside',!SET.side);{const b=$('#bPanel');if(b.dataset.side!==String(SET.side)){b.dataset.side=String(SET.side);if(typeof setBtn==='function'&&b.classList.contains('ib'))setBtn(b,'panel',SET.side?'Tools':'Show tools');b.classList.toggle('on',!SET.side)}}
   for(const m of ['text','icons','both'])document.body.classList.toggle('ui-'+m,SET.ui===m);
   $('#bProof').classList.toggle('on',SET.proof!=='off');

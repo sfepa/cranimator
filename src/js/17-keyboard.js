@@ -48,7 +48,7 @@ document.addEventListener('keydown',e=>{
         case'Delete':delSel();break;
         case'Backspace':delLast();break;
         case'[':holdSel(-1);break;case']':holdSel(1);break;
-        case'?':$('#help').showModal();break;
+        case'?':openPrefs('keys');break;
         case'Escape':if(S.picking)$('#bPick').click();else if(drawTool)setTool(drawTool);else if(S.refMove)$('#bRefMove').click();else{S.sel.clear();updSel()}break;
         default:return;
       }
