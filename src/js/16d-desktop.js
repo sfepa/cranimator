@@ -138,11 +138,12 @@ if(window.crDesktop){
   $('#npCreate').addEventListener('click',e=>{e.stopImmediatePropagation();createProject()},true);
 
   /* ---- Preferences → Folders: where new projects and exports go ---- */
-  window.prefsOpen=()=>{$('#prFiles').hidden=false;$('#prProj').value=projRoot();$('#prExp').value=SET.expMode||'sub';$('#prExpDir').value=SET.expDir||'';$('#prExpRow').hidden=$('#prExp').value!=='custom'};
+  window.prefsOpen=()=>{$('#prFiles').hidden=false;$('#prProj').value=projRoot();const m=SET.expMode||'sub';$$('[name=prExpM]').forEach(r=>r.checked=r.value===m);$('#prExpDir').value=SET.expDir||'';$('#prExpRow').hidden=m!=='custom'};
   const setPath=(inp,key,fallback)=>{const v=absPath(inp.value);if(v){SET[key]=v;saveSet()}else{toast('Type a full folder path, for example D:/Animation',5000);inp.value=SET[key]||fallback()}};
   $('#prProj').addEventListener('change',e=>setPath(e.target,'projRoot',docsRoot));
   $('#prProjB').addEventListener('click',async()=>{const v=await D.pickFolder('Folder for new projects',projRoot());if(v){SET.projRoot=v.replace(/\\/g,'/');saveSet();$('#prProj').value=SET.projRoot}});
-  $('#prExp').addEventListener('change',e=>{SET.expMode=e.target.value;saveSet();$('#prExpRow').hidden=SET.expMode!=='custom';if(SET.expMode==='custom'&&!SET.expDir)$('#prExpB').click()});
+  $$('[name=prExpM]').forEach(r=>r.addEventListener('change',()=>{SET.expMode=r.value;saveSet();$('#prExpRow').hidden=SET.expMode!=='custom';if(SET.expMode==='custom'&&!SET.expDir)$('#prExpB').click()}));
+  $('#prDataB').addEventListener('click',()=>D.openDataFolder());
   $('#prExpDir').addEventListener('change',e=>setPath(e.target,'expDir',()=>''));
   $('#prExpB').addEventListener('click',async()=>{const v=await D.pickFolder('Folder for exports',SET.expDir||projRoot());if(v){SET.expDir=v.replace(/\\/g,'/');saveSet();$('#prExpDir').value=SET.expDir}});
 

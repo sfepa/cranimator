@@ -96,11 +96,11 @@ function descify(p){if(p.classList.contains('desc'))return;p.classList.add('desc
   i.addEventListener('click',e=>{e.preventDefault();e.stopPropagation()});
   let prev=p.previousElementSibling;while(prev&&prev.matches('p.hint[id]'))prev=prev.previousElementSibling;
   if(prev&&prev.matches('.fld'))(prev.querySelector(':scope>span')||prev).append(i);
-  else if(prev&&prev.matches('h3,h4,label,.row,.sl'))prev.append(i);
+  else if(prev&&prev.matches('h3,h4,label,.row,.prow,.prex,.sl'))prev.append(i);
   else{p.before(i);if(p.dataset.when)i.dataset.when=p.dataset.when}
   p._info=i}
 function setDesc(p,text){if(!p)return;p.textContent=text;if(p._info){p._info.dataset.tip=escH(text);p._info.setAttribute('aria-label',text)}}
-for(const p of $$('.side p.hint, dialog.pd p.hint, #splash p.hint, p.hint.expl'))
+for(const p of $$('.side p.hint, dialog.pd p.hint, #dPrefs p.hint, #splash p.hint, p.hint.expl'))
   if((!p.id||p.classList.contains('expl'))&&!p.querySelector('button,a,input')&&!p.closest('#dHelpDoc'))descify(p);
 function showTip(t){const host=t.closest('dialog[open]')||document.body;if(tipEl.parentNode!==host)host.append(tipEl);tipEl.innerHTML=t.dataset.tip;tipEl.classList.add('show');const r=t.getBoundingClientRect(),w=tipEl.offsetWidth,h=tipEl.offsetHeight;
   const x=Math.min(innerWidth-w-8,Math.max(8,r.right-w));let y=r.bottom+6;if(y+h>innerHeight-8)y=r.top-h-6;tipEl.style.left=x+'px';tipEl.style.top=y+'px'}
