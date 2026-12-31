@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.19.1 — 2026-12-31
+
+Tools → Camera: the line under the camera buttons shows only sizes and timing; the camera’s name is in the camera list above it. A drawing tool in Guides turns off when you open another Tools tab, so clicks on the picture no longer draw unseen. Preferences: the program data button has its icon and words in line.
+
 ## 0.19.0 — 2026-12-31
 
 Preferences: one window for buttons, descriptions, folders, export file names, the start values of new projects and keyboard shortcuts; the Project menu is shorter. Desktop app: choose where new projects go (another disk too) and keep it; exports go straight into a folder, by default Export inside the project, with Show in folder afterwards. Each project keeps its own onion skin, Short play, Toggle speed, timeline frame size and capture settings, and opens as it was left. LIVE moved between frames plays in its place (arrows, Play, Short play). Short play is back on the bottom bar. Descriptions are hidden by default everywhere: each one is in the (i) next to its control. Tools → Camera: a green Camera… button. Reference shows the file name of the picture under the playhead. Recent projects: remove a project from the list with the trash button. Smaller changes: one blue frame around frames selected side by side; buttons never move to a second line; the timeline keeps room for its scroll bar; all Tools tabs in one row with Icons; Capture always shows its icon and name; export names keep the scene name as written; the project name at the top is brighter; About links to the project site and no longer lists the version history (it is in CHANGELOG.md on GitHub).
