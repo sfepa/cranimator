@@ -251,3 +251,26 @@ button.go{background:var(--live);border-color:var(--live);color:#04140a;font-wei
 .fld.pth{grid-template-columns:110px minmax(0,1fr)}
 .npkeep label.ck{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--mute)}#npDir.nppath{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;margin:2px 0 0;overflow-wrap:anywhere}
 .fld[hidden]{display:none}.fld>span>.info{margin-left:6px;vertical-align:1px}
+/* Preferences: pages on the left, their options on the right */
+#dPrefs{padding:0;width:min(820px,94vw);height:min(600px,90vh)}#dPrefs>form{display:grid;grid-template-rows:auto 1fr auto;height:100%}
+#dPrefs .prh{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--line)}#dPrefs .prh h3{margin:0;flex:1}#prSearch{width:200px}
+#dPrefs .prb{display:grid;grid-template-columns:190px minmax(0,1fr);min-height:0}
+#prNav{display:flex;flex-direction:column;gap:2px;padding:10px 8px;border-right:1px solid var(--line);background:rgba(0,0,0,.15)}
+#prNav button{display:flex;align-items:center;gap:10px;justify-content:flex-start;background:none;border:0;border-radius:7px;padding:8px 10px;color:var(--mute);text-align:left}
+#prNav button:hover{background:rgba(255,255,255,.04);color:var(--ink)}#prNav button.on{background:#2a2d34;color:#fff;box-shadow:inset 3px 0 0 var(--acc)}#prNav svg.i{flex:none}
+#dPrefs .prp{padding:14px 22px;overflow:auto}#dPrefs section h4{margin:16px 0 6px;font-size:12px;color:var(--mute);font-weight:600}#dPrefs section>h4:first-child{margin-top:2px}
+#dPrefs .prow{display:flex;align-items:center;gap:8px;margin:6px 0;min-width:0}#dPrefs .prow>.pathrow{flex:1}#dPrefs .prow .pl{width:150px;flex:none;color:var(--ink)}
+#dPrefs .prow input[type=number]{width:70px}#dPrefs .prow input[type=range]{flex:1;max-width:260px}#dPrefs .prow output{min-width:48px;color:var(--mute)}#dPrefs .prow input[type=text]{flex:1}
+#dPrefs .prnote,#dPrefs .prex{color:var(--mute);font-size:12px;margin:4px 0}#dPrefs .prex{font-family:ui-monospace,Menlo,Consolas,monospace}
+#dPrefs .popt{display:grid;grid-template-columns:18px 110px 1fr;align-items:center;gap:10px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;margin:6px 0;cursor:pointer}
+#dPrefs .popt:has(input:checked){border-color:var(--acc)}#dPrefs .popt .pn{font-weight:600}#dPrefs .pex{display:flex;gap:6px}
+#dPrefs .b{display:inline-flex;align-items:center;gap:6px;background:#262930;border:1px solid var(--line);border-radius:6px;padding:4px 9px;font-size:12px;color:var(--ink)}
+#dPrefs .b.pa{border-color:var(--acc);color:#ffd27a;background:#3b2f15}#dPrefs .b.pb{background:#4772b3;border-color:#4772b3;color:#fff}
+#dPrefs .prpress{gap:24px}#dPrefs .prpress label{display:flex;align-items:center;gap:8px}
+#prKeyQ{width:100%;margin-bottom:8px}#prKeys .cols{display:block}#prKeys table{width:100%;border-collapse:collapse}#prKeys td:last-child{width:60%}#prKeys td{padding:4px 6px;border-bottom:1px solid rgba(255,255,255,.05)}#prKeys td:first-child{white-space:nowrap;color:#ffd27a;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+#dPrefs.srch .nomatch{display:none}#dPrefs section[hidden]{display:none}#dPrefs menu{padding:10px 18px;border-top:1px solid var(--line);margin:0;justify-content:space-between}
+/* pressed buttons: blue fill instead of the amber frame (Preferences → Look) */
+body.press-blue button.on{background:#4772b3;border-color:#4772b3;color:#fff}
+.abweb{font-size:12px}
+#dPrefs input[type=search]{background:#121317;border:1px solid var(--line);color:var(--ink);border-radius:6px;padding:5px 9px;font:inherit}#dPrefs menu{flex-direction:row}
+#dPrefs [hidden]{display:none!important}
