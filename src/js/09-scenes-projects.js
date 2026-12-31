@@ -182,8 +182,6 @@ async function forgetProject(p){const ss=scenes.filter(s=>s.projectId===p.id),fr
   try{const name=p.name;await dropProject(p);hideBusy();renderRecent();toast(onDisk?`“${name}” removed from the list`:`Project “${name}” deleted`)}
   catch(e){hideBusy();console.error(e);toast('Could not remove: '+e.message)}}
 $('#abVer').textContent='version '+VERSION;$('#hdVer').textContent='v'+VERSION;
-$('#abHist').addEventListener('click',()=>{$('#dAbout').close();$('#dHist').showModal()});
-{const t=$('#abBuilds');for(const [v,d,n] of BUILDS){const tr=t.insertRow();tr.insertCell().textContent=v;tr.insertCell().textContent=d;tr.insertCell().textContent=n}}
 function setFps(v){v=clamp(Math.round(Number(v)||12),1,60);SC.fps=v;$('#fps').value=v;saveScene();drawWave();renderXS();updStat()}
 $('#fps').addEventListener('change',e=>setFps(e.target.value));
 const recSize=r=>{let n=0;if(r)for(const v of Object.values(r))if(v instanceof Blob)n+=v.size;return n};
