@@ -157,8 +157,10 @@ async function framesDims(a=0,b=len()-1){
 }
 /* export names: Project_Scene_01_0001.png, Project_Scene_01_v01.mp4 — the scene always by its name as written in the scene list
    (characters a file name cannot hold become _); the user renames the scene to change it */
-function expBase(){const n=projScenes().indexOf(SC)+1,nm=(SC&&SC.name||'').trim();
-  return `${safeName(PR?PR.name:'Cranimator').replace(/\s+/g,'_')}_${nm?safeName(nm):'sc'+String(Math.max(1,n)).padStart(2,'0')}`}
+/* export name from the pattern in Preferences: {project} {scene} {date}; spaces become _ */
+function expBase(){const n=projScenes().indexOf(SC)+1,nm=(SC&&SC.name||'').trim(),pat=(SET.expPat||'').trim()||'{project}_{scene}',d=new Date();
+  const v={project:safeName(PR?PR.name:'Cranimator'),scene:nm?safeName(nm):'sc'+String(Math.max(1,n)).padStart(2,'0'),date:`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+  return safeName(pat.replace(/\{(project|scene|date)\}/gi,(m,k)=>v[k.toLowerCase()])).replace(/\s+/g,'_')||'export'}
 const expKey=o=>safeName((o.prefix||'').trim()||expBase())+'|'+(o.type==='png'?'png':'video');
 function nextExpVer(o,peek){SC.expV=SC.expV||{};const k=expKey(o),v=(SC.expV[k]||0)+1;if(!peek){SC.expV[k]=v;saveScene()}return '_v'+String(v).padStart(2,'0')}
 function expPreview(o){const b=safeName((o.prefix||'').trim()||expBase()),vt=o.ver?nextExpVer(o,true):'';
