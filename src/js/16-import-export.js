@@ -23,7 +23,7 @@ async function handleFiles(fs){
 }
 async function doPNG(o){
   const n=len(),hasFS=!!window.showDirectoryPicker;
-  if(!hasFS)o.dest='zip';
+  if(o.to)o.dest='to';else if(!hasFS)o.dest='zip';
   const base=o.prefix+(o.vtag||''),prefix=base,digits=clamp(Math.round(o.pad)||4,1,8);
   let a=0,b=n-1;if(o.range==='io'){[a,b]=ioFrames()}
   const list=[],gains=o.deflick?await flickerGains():null;let num=Math.max(0,Math.round(o.start)||0);
@@ -31,7 +31,13 @@ async function doPNG(o){
   const PW=o.psize==='proj'&&PR?resWH(PR.res):null;
   const pngCache=new Map(),pngOf=async it=>{if(!PW&&(!it.st||(!it.st.a&&!it.st.tx&&!it.st.ty))&&!it.gn)return(await frameRec(it.id)).png;let b=pngCache.get(it.id);if(!b){b=PW?await projRender(it.id,it.st,it.gn,PW[0],PW[1]):await stRender(it.id,it.st,it.gn);pngCache.set(it.id,b)}return b};
   try{
-    if(o.dest==='dir'){
+    if(o.dest==='to'){
+      /* desktop: straight into the folder from the Export window; with _vNN the files go into their own folder */
+      const dir=o.vtag?o.to+'/'+base:o.to;
+      if(!o.vtag&&await expDest.exists(dir,list[0].name)&&!await ask('Replace files?',[{type:'note',text:`${list[0].name} and the files after it are already in ${dir}. They will be replaced.`}],'Replace'))return;
+      for(let k=0;k<list.length;k++){setBusy(`Writing ${k+1} of ${list.length}`,k/list.length);await expDest.write(dir,list[k].name,await pngOf(list[k]))}
+      expDest.done(dir,`Done: ${list.length} PNG files`);
+    }else if(o.dest==='dir'){
       let dir=await showDirectoryPicker({mode:'readwrite',id:'sf-export'});
       if(o.vtag)dir=await dir.getDirectoryHandle(base,{create:true});
       for(let k=0;k<list.length;k++){setBusy(`Writing ${k+1} of ${list.length}`,k/list.length);const png=await pngOf(list[k]);

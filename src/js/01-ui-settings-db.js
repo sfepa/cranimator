@@ -1,5 +1,8 @@
 /* ---------- toasts, dialogs, progress ---------- */
 function toast(msg,ms=3200){const d=document.createElement('div');d.textContent=msg;$('#toast').append(d);setTimeout(()=>d.remove(),ms)}
+/* a toast with one button, e.g. Show in folder after an export */
+function toastAct(msg,label,fn,ms=8000){const d=document.createElement('div');d.className='act';const t=document.createElement('span');t.textContent=msg;
+  const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>{d.remove();fn()};d.append(t,b);$('#toast').append(d);setTimeout(()=>d.remove(),ms)}
 let cancelFlag=false;
 function setBusy(t,f,cancellable){$('#busy').classList.add('show');$('#busyT').textContent=t;$('#busyP').value=f||0;if(cancellable!==undefined){$('#busyX').hidden=!cancellable;if(cancellable)cancelFlag=false}}
 function hideBusy(){$('#busy').classList.remove('show');$('#busyX').hidden=true}
@@ -13,14 +16,19 @@ function ask(title,fields,ok='OK'){
   return new Promise(res=>{
     const d=$('#dlg'),body=$('#dlgB');$('#dlgT').textContent=title;body.textContent='';
     for(const f of fields){
-      if(f.type==='note'){const p=document.createElement('p');p.className='hint'+(f.live?' live':'');p.textContent=f.text||'';if(f.live)p._live=f.live;if(f.when)p.dataset.when=f.when.join(' ');body.append(p);continue}
-      const l=document.createElement('label');l.className='fld'+(f.type==='checkbox'?' ck':'');
+      if(f.type==='note'){const p=document.createElement('p');p.className='hint'+(f.live?' live':'');p.textContent=f.text||'';if(f.live)p._live=f.live;if(f.when)p.dataset.when=f.when.join(' ');body.append(p);if(f.desc&&window.descify)descify(p);continue}
+      const l=document.createElement('label');l.className='fld'+(f.type==='checkbox'?' ck':f.type==='path'?' pth':'');
       const s=document.createElement('span');s.textContent=f.label;let el;
       if(f.type==='select'){el=document.createElement('select');for(const [v,t,dis] of f.options){const o=document.createElement('option');o.value=v;o.textContent=t;if(dis)o.disabled=true;el.append(o)}}
+      else if(f.type==='path'){el=document.createElement('input');el.type='text';el.spellcheck=false;el.autocomplete='off'}
       else{el=document.createElement('input');el.type=f.type||'text';if(f.min!=null)el.min=f.min;if(f.max!=null)el.max=f.max;if(f.step!=null)el.step=f.step}
       el.name=f.name;if(f.disabled)el.disabled=true;
       if(f.type==='checkbox')el.checked=!!f.value;else if(f.value!=null){el.value=f.value;if(f.type==='select'&&(el.selectedIndex<0||el.selectedOptions[0].disabled)){const ok=[...el.options].find(o=>!o.disabled);if(ok)el.value=ok.value}}
-      if(f.type==='checkbox')l.append(el,s);else l.append(s,el);
+      if(f.type==='checkbox')l.append(el,s);
+      /* a folder: an address that can be typed, and a button that opens the system folder picker */
+      else if(f.type==='path'){const w=document.createElement('span');w.className='pathrow';const b=document.createElement('button');b.type='button';b.className='ib';b.title=f.pick||'Choose a folder';
+        b.innerHTML='<svg class="i" aria-hidden="true"><use href="#i-folder"/></svg>';b.addEventListener('click',async e=>{e.preventDefault();const v=await f.browse(el.value);if(v){el.value=v;body.onchange&&body.onchange()}});w.append(el,b);l.append(s,w)}
+      else l.append(s,el);
       if(f.when)l.dataset.when=f.when.join(' ');
       body.append(l);
     }
