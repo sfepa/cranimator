@@ -53,10 +53,13 @@ let savedV=0;try{const sv=JSON.parse(localStorage.getItem('sf.set')||'{}');saved
 const saveSet=()=>{try{localStorage.setItem('sf.set',JSON.stringify(SET))}catch(e){}try{keepView()}catch(e){}};
 /* what is switched on while working (onion, stabilization, frames and guides, loop, proof, orientation…) belongs to the project:
    a new project starts with all of it off, a project in work keeps its own */
-const PVIEW={onionOn:false,onionNext:false,stabOn:false,pframe:true,penColor:'#ff3b30',grid:'none',cross:false,safe:false,mask:'none',loop:false,ping:false,black:false,proof:'off',deflick:false,mirror:false,flipV:false,turn:0,insert:false};
+const PVIEW={onionOn:false,onionNext:false,stabOn:false,pframe:true,penColor:'#ff3b30',grid:'none',cross:false,safe:false,mask:'none',loop:false,ping:false,black:false,proof:'off',deflick:false,mirror:false,flipV:false,turn:0,insert:false,
+  /* also kept by each project (from 0.19.0): onion strength and frame counts, Short play length, Toggle speed, timeline frame size, capture settings */
+  onion:50,onionN:1,onionNextN:0,shortN:12,toggleHz:4,cw:64,shutterSnd:'click',delay:0,avg:1};
 function keepView(){if(!PR)return;const v={};for(const k in PVIEW)v[k]=SET[k];if(JSON.stringify(v)===JSON.stringify(PR.view||null))return;PR.view=v;saveProj()}
 function applyView(p){if(!p.view){p.view={};for(const k in PVIEW)p.view[k]=SET[k]}/* a project from before: keeps what was on */
-  const ch=[];for(const k in PVIEW){const v=k in p.view?p.view[k]:PVIEW[k];if(SET[k]!==v){SET[k]=v;ch.push(k)}}return ch}
+  /* a setting the project has not kept yet (added in a later version) stays as it is now, and the project keeps it from here on */
+  const ch=[];for(const k in PVIEW){if(!(k in p.view)){p.view[k]=SET[k];continue}const v=p.view[k];if(SET[k]!==v){SET[k]=v;ch.push(k)}}return ch}
 if(savedV<5){SET.ui='both';SET.v=5;saveSet()}
 if(SET.rot){SET.turn=180;SET.rot=false;saveSet()}
 if(SET.shutter===false&&savedV<10){SET.shutterSnd='off'}if(savedV<10){SET.v=10;saveSet()}
