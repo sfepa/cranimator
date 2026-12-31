@@ -43,13 +43,17 @@ $('#bProjMenu').addEventListener('click',e=>{e.stopPropagation();const o=pmenu.h
 document.addEventListener('pointerdown',e=>{if(anyMenu()&&!e.target.closest('.mwrap'))closeMenus()});
 smenu.addEventListener('click',e=>{const b=e.target.closest('[data-sm]');if(!b)return;closeMenus();({add:addScene,dup:dupScene,ren:renameScene,del:deleteScene})[b.dataset.sm]()});
 function updUiMenu(){for(const m of ['text','icons','both'])pmenu.querySelector(`[data-pm=ui-${m}]`).classList.toggle('chk',SET.ui===m);pmenu.querySelector('[data-pm=hints]').classList.toggle('chk',!!SET.hints)}
+/* Preferences: settings of the program, the same in every project (the desktop app adds its folders) */
+function openPrefs(){$('#prUi').value=SET.ui;$('#prHints').checked=!!SET.hints;if(window.prefsOpen)prefsOpen();$('#dPrefs').showModal()}
+$('#prUi').addEventListener('change',e=>{SET.ui=e.target.value;saveSet();syncUI();lastDrawRect='';setTimeout(drawRuler,30)});
+$('#prHints').addEventListener('change',e=>setOpt('hints',e.target.checked));
 pmenu.addEventListener('click',e=>{const b=e.target.closest('[data-pm]');if(!b)return;const a=b.dataset.pm;
   if(a==='ui'){e.stopPropagation();$('#uiMenu').hidden=!$('#uiMenu').hidden;return}
   closeMenus();
   if(a.startsWith('ui-')){SET.ui=a.slice(3);saveSet();syncUI();lastDrawRect='';setTimeout(drawRuler,30);return}
   if(a==='hints'){setOpt('hints',!SET.hints);return}
   ({new:()=>showSplash(),open:()=>$('#fProj').click(),import:()=>{if(SC)$('#fImg').click()},save:exportProject,settings:openProjSettings,timeline:()=>{syncUI();$('#dTl').showModal()},
-    phone:()=>$('#dPhone').showModal(),keys:()=>$('#help').showModal(),help:()=>$('#dHelpDoc').showModal(),about:()=>$('#dAbout').showModal()})[a]();
+    phone:()=>$('#dPhone').showModal(),prefs:openPrefs,keys:()=>$('#help').showModal(),help:()=>$('#dHelpDoc').showModal(),about:()=>$('#dAbout').showModal()})[a]();
 });
 
 /* ---------- projects ---------- */

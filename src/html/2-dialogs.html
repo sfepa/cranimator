@@ -77,6 +77,20 @@
 <dialog id="dHelpDoc" class="pd"><form method="dialog"><h3>Help</h3><p class="hint">The user guide will be added here.</p><menu><button value="ok">Close</button></menu></form></dialog>
 
 <div id="mkPop" hidden><div class="sw"></div><textarea placeholder="Comment (shown on the picture when this frame is on screen)" maxlength="200"></textarea><div class="row"><button class="del io" title="Remove mark" aria-label="Remove mark"><svg class="i" aria-hidden="true"><use href="#i-del"/></svg></button><button class="ok">Done</button></div></div>
+<dialog id="dPrefs" class="pd"><form method="dialog"><h3>Preferences</h3>
+<h4 class="psh">Look</h4>
+<label class="fld"><span>Buttons</span><select id="prUi"><option value="icons">Icons</option><option value="both">Icons + text</option><option value="text">Text</option></select></label>
+<label class="fld ck"><input type="checkbox" id="prHints"><span>Show descriptions under the controls</span></label>
+<p class="hint">Off: each description is in the (i) next to its control.</p>
+<div id="prFiles" hidden>
+<h4 class="psh">Folders</h4>
+<label class="fld pth"><span>New projects</span><span class="pathrow"><input type="text" id="prProj" spellcheck="false" autocomplete="off"><button type="button" id="prProjB" class="ib" title="Choose a folder"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg></button></span></label>
+<p class="hint">Each new project gets its own folder here. Choose another disk if the system disk is small.</p>
+<label class="fld"><span>Exports</span><select id="prExp"><option value="sub">The Export folder in the project</option><option value="proj">The project folder</option><option value="custom">Another folder</option></select></label>
+<p class="hint">Where exports go at first. In the Export window you can still pick another folder; the project remembers it.</p>
+<label class="fld pth" id="prExpRow"><span>Folder</span><span class="pathrow"><input type="text" id="prExpDir" spellcheck="false" autocomplete="off"><button type="button" id="prExpB" class="ib" title="Choose a folder"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg></button></span></label>
+</div>
+<menu><button value="ok">Close</button></menu></form></dialog>
 <dialog id="dAbout" class="pd"><form method="dialog"><h3>About Cranimator</h3>
 <p><span class="logo"><svg aria-hidden="true"><use href="#i-logo"/></svg><span class="lgt"><span class="wm"><i>cr</i>animator</span><small id="abVer"></small><small class="crtag"></small></span></span></p>
 <p class="ablic">Copyright © 2026 Stepan Crani<br>Free software: you can share and change it under the <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU General Public License</a>, version 3 or any later version. It comes with no warranty.</p>
